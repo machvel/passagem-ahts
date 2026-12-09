@@ -1122,6 +1122,9 @@ let dbFirestore = null, firebaseDisponivel = false;
 try{
   firebase.initializeApp(firebaseConfig);
   dbFirestore = firebase.firestore();
+  /* Safari no Mac (e redes com proxy) derrubam a conexão contínua do Firebase ("A conexão de rede foi perdida").
+     Long polling usa pedidos comuns e funciona nesses casos. */
+  try { dbFirestore.settings({ experimentalForceLongPolling: true, merge: true }); } catch(e){ console.warn('settings Firestore:', e); }
   firebaseDisponivel = true;
 }catch(e){ console.error('Erro ao iniciar Firebase:', e); firebaseDisponivel = false; }
 
@@ -1570,10 +1573,22 @@ async function salvarNuvem(){
     return true;
   }catch(e){
     console.error('Erro ao salvar na nuvem:', e);
-    atualizarIndicadorNuvem(false);
+    atualizarIndicadorNuvem(false, e);
+    agendarNovaTentativa();
     return false;
   }
 }
+/* quando a conexão cai, tenta enviar de novo sozinho (15 s, 30 s, 60 s... até 5 min) */
+let tentativaNuvemTimer = null, tentativaNuvemEspera = 15000;
+function agendarNovaTentativa(){
+  if(tentativaNuvemTimer) return;
+  tentativaNuvemTimer = setTimeout(async () => {
+    tentativaNuvemTimer = null;
+    const ok = await salvarNuvem();
+    tentativaNuvemEspera = ok ? 15000 : Math.min(tentativaNuvemEspera * 2, 300000);
+  }, tentativaNuvemEspera);
+}
+window.addEventListener('online', () => { tentativaNuvemEspera = 15000; salvarNuvem(); });
 
 async function carregarNuvem(){
   if(!firebaseDisponivel){
@@ -1616,15 +1631,24 @@ async function carregarNuvem(){
     return true;
   }catch(e){
     console.error('Erro ao carregar da nuvem:', e);
-    atualizarIndicadorNuvem(false);
+    atualizarIndicadorNuvem(false, e);
     return false;
   }
 }
 
-function atualizarIndicadorNuvem(ok){
+function motivoNuvem(e){
+  if(!e) return '';
+  const c = String(e.code || ''), m = String(e.message || e);
+  if(/permission/i.test(c + m)) return 'sem permissão (regras do Firebase)';
+  if(/invalid-argument|exceeds|too large/i.test(c + m)) return 'dados grandes demais para a nuvem';
+  if(/unavailable|network|Tempo esgotado|Failed to fetch|deadline/i.test(c + m)) return 'a conexão caiu — tentando de novo sozinho';
+  return m.slice(0, 80);
+}
+function atualizarIndicadorNuvem(ok, erro){
   const el = document.getElementById('indicador-nuvem');
   if(!el) return;
-  el.textContent = ok ? '☁ Sincronizado' : '⚠ Sem conexão com a nuvem';
+  const motivo = ok ? '' : motivoNuvem(erro);
+  el.textContent = ok ? '☁ Sincronizado' : '⚠ Sem conexão com a nuvem' + (motivo ? ' (' + motivo + ')' : '');
   el.style.color = ok ? 'var(--green)' : 'var(--red)';
 }
 
