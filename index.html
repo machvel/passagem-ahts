@@ -418,6 +418,12 @@
   .us-tag.adm{border-color:var(--accent);color:var(--accent);}
   .us-mini{flex:0 0 auto;appearance:none;background:none;border:1px solid var(--border-strong);border-radius:6px;color:var(--text-dim);font:inherit;font-size:11px;padding:6px 8px;min-height:32px;cursor:pointer;}
   .us-mini:hover{border-color:var(--accent);color:var(--accent);}
+  .us-abas{margin:-2px 0 8px;padding:10px;border:1px solid var(--border);border-top:0;border-radius:0 0 6px 6px;background:var(--bg);}
+  .us-abas-tit{font-size:11.5px;color:var(--text-dim);margin-bottom:6px;}
+  .us-abas-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .us-aba{appearance:none;font:inherit;font-size:11.5px;min-height:34px;border-radius:6px;border:1px solid var(--border-strong);background:var(--panel-2);color:var(--text-faint);cursor:pointer;}
+  .us-aba.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim,rgba(240,168,60,.14));font-weight:600;}
+  .us-abas-dica{font-size:10.5px;color:var(--text-faint);margin-top:6px;}
   /* ===================== TELA INICIAL ===================== */
   #tela-inicial{display:none;}
   #btn-inicio{float:right;appearance:none;background:var(--panel);color:var(--text-dim);border:1px solid var(--border);border-radius:6px;padding:8px 12px;min-height:36px;font-family:var(--mono);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;}
@@ -442,7 +448,15 @@
   .dash-consulta td b{color:var(--accent);font-size:13.5px;}
   .dash-consulta tfoot th,.dash-consulta tfoot td{border-bottom:0;border-top:2px solid var(--border-strong);}
 
-  #cons-op[hidden],#cons-man[hidden],#cons-pas[hidden],#hist-res-op[hidden],#hist-res-man[hidden],#hist-res-pas[hidden],#hist-res-dica[hidden]{display:none;}
+  #cons-op[hidden],#cons-man[hidden],#cons-pas[hidden],#hist-res-op[hidden],#hist-res-man[hidden],#hist-res-tskf[hidden],#hist-res-pas[hidden],#hist-res-dica[hidden],#cons-tsk[hidden],#hist-res-tsk[hidden]{display:none;}
+  #tsk-filtro{display:flex;gap:6px;}
+  #tsk-filtro button{flex:1 1 0;min-height:34px;font-size:11.5px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-dim);border-radius:6px;cursor:pointer;}
+  #tsk-filtro button[aria-pressed="true"]{background:var(--accent-dim,rgba(240,168,60,.14));color:var(--accent);border-color:var(--accent);}
+  .tsk-item{border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--panel);}
+  .tsk-cab{display:block;width:100%;text-align:left;background:none;border:0;padding:10px;cursor:pointer;color:var(--text);font-size:13px;line-height:1.4;}
+  .tsk-cab small{display:block;font-size:11px;color:var(--text-faint);margin-top:2px;}
+  .tsk-corpo{padding:0 10px 10px;}
+  .tsk-badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:6px;vertical-align:1px;}
   /* X para apagar o equipamento escolhido (notas técnicas) */
   .nt-comx{position:relative;min-width:0;}
   .nt-comx input{width:100%;padding-right:40px;}
@@ -474,12 +488,20 @@
     #tab-diario > .painel-registrar{grid-column:2;grid-row:1 / span 30;margin-top:0 !important;position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto;}
     #tab-diario > .panel:first-child{margin-top:0;}
     #tab-diario > *,#tab-novo > *,#tab-ferramentas > *{break-inside:avoid;}
+    /* Ferramentas: o quadro que está sendo usado vai sozinho para a coluna da direita (os outros ficam à esquerda) */
+    body:not(.inicio) #tab-ferramentas.ferr-com-ativo:not([style*="none"]){display:grid !important;column-count:auto;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:0 20px;align-items:start;}
+    #tab-ferramentas.ferr-com-ativo > *{grid-column:1;min-width:0;}
+    #tab-ferramentas.ferr-com-ativo > .ferr-ativo{grid-column:2;grid-row:1 / span 30;margin-top:0 !important;position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto;box-shadow:0 0 0 1px var(--accent) inset;}
+    #tab-ferramentas.ferr-com-ativo > .panel:not(.ferr-ativo){cursor:pointer;}
+    #tab-ferramentas > .panel{transition:box-shadow .2s;}
     #tab-novo > #secoes-container{break-inside:auto;}
     #secoes-container > *{break-inside:avoid;}
     /* Operação: tudo à esquerda e só o bandalho do dia à direita, acompanhando a rolagem */
     .op-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start;}
     .op-cols > .panel{grid-column:1;}
     .op-cols > .op-band{grid-column:2;grid-row:1 / span 3;margin-top:0 !important;position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto;}
+    .op-cols > .op-c1,.op-cols > .op-c2{grid-column:1;min-width:0;}
+    .op-cols > .op-band{grid-row:1 / span 2;}
     .o-sheet{max-width:min(100%, calc((100vh - 150px) * 1152 / 1330));margin-left:auto;margin-right:auto;}
     /* Histórico: campos e lista à esquerda, só o resultado da busca à direita */
     .h-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start;}
@@ -506,6 +528,88 @@
     .o-toast{left:auto;right:24px;bottom:24px;border:2px solid #FFD400;border-radius:8px;max-width:520px;}
   }
 
+  .helm-botoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .helm-botoes .save-btn{padding:10px 4px;font-size:11.5px;}
+  .helm-bloco{border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--panel-2);}
+  .helm-bloco-tit{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text);margin-bottom:8px;}
+  .helm-bloco select{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:38px;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:6px;font-size:13px;}
+  .helm-etq{margin-top:8px;font-size:12.5px;line-height:1.7;color:var(--text);}
+  #helm-item-form .busca-botoes,#helm-prev-form .busca-botoes{display:flex;gap:6px;}
+  #helm-item-form .busca-botoes > button,#helm-prev-form .busca-botoes > button{flex:1 1 0;min-width:0;margin-top:0;}
+  .helm-btn-excluir{color:#e06c6c !important;border-color:#e06c6c !important;}
+  .helm-btn-excluir-sim{background:#b84444 !important;border-color:#b84444 !important;color:#fff !important;}
+  .helm-conf-excluir{margin-top:8px;padding:10px;border:1px solid #e06c6c;border-radius:6px;background:rgba(224,108,108,.08);font-size:12.5px;color:var(--text);}
+  .helm-conf-excluir .busca-botoes{margin-top:8px;}
+  /* ===== Estoque e Requisição: o app BRAM Estoque original, dentro do programa ===== */
+  .estq-frame-wrap{position:relative;height:calc(100dvh - 130px);min-height:520px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;}
+  #estq-frame{width:100%;height:100%;border:0;display:block;}
+  .estq-nota{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:85dvh;overflow:auto;background:var(--panel);border-top:2px solid var(--accent);box-shadow:0 -8px 24px rgba(0,0,0,.45);padding:14px 16px 18px;}
+  .estq-nota-tit{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:6px;}
+  .estq-nota .busca-botoes{display:flex;gap:6px;margin-top:10px;}
+  .estq-nota .busca-botoes > button{flex:1 1 0;}
+  .estq-nota-min{padding:0;max-height:none;}
+  .estq-barra{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--panel);color:var(--text);font:inherit;font-size:12.5px;text-align:left;padding:12px 16px;cursor:pointer;}
+  .estq-barra b{color:var(--accent);}
+  .estq-barra span{margin-left:auto;flex:0 0 auto;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:4px 10px;}
+  /* alerta de notas do HELM ainda não copiadas */
+  .tab .tab-badge{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#d64545;color:#fff;font-size:11px;font-weight:700;text-align:center;padding:0 5px;margin-left:6px;vertical-align:1px;animation:pisca-badge 1.2s ease-in-out infinite;}
+  @keyframes pisca-badge{50%{opacity:.45;}}
+  .hist-alerta{border:2px solid #d64545;border-radius:8px;background:rgba(214,69,69,.08);padding:12px;margin-bottom:12px;}
+  .hist-alerta-tit{font-size:13px;font-weight:700;color:#e06c6c;margin-bottom:4px;}
+  .hist-alerta-dica{font-size:11.5px;color:var(--text-dim);margin-bottom:8px;}
+  .hist-pend{position:relative;border:1px solid var(--border);border-left:4px solid #d64545;border-radius:6px;background:var(--panel-2);padding:10px;margin-bottom:8px;}
+  .hist-pend-cab{font-size:12.5px;line-height:1.4;}
+  .hist-pend-cab small{display:block;color:var(--text-faint);font-size:11px;}
+  .hist-pend pre{margin:8px 0 0;white-space:pre-wrap;font:12px/1.45 var(--mono, monospace);color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;max-height:240px;overflow:auto;}
+  .hist-pend .busca-botoes{display:flex;gap:6px;margin-top:8px;}
+  .hist-pend .busca-botoes > button{flex:1 1 0;}
+  /* x pequeno para excluir nota, no canto de cima do card */
+  .nota-card{position:relative;}
+  .nota-ed{width:100%;min-height:32px;font-size:12px;}
+  .nota-card .helm-hist-it summary{padding-right:60px;}
+  .hist-pend .hist-pend-cab{padding-right:56px;}
+  .nota-lapis{position:absolute;top:4px;right:30px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text-faint);font-size:14px;line-height:24px;text-align:center;cursor:pointer;}
+  .nota-lapis:hover,.nota-lapis:focus-visible{background:rgba(90,150,230,.18);color:#7fb2ff;}
+  .nota-x{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text-faint);font-size:18px;line-height:24px;text-align:center;cursor:pointer;}
+  .nota-x:hover,.nota-x:focus-visible{background:rgba(214,69,69,.15);color:#e06c6c;}
+  .nota-card .helm-conf-excluir{margin:-2px 0 8px;}
+  .estq-toast{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;background:var(--panel);border:1px solid #d64545;border-left:5px solid #d64545;border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--text);box-shadow:0 6px 20px rgba(0,0,0,.4);}
+  /* aba Tasks: elaboração à esquerda, histórico de tarefas à direita (computador); campos da etiqueta em 2 colunas */
+  #tab-tasks .tasks-dir-tit{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px;}
+  #tab-tasks #cons-tsk{margin-top:0 !important;}
+  @media (min-width:1000px){
+    #tab-tasks{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start;}
+    #tab-tasks:not([style*="none"]){display:grid !important;}
+    #tab-tasks > .tasks-alerta{grid-column:1 / -1;}
+    #tab-tasks > .tasks-dir{margin-top:0 !important;position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto;}
+    #tab-tasks #helm-t-num-rot{max-width:320px;}
+    #tab-tasks .helm-etq-card{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;}
+    #tab-tasks .helm-etq-card > label:first-child,#tab-tasks .helm-etq-card > label:has(textarea),#tab-tasks .helm-etq-card > div{grid-column:1 / -1;}
+    #tab-tasks #helm-etq-extra{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;}
+    #tab-tasks #helm-etq-extra[style*="none"]{display:none !important;}
+    #tab-tasks #helm-etq-extra > #helm-etq-campos{grid-column:1 / -1;}
+    #tab-tasks .helm-campo{margin-top:6px;}
+    #tab-tasks .helm-campo input,#tab-tasks .helm-campo select{min-height:32px;padding:4px 8px;font-size:12.5px;}
+    #tab-tasks .helm-campo textarea{min-height:48px;}
+  }
+  .helm-hist-it{border:1px solid var(--border);border-radius:6px;margin-bottom:6px;background:var(--bg);}
+  .helm-hist-it summary{cursor:pointer;padding:6px 8px;font-size:11.5px;font-weight:600;color:var(--text-dim);}
+  .helm-hist-it pre{margin:0;padding:0 8px 8px;white-space:pre-wrap;font:12px/1.5 var(--mono, monospace);color:var(--text);}
+  .helm-nt-botoes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px;}
+  .helm-nt{padding:8px 4px;font-size:10.5px;font-weight:600;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-dim);cursor:pointer;line-height:1.2;}
+  .helm-nt.ativo{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .helm-campo{display:block;margin-top:8px;font-size:11.5px;font-weight:600;color:var(--text-dim);}
+  .helm-campo small{font-weight:400;color:var(--text-faint);}
+  .helm-etq-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+  .helm-etq-sel .helm-nt{flex:1 1 45%;text-align:left;}
+  .helm-etq-card{border:1px solid var(--border);border-radius:6px;padding:8px;margin-top:8px;background:var(--bg);}
+  .helm-etq-card-tit{font-size:12px;font-weight:700;color:var(--accent);}
+  .helm-etq-card .helm-etq-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;}
+  .helm-campo select{display:block;width:100%;box-sizing:border-box;margin-top:3px;min-height:38px;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:6px;font-size:13px;font-weight:400;}
+  .helm-campo input{display:block;width:100%;box-sizing:border-box;margin-top:3px;font-weight:400;}
+  .helm-campo textarea{display:block;width:100%;box-sizing:border-box;margin-top:3px;min-height:58px;font-weight:400;}
+  .helm-etq b{color:var(--text-dim);font-weight:600;}
+  #helm-item-form label > input{display:block;width:100%;box-sizing:border-box;margin-top:4px;}
   .plan-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;}
   .plan-cols .save-btn{padding:10px 6px;font-size:11.5px;}
   .plan-datas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}
@@ -541,6 +645,17 @@
   html.tema-cinza #tela-inicial{background:transparent;}
   #btn-tema{float:right;margin-right:6px;appearance:none;background:var(--panel);color:var(--text-dim);border:1px solid var(--border);border-radius:6px;padding:8px 12px;min-height:36px;font-family:var(--mono);font-size:11.5px;font-weight:600;cursor:pointer;}
   html.tema-cinza #btn-inicio,html.tema-cinza #btn-tema{background:#e1e1e1;border:1px solid #adadad;color:#1a1a1a;border-radius:3px;text-transform:none;letter-spacing:0;font-weight:400;}
+  /* Condução no computador largo: 3 colunas — desenho e manobras | operações, consumo, estoque e planilhas | bandalho */
+  @media screen and (min-width:1200px){
+    .op-cols{grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.95fr) !important;}
+    .op-cols > .op-c1{grid-column:1;grid-row:1;}
+    .op-cols > .op-c2{grid-column:2;grid-row:1;}
+    .op-cols > .op-c2 > .panel:first-child{margin-top:0 !important;}
+    .op-cols > .op-band{grid-column:3 !important;grid-row:1 !important;}
+    .op-c2 .o-tools{display:grid !important;grid-template-columns:1fr 1fr;gap:6px;}
+    .op-c2 .o-tools .o-add{font-size:11.5px;margin:0 !important;width:100%;}
+    .op-c2 .o-tools .o-add[data-t=outro]{grid-column:1 / -1;}
+  }
   @media screen and (min-width:1700px){
     #tab-novo,#tab-ferramentas{column-count:3;}
   }
@@ -606,6 +721,7 @@
   <div class="tab" data-tab="dashboard" id="tab-btn-dashboard">Dashboard</div>
   <div class="tab" data-tab="operacao">Condução</div>
   <div class="tab active" data-tab="diario">Manutenção</div>
+  <div class="tab" data-tab="tasks">Tasks</div>
   <div class="tab" data-tab="historico">Histórico</div>
   <div class="tab" data-tab="ferramentas">Ferramentas</div>
   <div class="tab" data-tab="novo">P. Serviço</div>
@@ -872,13 +988,23 @@
   <button class="save-btn" id="btn-salvar" type="button">Salvar passagem de serviço</button>
 </div>
 
-<div id="tab-historico" style="display:none;"><div class="h-cols">
+<div id="tab-historico" style="display:none;"><div id="hist-alerta" class="hist-alerta" hidden></div><div class="h-cols">
   <div class="panel">
     <div class="section-title" style="margin-bottom:8px;">Consultar registros do Diário</div>
     <div class="o-seg" id="cons-seg" role="group" aria-label="O que consultar">
       <button type="button" data-c="op" aria-pressed="false">Condução</button>
       <button type="button" data-c="man" aria-pressed="false">Manutenção</button>
       <button type="button" data-c="pas" aria-pressed="false">Passagem de Serviço</button>
+      <button type="button" data-c="tsk" aria-pressed="false">Tasks</button>
+      <button type="button" data-c="tskf" aria-pressed="false">Tasks fechadas</button>
+    </div>
+    <div id="cons-tsk" hidden style="margin-top:12px;">
+    <div class="field" style="margin-bottom:8px;"><label for="h-busca-tasks">Buscar task (opcional)</label><input type="text" id="h-busca-tasks" placeholder="Nº da task, equipamento..."></div>
+    <div class="o-seg" id="tsk-filtro" role="group" aria-label="Quais tasks">
+      <button type="button" data-f="abertas" aria-pressed="true">Abertas</button>
+      <button type="button" data-f="fechadas" aria-pressed="false">Fechadas</button>
+      <button type="button" data-f="todas" aria-pressed="false">Todas</button>
+    </div>
     </div>
     <div id="cons-op" hidden style="margin-top:12px;">
     <p class="empty-hint" style="padding:0 0 8px;">Encontre em que dia houve uma transferência, um recebimento, um descarte ou uma manobra.</p>
@@ -924,7 +1050,7 @@
     </div>
   </div>
   <div id="hist-res">
-    <p class="empty-hint" id="hist-res-dica">Escolha Condução, Manutenção ou Passagem de Serviço. O resultado aparece aqui.</p>
+    <p class="empty-hint" id="hist-res-dica">Escolha Condução, Manutenção, Passagem de Serviço ou Tasks. O resultado aparece aqui.</p>
     <div id="hist-res-op" hidden>
       <p class="empty-hint" id="b-status" role="status" style="padding:0 0 6px;"></p>
       <div id="b-res"></div>
@@ -934,6 +1060,14 @@
     </div>
     <div id="hist-res-pas" hidden>
       <div class="busca-resultado-wrap hist-pas-wrap"><div id="historico-list"></div></div>
+    </div>
+    <div id="hist-res-tskf" hidden>
+      <input type="search" id="h-busca-tskf" placeholder="🔍 Buscar task fechada (nº, equipamento)" style="width:100%;box-sizing:border-box;margin-bottom:8px;">
+      <div id="hist-tskf-lista"></div>
+    </div>
+    <div id="hist-res-tsk" hidden>
+      <p class="empty-hint" id="hist-tsk-status" role="status" style="padding:0 0 6px;"></p>
+      <div id="hist-tsk-lista"></div>
     </div>
   </div>
 
@@ -947,13 +1081,7 @@
   <div class="panel" style="border-color:var(--accent);">
     <div class="section-title" style="margin-bottom:8px;">ℹ Como usar essa aba</div>
     <div style="font-size:12.5px;line-height:1.6;color:var(--text-dim);">
-      <p style="margin:0 0 10px;"><b style="color:var(--text);">1. Colar lista de tasks</b><br>
-      Serve pra adicionar várias tasks de uma vez, sem digitar uma por uma. Funciona de dois jeitos:<br>
-      • <b>Direto do Excel:</b> selecione as colunas de código e descrição na planilha, copie (Ctrl+C) e cole aqui (Ctrl+V) — o app já separa sozinho.<br>
-      • <b>Digitando à mão:</b> uma task por linha, neste formato: <span style="font-family:var(--mono);color:var(--accent);">código — descrição</span><br>
-      &nbsp;&nbsp;Exemplo: <span style="font-family:var(--mono);">242-T-1608 — ME#04 pending 2000 hour inspection</span><br>
-      • Clique em "Adicionar tasks coladas" — elas já aparecem na aba <b>Preencher</b>, em "Tasks abertas".</p>
-      <p style="margin:0;"><b style="color:var(--text);">2. Restaurar de um arquivo de backup</b><br>
+      <p style="margin:0;"><b style="color:var(--text);">Restaurar de um arquivo de backup</b><br>
       Só use isso se você já tinha usado o app antes e <b style="color:var(--text);">baixou um backup</b> (na aba Histórico, botão "Backup (JSON)") — por exemplo, ao trocar de celular ou computador.<br>
       • Clique em "Escolher arquivo" e selecione o arquivo baixado (geralmente na pasta Downloads, com nome tipo <span style="font-family:var(--mono);">backup-passagens-ahts-....json</span>)<br>
       • Os dados voltam sozinhos pro Histórico.<br>
@@ -961,12 +1089,140 @@
     </div>
   </div>
 
-  <div class="panel">
-    <div class="section-title" style="margin-bottom:8px;">Colar lista de tasks</div>
-    <p class="empty-hint" style="padding:0 0 8px;">Cole direto de duas colunas do Excel (código e descrição), ou digite uma task por linha no formato "código — descrição".</p>
-    <textarea id="h-colar-tasks" style="min-height:80px;font-family:var(--mono);font-size:11.5px;" placeholder="242-T-1608 — ME#04 pending 2000 hour inspection&#10;242-T-1609 — DGE oil sample in caution"></textarea>
-    <button class="add-btn" id="btn-colar-tasks" type="button" style="margin-top:8px;">Adicionar tasks coladas</button>
-    <p class="empty-hint" id="colar-tasks-status" style="padding:6px 0 0;"></p>
+
+  <div class="panel" style="margin-top:14px;" id="helm-painel">
+    <div class="section-title" style="margin-bottom:8px;">Elaboração de tarefa do HELM</div>
+    <div class="helm-botoes">
+      <button class="save-btn" type="button" id="helm-nova">Nova task</button>
+      <button class="save-btn" type="button" id="helm-cad-item">Cadastrar</button>
+    </div>
+    <div id="helm-tipos" style="display:none;margin-top:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button type="button" class="add-btn" data-helm-tipo="Preventiva">Preventiva</button>
+        <button type="button" class="add-btn" data-helm-tipo="Corretiva">Corretiva</button>
+        <button type="button" class="add-btn" data-helm-tipo="Pendência">Pendência</button>
+        <button type="button" class="add-btn" data-helm-tipo="CBM">CBM</button>
+      </div>
+    </div>
+    <div id="helm-task-form" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+      <div id="helm-task-titulo" style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px;">Nova task</div>
+      <label class="helm-campo" id="helm-t-num-rot" style="margin:0 0 10px;">Nº da task<input type="text" id="helm-t-num" placeholder="ex.: 242-T-1608"></label>
+      <label class="helm-campo" id="helm-t-orig-rot" style="margin:0 0 10px;display:none;">Pendência de qual task?<input type="text" id="helm-t-orig" list="helm-t-orig-lista" placeholder="Nº da task de origem, ex.: 242-T-1544" autocomplete="off"><datalist id="helm-t-orig-lista"></datalist><small id="helm-t-orig-info" style="display:block;font-weight:400;color:var(--text-faint);"></small></label>
+      <div id="helm-resumo" class="helm-bloco" style="display:none;"></div>
+      <div class="helm-bloco" id="helm-bloco-etq">
+        <div class="helm-bloco-tit">Etiqueta</div>
+        <label style="display:block;" id="helm-t-item-rot">Equipamento cadastrado<select id="helm-t-item"></select></label>
+        <div id="helm-etiqueta" class="helm-etq"></div>
+        <div id="helm-etq-corr"></div>
+        <div id="helm-etq-cbm"></div>
+        <div id="helm-etq-pend"></div>
+        <div id="helm-etq-extra" style="display:none;">
+          <label class="helm-campo">Equipamento<select id="helm-t-meq"></select></label>
+          <label class="helm-campo">Manutenção preventiva<select id="helm-t-manut"></select></label>
+          <div id="helm-etq-campos"></div>
+        </div>
+      </div>
+      <div class="helm-bloco helm-bloco-nota" style="margin-top:10px;">
+        <div class="helm-bloco-tit">Nota</div>
+        <div id="helm-nt-abertura" style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px;">ABERTURA DE TASK</div>
+        <div id="helm-hist"></div>
+        <div class="helm-nt-botoes" id="helm-nt-botoes">
+          <button type="button" class="helm-nt" data-helm-nt="UPDATE">UPDATE</button>
+          <button type="button" class="helm-nt" data-helm-nt="FECHAMENTO DE TASK">FECHAMENTO DE TASK</button>
+        </div>
+        <div id="helm-campos"></div>
+        <button class="save-btn" type="button" id="helm-gerar" style="display:none;width:100%;margin-top:10px;">Gerar nota</button>
+        <div id="helm-nota-rot" style="display:none;font-size:11.5px;font-weight:600;color:var(--text-dim);margin:10px 0 4px;">Nota pronta para colar no HELM</div>
+        <textarea id="helm-t-nota" style="min-height:200px;width:100%;box-sizing:border-box;"></textarea>
+        <button class="save-btn secondary" type="button" id="helm-copiar" style="display:none;width:100%;margin-top:6px;">Copiar nota</button>
+      </div>
+      <div class="busca-botoes" style="margin-top:10px;">
+        <button class="save-btn" type="button" id="helm-t-salvar">Salvar task</button>
+        <button class="save-btn secondary" type="button" id="helm-t-cancelar">Cancelar</button>
+      </div>
+    </div>
+    <div id="helm-cad-tipos" style="display:none;margin-top:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+        <button type="button" class="add-btn" data-helm-cad="equip">Equipamento</button>
+        <button type="button" class="add-btn" data-helm-cad="prev">Manutenção Preventiva</button>
+        <button type="button" class="add-btn" data-helm-cad="cbm">CBM</button>
+      </div>
+    </div>
+    <div id="helm-prev-form" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+      <div id="helm-prev-titulo" style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px;">Cadastrar manutenção preventiva</div>
+      <label class="helm-campo">Equipamento<select id="helm-pv-item"></select></label>
+      <label class="helm-campo">Manutenção <small>(ex.: Anual, Anual Acoplamento)</small><input type="text" id="helm-pv-nome"></label>
+      <div class="helm-bloco" style="margin-top:10px;">
+        <div class="helm-bloco-tit">Etiqueta</div>
+        <label class="helm-campo">a. Nome da manutenção na etiqueta <small>(ex.: BTT#1 - Propulsion Motor VFD (Rockwell) - ROC-100-05 - 1Y)</small><input type="text" id="helm-pv-linha"></label>
+        <label class="helm-campo">b. Location <small>(em branco = Local do cadastro do equipamento)</small><input type="text" id="helm-pv-local"></label>
+        <div style="font-size:11px;color:var(--text-faint);margin-top:6px;">c. Manufacturer, d. Model e e. S/N vêm do cadastro do equipamento · g. Current Hour vem do horímetro do dia</div>
+        <label class="helm-campo">f. Last maint.<input type="text" id="helm-pv-ultima" placeholder="dd/mm/aaaa"></label>
+        <label class="helm-campo">h. External Number<input type="text" id="helm-pv-ext"></label>
+      </div>
+      <div class="helm-bloco" style="margin-top:10px;">
+        <div class="helm-bloco-tit">Nota de abertura</div>
+        <label class="helm-campo">EVENTO<input type="text" id="helm-pv-evento"></label>
+        <label class="helm-campo">STATUS<input type="text" id="helm-pv-status" value="Equipamento Operacional"></label>
+      </div>
+      <div class="busca-botoes" style="margin-top:10px;">
+        <button class="save-btn" type="button" id="helm-pv-salvar">Salvar</button>
+        <button class="save-btn secondary" type="button" id="helm-pv-cancelar">Cancelar</button>
+        <button class="save-btn secondary helm-btn-excluir" type="button" id="helm-pv-excluir" style="display:none;">Excluir</button>
+      </div>
+      <div class="helm-conf-excluir" id="helm-pv-conf" hidden>
+        <div>Excluir este cadastro?</div>
+        <div class="busca-botoes"><button class="save-btn helm-btn-excluir-sim" type="button" id="helm-pv-conf-sim">Sim, excluir</button><button class="save-btn secondary" type="button" id="helm-pv-conf-nao">Não</button></div>
+      </div>
+      <div style="margin-top:12px;font-size:11.5px;font-weight:600;color:var(--text-dim);">Manutenções preventivas cadastradas</div>
+      <div id="helm-pv-lista" style="margin-top:6px;"></div>
+    </div>
+    <div id="helm-cbm-form" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+      <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px;">Cadastrar CBM</div>
+      <p class="empty-hint" style="padding:4px 0;">Os campos do cadastro de CBM ainda vão ser definidos.</p>
+    </div>
+    <div id="helm-item-form" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+      <div id="helm-item-titulo" style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px;">Cadastrar</div>
+      <label style="display:block;">Apelido <small style="font-weight:400;color:var(--text-faint);">(nome que aparece na lista e na busca, ex.: ME#1)</small><input type="text" id="helm-it-apelido" style="text-transform:uppercase;"></label>
+      <label style="display:block;margin-top:8px;">Equipamento / Equipment <small style="font-weight:400;color:var(--text-faint);">(nome do HELM)</small><input type="text" id="helm-it-equip" style="text-transform:uppercase;"></label>
+      <label style="display:block;margin-top:8px;">Fabricante / Manufacturer<input type="text" id="helm-it-fab"></label>
+      <label style="display:block;margin-top:8px;">Modelo / Model<input type="text" id="helm-it-modelo"></label>
+      <label style="display:block;margin-top:8px;">S/N<input type="text" id="helm-it-sn"></label>
+      <label style="display:block;margin-top:8px;">Local / Location<input type="text" id="helm-it-local"></label>
+      <div class="busca-botoes" style="margin-top:10px;">
+        <button class="save-btn" type="button" id="helm-it-salvar">Salvar</button>
+        <button class="save-btn secondary" type="button" id="helm-it-cancelar">Cancelar</button>
+        <button class="save-btn secondary helm-btn-excluir" type="button" id="helm-it-excluir" style="display:none;">Excluir</button>
+      </div>
+      <div class="helm-conf-excluir" id="helm-it-conf" hidden>
+        <div>Excluir este cadastro?</div>
+        <div class="busca-botoes"><button class="save-btn helm-btn-excluir-sim" type="button" id="helm-it-conf-sim">Sim, excluir</button><button class="save-btn secondary" type="button" id="helm-it-conf-nao">Não</button></div>
+      </div>
+      <div style="margin-top:12px;font-size:11.5px;font-weight:600;color:var(--text-dim);">Equipamentos cadastrados</div>
+      <input type="search" id="helm-it-busca" placeholder="🔍 Buscar equipamento (apelido, nome, fabricante, modelo, S/N, local)" style="width:100%;box-sizing:border-box;margin-top:6px;">
+      <div id="helm-itens-lista" style="margin-top:6px;"></div>
+    </div>
+    <div id="helm-atualizar" style="display:none;margin-top:10px;">
+      <div class="helm-nt-botoes">
+        <button type="button" class="helm-nt" data-helm-up="UPDATE">UPDATE</button>
+        <button type="button" class="helm-nt" data-helm-up="FECHAMENTO">FECHAMENTO DE TASK</button>
+      </div>
+      <div id="helm-up-form" style="display:none;">
+        <div id="helm-up-campos"></div>
+        <button class="save-btn" type="button" id="helm-up-gerar" style="width:100%;margin-top:10px;">Gerar nota</button>
+        <div style="font-size:11.5px;font-weight:600;color:var(--text-dim);margin:10px 0 4px;">Nota pronta para colar no HELM</div>
+        <textarea id="helm-up-nota" style="min-height:180px;width:100%;box-sizing:border-box;"></textarea>
+        <div class="busca-botoes" style="margin-top:6px;">
+          <button class="save-btn secondary" type="button" id="helm-up-copiar">Copiar nota</button>
+          <button class="save-btn secondary" type="button" id="helm-up-limpar">Limpar</button>
+        </div>
+      </div>
+    </div>
+    <div id="helm-escolher" style="display:none;margin-top:10px;">
+      <input type="text" id="helm-busca" placeholder="Buscar task (tipo, equipamento, nota)">
+      <div id="helm-escolher-lista" style="margin-top:6px;"></div>
+    </div>
+    <p class="empty-hint" id="helm-status" role="status" style="padding:8px 0 0;"></p>
   </div>
 
   <div class="panel" style="margin-top:14px;">
@@ -1013,6 +1269,7 @@
   </div>
 </div>
 
+<div id="tab-tasks" style="display:none;"></div>
 <div id="tab-admin" style="display:none;">
   <div class="panel">
     <div class="section-title" style="margin-bottom:8px;">Usuários do programa</div>
@@ -1122,8 +1379,6 @@ let dbFirestore = null, firebaseDisponivel = false;
 try{
   firebase.initializeApp(firebaseConfig);
   dbFirestore = firebase.firestore();
-  /* Safari no Mac (e redes com proxy) derrubam a conexão contínua do Firebase ("A conexão de rede foi perdida").
-     Long polling usa pedidos comuns e funciona nesses casos. */
   try { dbFirestore.settings({ experimentalForceLongPolling: true, merge: true }); } catch(e){ console.warn('settings Firestore:', e); }
   firebaseDisponivel = true;
 }catch(e){ console.error('Erro ao iniciar Firebase:', e); firebaseDisponivel = false; }
@@ -1173,10 +1428,27 @@ const ACESSO_CACHE = 'ahts_acesso_ok';
 const acessoRef = () => dbFirestore.collection('passagem_ahts').doc('acesso');
 const emailLimpo = e => String(e || '').trim().toLowerCase();
 const emailValido = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+const ABAS_PERM = [['dashboard', 'Dashboard'], ['operacao', 'Condução'], ['diario', 'Manutenção'], ['historico', 'Histórico'], ['ferramentas', 'Ferramentas'], ['novo', 'P. Serviço'], ['tasks', 'Tasks']];
+/* mostra só as abas liberadas pelo administrador para este usuário */
+function aplicarAbas(){
+  const email = usuarioAtual ? emailLimpo(usuarioAtual.email) : ((lerCacheAcesso() || {}).email || '');
+  const cache = lerCacheAcesso() || {};
+  const lib = souAdmin ? null : ((acessoInfo.abas || {})[email] || (cache.email === email ? cache.abas : null) || null);
+  let ativaEscondida = false;
+  ABAS_PERM.forEach(([k]) => {
+    const t = document.querySelector(`.tab[data-tab="${k}"]`); if(!t) return;
+    const ver = !lib || lib.includes(k); t.hidden = !ver;
+    if(!ver && t.classList.contains('active')) ativaEscondida = true;
+  });
+  if(ativaEscondida){ const b = document.getElementById('btn-inicio'); if(b) b.click(); }
+}
 function normalizarAcesso(d){
   d = d || {};
   const lista = v => [...new Set((Array.isArray(v) ? v : []).map(emailLimpo).filter(Boolean))];
-  return { admins: lista(d.admins), usuarios: lista(d.usuarios), nomes: d.nomes && typeof d.nomes === 'object' ? d.nomes : {} };
+  /* abas: { email: [abas que a pessoa vê] } — quem não está aqui vê todas; administrador vê sempre todas */
+  const abas = {};
+  if(d.abas && typeof d.abas === 'object') Object.entries(d.abas).forEach(([e, l]) => { if(Array.isArray(l)) abas[emailLimpo(e)] = l.filter(k => ABAS_PERM.some(([x]) => x === k)); });
+  return { admins: lista(d.admins), usuarios: lista(d.usuarios), nomes: d.nomes && typeof d.nomes === 'object' ? d.nomes : {}, abas };
 }
 function lerCacheAcesso(){ try { return JSON.parse(localStorage.getItem(ACESSO_CACHE) || 'null'); } catch(e){ return null; } }
 function telaAcesso(nome, msg){
@@ -1231,7 +1503,7 @@ async function avaliarAcesso(user){
     const adm = acessoInfo.admins.includes(email);
     if(!adm && !acessoInfo.usuarios.includes(email)){ negar(); return; }
     souAdmin = adm;
-    try { localStorage.setItem(ACESSO_CACHE, JSON.stringify({ email, admin: adm })); } catch(e){}
+    try { localStorage.setItem(ACESSO_CACHE, JSON.stringify({ email, admin: adm, abas: adm ? null : (acessoInfo.abas[email] || null) })); } catch(e){}
     liberarAcesso(); return;
   }
   if(erro && erro.code === 'permission-denied'){ negar(); return; }
@@ -1242,6 +1514,7 @@ async function salvarAcesso(novo){
   await acessoRef().set(limpo);
   acessoInfo = limpo; renderUsuarios();
 }
+let usAbasAberto = null;
 function renderUsuarios(){
   const eu = usuarioAtual ? emailLimpo(usuarioAtual.email) : ((lerCacheAcesso() || {}).email || '');
   const elEu = document.getElementById('us-eu'); if(!elEu) return;
@@ -1249,15 +1522,21 @@ function renderUsuarios(){
   document.getElementById('us-eu-tag').innerHTML = souAdmin ? '<span class="us-tag adm">administrador</span>' : '';
   const btAdm = document.getElementById('tab-btn-admin'), telaAdm = document.getElementById('tab-admin');
   btAdm.hidden = !souAdmin;                                     /* o botão Administrador só existe para o administrador */
+  aplicarAbas();
   if(!souAdmin){ if(telaAdm.style.display !== 'none'){ telaAdm.style.display = 'none'; btAdm.classList.remove('active'); } return; }
   const todos = acessoInfo.admins.map(e => ({ e, adm: true })).concat(acessoInfo.usuarios.filter(e => !acessoInfo.admins.includes(e)).map(e => ({ e, adm: false })))
     .sort((a, b) => (b.adm - a.adm) || (acessoInfo.nomes[a.e] || a.e).localeCompare(acessoInfo.nomes[b.e] || b.e, 'pt-BR'));
   document.getElementById('us-lista').innerHTML = todos.map(u => `<div class="us-linha">
       <div class="us-quem"><b>${esc(acessoInfo.nomes[u.e] || u.e)}</b>${acessoInfo.nomes[u.e] ? `<span>${esc(u.e)}</span>` : ''}</div>
       ${u.adm ? '<span class="us-tag adm">adm</span>' : ''}
+      ${u.e === eu || u.adm ? '' : `<button type="button" class="us-mini" data-us-abas="${escA(u.e)}">Abas: ${(acessoInfo.abas || {})[u.e] ? acessoInfo.abas[u.e].length + '/' + ABAS_PERM.length : 'todas'}</button>`}
       ${u.e === eu ? '<span class="us-tag">você</span>' : `<button type="button" class="us-mini" data-us-adm="${escA(u.e)}">${u.adm ? 'tirar adm' : 'tornar adm'}</button>
       <button type="button" class="remove-btn" data-us-tira="${escA(u.e)}" aria-label="Remover ${escA(acessoInfo.nomes[u.e] || u.e)}">×</button>`}
-    </div>`).join('');
+    </div>${!u.adm && u.e !== eu && usAbasAberto === u.e ? `<div class="us-abas">
+      <div class="us-abas-tit">Abas que ${esc(acessoInfo.nomes[u.e] || u.e)} vai ver:</div>
+      <div class="us-abas-l">${ABAS_PERM.map(([k, rot]) => { const on = !(acessoInfo.abas || {})[u.e] || acessoInfo.abas[u.e].includes(k);
+        return `<button type="button" class="us-aba${on ? ' on' : ''}" data-us-aba="${k}" data-us-email="${escA(u.e)}" aria-pressed="${on}">${on ? '✓ ' : ''}${rot}</button>`; }).join('')}</div>
+      <div class="us-abas-dica">Toque para ligar/desligar. Salva na hora. O administrador sempre vê todas.</div></div>` : ''}`).join('');
 }
 (function(){
   const $a = id => document.getElementById(id);
@@ -1310,7 +1589,7 @@ function renderUsuarios(){
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     const eu = t.dataset.tab === 'admin';
     document.getElementById('tab-admin').style.display = eu && souAdmin ? 'block' : 'none';
-    if(eu){ ['novo','diario','historico','ferramentas','dashboard','operacao'].forEach(n => { const el = document.getElementById('tab-' + n); if(el) el.style.display = 'none'; });
+    if(eu){ ['novo','diario','historico','ferramentas','dashboard','operacao','estoque','tasks'].forEach(n => { const el = document.getElementById('tab-' + n); if(el) el.style.display = 'none'; });
       document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t)); renderUsuarios(); }
   }));
   /* apagar lançamentos por período (só administrador) */
@@ -1443,16 +1722,28 @@ function renderUsuarios(){
     const email = emailLimpo($a('us-novo-email').value), nome = $a('us-novo-nome').value.trim();
     if(!emailValido(email)){ st('Digite um e-mail válido.'); $a('us-novo-email').focus(); return; }
     if(acessoInfo.admins.includes(email) || acessoInfo.usuarios.includes(email)){ st('Esse e-mail já está na lista.'); return; }
-    const novo = { admins: acessoInfo.admins.slice(), usuarios: acessoInfo.usuarios.concat(email), nomes: Object.assign({}, acessoInfo.nomes) };
+    const novo = { admins: acessoInfo.admins.slice(), usuarios: acessoInfo.usuarios.concat(email), nomes: Object.assign({}, acessoInfo.nomes), abas: JSON.parse(JSON.stringify(acessoInfo.abas || {})) };
     if(nome) novo.nomes[email] = nome;
     try { await salvarAcesso(novo); $a('us-novo-email').value = ''; $a('us-novo-nome').value = ''; st(`${nome || email} adicionado. No primeiro acesso, essa pessoa cria a própria senha.`); }
     catch(e){ console.error(e); st('Não foi possível salvar. Confira a internet.'); }
   });
   $a('us-lista').addEventListener('click', async ev => {
+    const bab = ev.target.closest('[data-us-abas]'), bx = ev.target.closest('[data-us-aba]');
+    if(bab){ usAbasAberto = usAbasAberto === bab.dataset.usAbas ? null : bab.dataset.usAbas; renderUsuarios(); return; }
+    if(bx){
+      const email = bx.dataset.usEmail, k = bx.dataset.usAba, nome = acessoInfo.nomes[email] || email;
+      const novo = { admins: acessoInfo.admins.slice(), usuarios: acessoInfo.usuarios.slice(), nomes: Object.assign({}, acessoInfo.nomes), abas: JSON.parse(JSON.stringify(acessoInfo.abas || {})) };
+      let l = novo.abas[email] ? novo.abas[email].slice() : ABAS_PERM.map(([x]) => x);
+      l = l.includes(k) ? l.filter(x => x !== k) : [...l, k];
+      if(!l.length){ st('Deixe pelo menos uma aba para ' + nome + '.'); return; }
+      if(l.length === ABAS_PERM.length) delete novo.abas[email]; else novo.abas[email] = ABAS_PERM.map(([x]) => x).filter(x => l.includes(x));
+      try { await salvarAcesso(novo); st('Abas de ' + nome + ' atualizadas.'); } catch(e){ console.error(e); st('Não foi possível salvar. Confira a internet.'); }
+      return;
+    }
     const bt = ev.target.closest('[data-us-tira]'), ba = ev.target.closest('[data-us-adm]');
     if(!bt && !ba) return;
     const email = bt ? bt.dataset.usTira : ba.dataset.usAdm, nome = acessoInfo.nomes[email] || email;
-    const novo = { admins: acessoInfo.admins.slice(), usuarios: acessoInfo.usuarios.slice(), nomes: Object.assign({}, acessoInfo.nomes) };
+    const novo = { admins: acessoInfo.admins.slice(), usuarios: acessoInfo.usuarios.slice(), nomes: Object.assign({}, acessoInfo.nomes), abas: JSON.parse(JSON.stringify(acessoInfo.abas || {})) };
     if(bt){
       if(!confirm(`Remover ${nome}?\n\nEssa pessoa não vai mais conseguir abrir os dados do programa.`)) return;
       novo.admins = novo.admins.filter(e => e !== email); novo.usuarios = novo.usuarios.filter(e => e !== email); delete novo.nomes[email];
@@ -1695,6 +1986,12 @@ async function localStorageSet(key, value){
   }catch(e){ throw e; }
 }
 
+/* botões de Preventiva na aba Manutenção: motores = horas + filtros (+ Anual do gerador nos DGs) + Outros; thrusters, VFDs e SGs = só Anual */
+function opcoesPreventiva(eq){
+  if(!eq) return null;
+  if(eq.tipo === 'motor') return [...eq.horas, ...eq.filtros, ...(eq.prevExtra || []), 'Outros'];
+  return eq.prevBotoes || null;
+}
 const SECOES = [
   {key:'principais', titulo:'Motores principais', itens:[
     {id:'me1', nome:'ME#1', tipo:'motor', horas:['1000H','1500H','2000H','8000H','12.000H','20.000H','40.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário Superior','Troca Filtro Secundário Inferior']},
@@ -1703,17 +2000,17 @@ const SECOES = [
     {id:'me4', nome:'ME#4', tipo:'motor', horas:['1000H','1500H','2000H','8000H','12.000H','20.000H','40.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário Superior','Troca Filtro Secundário Inferior']}
   ]},
   {key:'diesel', titulo:'Diesel geradores', itens:[
-    {id:'dg1', nome:'DG#1', tipo:'motor', horas:['250H','500H','1500H','2000H','5000H','8000H','20.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']},
-    {id:'dg2', nome:'DG#2', tipo:'motor', horas:['600H','1500H','2000H','6000H','12.500H','25.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']},
-    {id:'dg3', nome:'DG#3', tipo:'motor', horas:['600H','1500H','2000H','6000H','12.500H','25.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']},
-    {id:'dg4', nome:'DG#4', tipo:'motor', horas:['250H','500H','1500H','2000H','5000H','8000H','20.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']}
+    {id:'dg1', prevExtra:['Anual Gerador'], nome:'DG#1', tipo:'motor', horas:['250H','500H','1500H','2000H','5000H','8000H','20.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']},
+    {id:'dg2', prevExtra:['Anual Gerador'], nome:'DG#2', tipo:'motor', horas:['600H','1500H','2000H','6000H','12.500H','25.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']},
+    {id:'dg3', prevExtra:['Anual Gerador'], nome:'DG#3', tipo:'motor', horas:['600H','1500H','2000H','6000H','12.500H','25.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']},
+    {id:'dg4', prevExtra:['Anual Gerador'], nome:'DG#4', tipo:'motor', horas:['250H','500H','1500H','2000H','5000H','8000H','20.000H'], filtros:['Troca Filtro Racor','Troca Filtro Secundário']}
   ]},
   {key:'redutoras', titulo:'Redutoras', itens:[
     {id:'red_bb', nome:'Redutora BB', tipo:'simples', manut:['Filtro Óleo','Outras'], horimetro:true},
     {id:'red_be', nome:'Redutora BE', tipo:'simples', manut:['Filtro Óleo','Outras'], horimetro:true}
   ]},
   {key:'ge', titulo:'Gerador de eixo', itens:[
-    {id:'ge', nome:'Gerador de Eixo', tipo:'gerais'}
+    {id:'ge', prevBotoes:['Anual Gerador'], nome:'Gerador de Eixo', tipo:'gerais'}
   ]},
   {key:'cpp', titulo:'CPP', itens:[
     {id:'cpp_bb', nome:'CPP BB', tipo:'simples', manut:['Filtro Óleo','Outras'], horimetro:true},
@@ -1724,16 +2021,16 @@ const SECOES = [
     {id:'leme_be', nome:'Máquina do Leme BE', tipo:'simples', manut:['Filtro Óleo','Outras']}
   ]},
   {key:'propulsores', titulo:'Propulsores laterais', itens:[
-    {id:'bow1', nome:'Bow#1', tipo:'simples', manut:['Filtro Óleo','Outras']},
-    {id:'bow1_vfd', nome:'Bow#1 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
-    {id:'bow2', nome:'Bow#2', tipo:'simples', manut:['Filtro Óleo','Outras']},
-    {id:'bow2_vfd', nome:'Bow#2 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
-    {id:'bow3', nome:'Bow#3', tipo:'simples', manut:['Filtro Óleo','Outras']},
-    {id:'bow3_vfd', nome:'Bow#3 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
-    {id:'stt1', nome:'STT#1', tipo:'simples', manut:['Filtro Óleo','Outras']},
-    {id:'stt1_vfd', nome:'STT#1 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
-    {id:'stt2', nome:'STT#2', tipo:'simples', manut:['Filtro Óleo','Outras']},
-    {id:'stt2_vfd', nome:'STT#2 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true}
+    {id:'bow1', prevBotoes:['Anual'], nome:'Bow#1', tipo:'simples', manut:['Filtro Óleo','Outras']},
+    {id:'bow1_vfd', prevBotoes:['Anual'], nome:'Bow#1 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
+    {id:'bow2', prevBotoes:['Anual'], nome:'Bow#2', tipo:'simples', manut:['Filtro Óleo','Outras']},
+    {id:'bow2_vfd', prevBotoes:['Anual'], nome:'Bow#2 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
+    {id:'bow3', prevBotoes:['Anual'], nome:'Bow#3', tipo:'simples', manut:['Filtro Óleo','Outras']},
+    {id:'bow3_vfd', prevBotoes:['Anual'], nome:'Bow#3 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
+    {id:'stt1', prevBotoes:['Anual'], nome:'STT#1', tipo:'simples', manut:['Filtro Óleo','Outras']},
+    {id:'stt1_vfd', prevBotoes:['Anual'], nome:'STT#1 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true},
+    {id:'stt2', prevBotoes:['Anual'], nome:'STT#2', tipo:'simples', manut:['Filtro Óleo','Outras']},
+    {id:'stt2_vfd', prevBotoes:['Anual'], nome:'STT#2 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true}
   ]},
   {key:'compressores', titulo:'Compressores de ar', itens:[
     {id:'comp', nome:'Compressor de Ar', tipo:'gerais'}
@@ -2574,6 +2871,16 @@ function renderServicos(){
   });
 }
 
+/* Tasks abertas da passagem: entram as tasks criadas em Ferramentas > Elaboração de tarefa do HELM (que não estão fechadas),
+   no formato "Nº da task — linha a. da etiqueta" */
+function incluirTasksHelm(){
+  const l = typeof window.helmTasksAbertas === 'function' ? window.helmTasksAbertas() : [];
+  const existentes = new Set(tasks.map(t => (t.codigo || '').trim()).filter(Boolean));
+  let n = 0;
+  l.forEach(t => { if(!existentes.has(t.codigo)){ tasks.push({ codigo: t.codigo, descricao: t.descricao }); existentes.add(t.codigo); n++; } });
+  if(n) renderTasks();
+  return n;
+}
 function renderTasks(){
   const c = document.getElementById('lista-tasks');
   c.innerHTML = tasks.length ? '' : '<p class="empty-hint">Nenhuma task adicionada ainda.</p>';
@@ -2758,7 +3065,7 @@ document.getElementById('btn-repetir-periodo').addEventListener('click', () => {
 
 document.getElementById('add-task').addEventListener('click', () => { tasks.push({codigo:'', descricao:''}); renderTasks(); });
 
-document.getElementById('btn-colar-tasks').addEventListener('click', () => {
+document.getElementById('btn-colar-tasks')?.addEventListener('click', () => {   /* painel retirado da aba Ferramentas */
   const raw = document.getElementById('h-colar-tasks').value;
   const status = document.getElementById('colar-tasks-status');
   const linhas = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
@@ -3295,7 +3602,7 @@ function renderResultadoLaudos(){
 async function confirmarLaudosProcessados(){
   const hojeStr = new Date().toISOString().slice(0,10);
   const limiteRecente = new Date(Date.now() - 7*24*60*60*1000).toISOString().slice(0,10);
-  let salvos = 0, substituidos = 0;
+  let salvos = 0, substituidos = 0, etiquetasCbm = 0;
   // Um laudo reimportado SUBSTITUI o registro anterior da mesma amostra, em vez de criar outro por cima.
   // "Mesma amostra" = mesma data de amostra; registros antigos sem essa data só são substituídos se foram importados nos últimos 7 dias.
   const ehMesmaAmostra = (antigo, dataAmostra) => antigo.dataAmostra ? (!!dataAmostra && antigo.dataAmostra === dataAmostra) : (antigo.data >= limiteRecente);
@@ -3318,20 +3625,23 @@ async function confirmarLaudosProcessados(){
       for(const idRep of idsRepetidos) await salvarIdExcluido('manutencoes', idRep);
       substituidos += repetidos.length;
     }
-    manutencoesDiarias[info.equipId].push({
+    const novoCbm = {
       id: uid(), data: hojeStr, dataAmostra, descricao: descricaoFinal, subItem: info.subItem, horimetro: '', tipo: 'CBM',
       corrigido: null, idFluig: '', statusEquip: null, resultado, subTipoColeta: 'oleo',
       atencaoPrecoce: !!r.tendenciaPreocupante, notaAtencaoPrecoce: r.resumoTendencia || '', tendencia: r.tendencia || 'estavel', origemLaudo: true
-    });
+    };
+    manutencoesDiarias[info.equipId].push(novoCbm);
     const chaveHist = chaveAmostraMapa(info.equipId, info.subItem);
     if(!laudosHistorico[chaveHist]) laudosHistorico[chaveHist] = [];
     laudosHistorico[chaveHist] = laudosHistorico[chaveHist].filter(h => !ehMesmaAmostra(h, dataAmostra));
     laudosHistorico[chaveHist].push({ data: hojeStr, dataAmostra, valores: r.valoresExtraidos || {}, resultado, atencaoPrecoce: !!r.tendenciaPreocupante, tendencia: r.tendencia || 'estavel', notaTendencia: r.resumoTendencia || '' });
+    /* laudo em Cuidado ou Alerta: já cria a etiqueta + nota da task de CBM (fica no alerta do Histórico até ser aberta no HELM) */
+    if(resultadoAnormal(resultado) && typeof window.helmCriarTaskCbm === 'function'){ try { if(window.helmCriarTaskCbm(info.equipId, novoCbm)) etiquetasCbm++; } catch(e){ console.warn('etiqueta CBM:', e); } }
     salvos++;
   }
   await salvarManutencoesDiarias();
   await salvarLaudosHistorico();
-  document.getElementById('status-laudos').textContent = `${salvos} registro(s) de CBM criado(s) com sucesso.` + (substituidos ? ` ${substituidos} registro(s) anterior(es) da mesma amostra foram substituídos.` : '');
+  document.getElementById('status-laudos').textContent = `${salvos} registro(s) de CBM criado(s) com sucesso.` + (etiquetasCbm ? ` ${etiquetasCbm} etiqueta(s) de CBM criada(s) — veja o alerta na aba Tasks.` : '') + (substituidos ? ` ${substituidos} registro(s) anterior(es) da mesma amostra foram substituídos.` : '');
   document.getElementById('resultado-laudos').innerHTML = '';
   laudosProcessadosPendentes = [];
   document.getElementById('h-laudos-pdf').value = '';
@@ -3405,7 +3715,7 @@ function renderManutencaoDraft(){
     }
     const equipSelecionado = EQUIP_ITEM_MAP[item.itemId];
     const ehMotor = equipSelecionado && equipSelecionado.tipo === 'motor';
-    const usaSeletorPreventivo = !ehServicoGeral && ehMotor && item.tipo === 'Preventiva';
+    const usaSeletorPreventivo = !ehServicoGeral && !!opcoesPreventiva(equipSelecionado) && item.tipo === 'Preventiva';
     const usaSubItens = !usaMultiOleo && !ehServicoGeral && !!SUBITENS_POR_EQUIP[item.itemId];
     const usaCorrigido = item.tipo === 'Corretiva';
 
@@ -3439,17 +3749,24 @@ function renderManutencaoDraft(){
       const opcoesSubItens = SUBITENS_POR_EQUIP[item.itemId];
       const subItensSelecionados = item.subItens || [];
       const ocultarDescricaoOleo = usaCBM && item.subTipoColeta === 'oleo' && !resultadoAnormal(item.resultado);
+      const prevSub = item.tipo === 'Preventiva' ? opcoesPreventiva(equipSelecionado) : null;
+      if(prevSub && !prevSub.includes(item.manutTipo)) item.manutTipo = prevSub[0];
       campoDetalheHtml = `<div style="flex:1 1 100%;">
+        ${prevSub ? `<label style="font-size:10.5px;color:var(--text-faint);display:block;margin-bottom:6px;">Tipo de manutenção preventiva</label>
+        <div class="grid-preventiva" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-bottom:8px;">
+          ${prevSub.map(o => { const ativo = o === item.manutTipo; return `<div class="btn-preventiva" data-manut-tipo="${escA(o)}" style="background:${ativo ? 'var(--accent-dim)' : 'var(--panel-2)'};border:1px solid ${ativo ? 'var(--accent)' : 'var(--border)'};border-radius:4px;padding:8px 4px;text-align:center;font-size:11.5px;cursor:pointer;color:${ativo ? 'var(--accent)' : 'var(--text)'};">${esc(o)}</div>`; }).join('')}
+        </div>` : ''}
         <label style="font-size:10.5px;color:var(--text-faint);display:block;margin-bottom:5px;">Selecione o(s) item(ns) específico(s)</label>
         <div class="subitens-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${Math.max(...opcoesSubItens.map(x => x.length)) > 9 ? 150 : 72}px,1fr));gap:6px;margin-bottom:8px;">
           ${opcoesSubItens.map(s => `<label style="display:flex;align-items:center;gap:4px;background:var(--panel-2);border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-size:11px;cursor:pointer;">
             <input type="checkbox" class="chk-subitem" value="${escA(s)}" ${subItensSelecionados.includes(s) ? 'checked' : ''}> ${esc(s)}
           </label>`).join('')}
         </div>
-        ${ocultarDescricaoOleo ? '' : `<input type="text" class="campo-detalhe" placeholder="${usaCBM ? 'Descreva o que foi encontrado na análise' : 'Descrição adicional (opcional)'}" value="${escA(item.descricao)}" style="width:100%;">`}
+        ${ocultarDescricaoOleo || prevSub ? '' : `<input type="text" class="campo-detalhe" placeholder="${usaCBM ? 'Descreva o que foi encontrado na análise' : 'Descrição adicional (opcional)'}" value="${escA(item.descricao)}" style="width:100%;">`}
       </div>`;
     }else if(usaSeletorPreventivo){
-      const opcoes = [...equipSelecionado.horas, ...equipSelecionado.filtros, 'Outros'];
+      const opcoes = opcoesPreventiva(equipSelecionado);
+      if(!item.manutTipo || !opcoes.includes(item.manutTipo)) item.manutTipo = opcoes[0];   /* já mostra marcado o botão escolhido */
       const ehTrocaOleoFixa = item.manutTipo && item.manutTipo === INTERVALO_FIXO[item.itemId];
       let dicaHorimetroHtml = '';
       if(ehTrocaOleoFixa){
@@ -3730,10 +4047,12 @@ function renderManutencaoDraft(){
           }
         });
       });
+      const gridPrevSub = row.querySelector('.grid-preventiva');
+      if(gridPrevSub) gridPrevSub.addEventListener('click', e => { const btn = e.target.closest('[data-manut-tipo]'); if(btn){ item.manutTipo = btn.dataset.manutTipo; renderManutencaoDraft(); } });
       const campoDetalheSubitens = row.querySelector('.campo-detalhe');
       if(campoDetalheSubitens) campoDetalheSubitens.addEventListener('input', e => item.descricao = e.target.value);
     }else if(usaSeletorPreventivo){
-      if(!item.manutTipo) item.manutTipo = [...equipSelecionado.horas, ...equipSelecionado.filtros][0];
+      if(!item.manutTipo || !opcoesPreventiva(equipSelecionado).includes(item.manutTipo)) item.manutTipo = opcoesPreventiva(equipSelecionado)[0];
       row.querySelector('.grid-preventiva').addEventListener('click', e => {
         const btn = e.target.closest('[data-manut-tipo]');
         if(!btn) return;
@@ -3818,6 +4137,7 @@ function getLeituraAteAData(leiturasArr, fim){
 
 document.getElementById('btn-gerar-passagem').addEventListener('click', async () => {
   await initialLoadPromise;
+  incluirTasksHelm();
   const inicio = document.getElementById('h-gerar-inicio').value;
   const fim = document.getElementById('h-gerar-fim').value;
   if(!inicio || !fim){ showToast('Escolha o início e o fim do período'); return; }
@@ -4417,7 +4737,7 @@ document.getElementById('btn-salvar-manutencao').addEventListener('click', async
   manutencaoRascunho.forEach(item => {
     if(item.tipo === 'Serviço Geral' || !item.itemId || item.cbmFixo || item.editandoId) return;   /* edição não é registro novo */
     const equipSelecionado = EQUIP_ITEM_MAP[item.itemId];
-    const usaSeletorPreventivoPrev = equipSelecionado && equipSelecionado.tipo === 'motor' && item.tipo === 'Preventiva';
+    const usaSeletorPreventivoPrev = !!opcoesPreventiva(equipSelecionado) && item.tipo === 'Preventiva';
     const subItensAlvo = SUBITENS_POR_EQUIP[item.itemId] ? (item.subItens || []) : [null];
     subItensAlvo.forEach(subItem => {
       if(SUBITENS_POR_EQUIP[item.itemId] && !subItem) return;
@@ -4529,7 +4849,7 @@ document.getElementById('btn-salvar-manutencao').addEventListener('click', async
     }
     if(!item.itemId) return;
     const equipSelecionado = EQUIP_ITEM_MAP[item.itemId];
-    const usaSeletorPreventivo = equipSelecionado && equipSelecionado.tipo === 'motor' && item.tipo === 'Preventiva';
+    const usaSeletorPreventivo = !!opcoesPreventiva(equipSelecionado) && item.tipo === 'Preventiva';
 
     if(SUBITENS_POR_EQUIP[item.itemId]){
       const subItensSelecionados = item.subItens || [];
@@ -4538,7 +4858,7 @@ document.getElementById('btn-salvar-manutencao').addEventListener('click', async
         manutencoesDiarias[item.editandoEquipId] = manutencoesDiarias[item.editandoEquipId].filter(m => m.id !== item.editandoId);
       }
       const ehCbmOleoNormalSub = item.tipo === 'CBM' && item.subTipoColeta === 'oleo' && !resultadoAnormal(item.resultado);
-      const freeText = item.descricao.trim() || (ehCbmOleoNormalSub ? 'Amostra coletada' : '');
+      const freeText = (usaSeletorPreventivo && item.manutTipo) ? item.manutTipo : (item.descricao.trim() || (ehCbmOleoNormalSub ? 'Amostra coletada' : ''));
       subItensSelecionados.forEach((subItem, idx) => {
         const registroAtualizado = {
           id: (idx === 0 && item.editandoId) ? item.editandoId : uid(),
@@ -5604,7 +5924,7 @@ function editarManutencao(equipId, recId){
     return;
   }
   const equip = EQUIP_ITEM_MAP[equipId];
-  const isMotorPreventiva = equip && equip.tipo === 'motor' && registro.tipo === 'Preventiva';
+  const isMotorPreventiva = !!opcoesPreventiva(equip) && registro.tipo === 'Preventiva' && opcoesPreventiva(equip).includes(registro.descricao) || (equip && equip.tipo === 'motor' && registro.tipo === 'Preventiva');
   manutencaoRascunho.push({
     itemId: equipId,
     tipo: registro.tipo,
@@ -6607,6 +6927,1241 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
   pintar();
 })();
 
+/* Condução: agrupa os quadros em colunas (no celular a ordem fica: desenho, manobras, operações, consumo, estoque, planilhas, bandalho) */
+(function(){
+  const cols = document.querySelector('#tab-operacao .op-cols'); if(!cols) return;
+  const tit = t => [...cols.children].find(p => (p.querySelector('.section-title') || {}).textContent === t);
+  const main = cols.children[0], man = tit('Manobras deste quarto'), ops = tit('Operações deste quarto'),
+        cons = tit('Consumo diário'), est = tit('Estoque de bordo'), ctrl = tit('Controle mensal (planilhas)'), band = cols.querySelector('.op-band');
+  if(!main || !man || !ops || !cons || !est || !ctrl || !band) return;
+  const c1 = document.createElement('div'), c2 = document.createElement('div');
+  c1.className = 'op-c1'; c2.className = 'op-c2';
+  c1.append(main, man); c2.append(ops, cons, est, ctrl);
+  cols.insertBefore(c2, band); cols.insertBefore(c1, c2);
+})();
+
+/* ===================== Elaboração de tarefa do HELM (Ferramentas) =====================
+   Nova task (tipo -> Etiqueta com os dados do equipamento cadastrado + Nota) · Editar tarefa · Cadastrar (Equipamento, Fabricante, Modelo, S/N).
+   Guardado em passagem_ahts/helm_tarefas {itens:[...], tasks:[...], excluidas:[ids]} — junta com a nuvem por id (vale a edição mais nova). */
+(function(){
+  const $h = id => document.getElementById(id); if(!$h('helm-painel')) return;
+  const LS = 'ahts_helm_tarefas';
+  let dados = (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch(e){ return {}; } })();
+  dados.itens = dados.itens || []; dados.tasks = dados.tasks || []; dados.preventivas = dados.preventivas || []; dados.excluidas = dados.excluidas || [];
+  const docRef = () => dbFirestore.collection('passagem_ahts').doc('helm_tarefas');
+  const salvarLocal = () => { try { localStorage.setItem(LS, JSON.stringify(dados)); } catch(e){} };
+  const status = t => { $h('helm-status').textContent = t || ''; };
+  const juntar = (a, b) => {
+    const exc = [...new Set([...(a.excluidas || []), ...(b.excluidas || [])])];
+    const unir = (la, lb) => { const m = {}; [...(la || []), ...(lb || [])].forEach(t => { if(!t || exc.includes(t.id)) return; if(!m[t.id] || (t.alteradoEm || 0) > (m[t.id].alteradoEm || 0)) m[t.id] = t; }); return Object.values(m); };
+    return { itens: unir(a.itens, b.itens).sort((x, y) => (x.equipamento || '').localeCompare(y.equipamento || '')),
+             tasks: unir(a.tasks, b.tasks).sort((x, y) => (y.alteradoEm || 0) - (x.alteradoEm || 0)),
+             preventivas: unir(a.preventivas, b.preventivas), excluidas: exc,
+             estqSnap: ((a.estqSnap || {}).em || 0) >= ((b.estqSnap || {}).em || 0) ? (a.estqSnap || null) : b.estqSnap };
+  };
+  async function sincronizar(){
+    if(!(typeof firebaseDisponivel !== 'undefined' && firebaseDisponivel && dbFirestore)) return;
+    try{
+      if(window.acessoPronto) await window.acessoPronto;
+      await dbFirestore.runTransaction(async tx => { const snap = await tx.get(docRef()); dados = juntar(snap.exists ? (snap.data() || {}) : {}, dados); importarSubitens(); tx.set(docRef(), dados); });
+      salvarLocal(); renderAlertas(); renderHistTasks(); if(typeof incluirTasksHelm === 'function') incluirTasksHelm(); if(aberto('helm-escolher')) renderEscolher(); if(aberto('helm-item-form')) renderItens(); if(aberto('helm-prev-form')) renderPv();
+    }catch(e){ console.warn('HELM: sem nuvem agora', e); }
+  }
+  /* ganchos para a Requisição: guardar UPDATE na task e ler o último STATUS */
+  window.helmAddUpdate = (numero, nota, campos) => {
+    const t0 = dados.tasks.find(x => (x.numero || '').trim() === (numero || '').trim()); if(!t0) return false;
+    const t = Object.assign({}, t0, { alteradoEm: Date.now() });
+    t.atualizacoes = [...(t.atualizacoes || []), { tipo: 'UPDATE I ATUALIZAÇÃO', nota, campos, em: Date.now(), origem: 'requisição' }];
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); return true;
+  };
+  /* nota criada sozinha (ex.: entrada de material): fica PENDENTE até alguém reconhecer que copiou para o HELM.
+     Se já existe uma pendente da mesma requisição, ela é atualizada (não vira uma nota nova a cada item recebido). */
+  window.helmNotaPendente = (numero, chave, nota, campos, descricao) => {
+    numero = (numero || '').trim(); if(!numero) return false;
+    let t0 = dados.tasks.find(x => (x.numero || '').trim() === numero);
+    if(!t0){ t0 = { id: uid(), numero, tipo: 'Requisição', etiqueta: { equipamento: descricao || '' }, criadoEm: Date.now(), alteradoEm: Date.now(), criadaPelaRequisicao: true }; dados.tasks.push(t0); }
+    const t = Object.assign({}, t0, { alteradoEm: Date.now() }), lst = [...(t.atualizacoes || [])];
+    const i = lst.findIndex(a => a.chave === chave && a.pendente);
+    const nova = { tipo: 'UPDATE I ATUALIZAÇÃO', nota, campos, em: Date.now(), chave, pendente: true, origem: (campos && campos.origem) || 'recebimento de material' };
+    if(i >= 0) lst[i] = nova; else lst.push(nova);
+    t.atualizacoes = lst; dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)];
+    salvarLocal(); sincronizar(); renderAlertas(); return true;
+  };
+  const pendentes = () => { const l = []; dados.tasks.forEach(t => (t.atualizacoes || []).forEach((a, i) => { if(a.pendente) l.push({ t, a, i }); })); return l.sort((x, y) => x.a.em - y.a.em); };
+  function reconhecer(taskId, idx){
+    const t0 = dados.tasks.find(x => x.id === taskId); if(!t0) return;
+    const t = Object.assign({}, t0, { alteradoEm: Date.now() }); t.atualizacoes = [...t.atualizacoes];
+    t.atualizacoes[idx] = Object.assign({}, t.atualizacoes[idx], { pendente: false, reconhecidaEm: Date.now(), reconhecidaPor: (typeof usuarioAtual !== 'undefined' && usuarioAtual && usuarioAtual.email) || '' });
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas();
+    if(typeof renderHistTasks === 'function') renderHistTasks();
+  }
+  function abrirNoHelm(taskId, numero){
+    const t0 = dados.tasks.find(x => x.id === taskId); if(!t0) return;
+    const t = Object.assign({}, t0, { aguardandoHelm: false, numero: (numero || '').trim() || t0.numero || '', abertaNoHelmEm: Date.now(), alteradoEm: Date.now() });
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas();
+    if(t.numero && typeof incluirTasksHelm === 'function') incluirTasksHelm();
+    if(typeof renderHistTasks === 'function') renderHistTasks();
+  }
+  function renderAlertas(){
+    const l = pendentes(), tb = document.querySelector('.tab[data-tab="tasks"]'), box = document.getElementById('hist-alerta');
+    const cbmEsp = dados.tasks.filter(t => t.aguardandoHelm).sort((a, b) => a.criadoEm - b.criadoEm), total = l.length + cbmEsp.length;
+    if(tb){ let bd = tb.querySelector('.tab-badge'); if(total){ if(!bd){ bd = document.createElement('span'); bd.className = 'tab-badge'; tb.appendChild(bd); } bd.textContent = total; } else if(bd) bd.remove(); }
+    if(!box) return;
+    box.hidden = !total; if(!total){ box.innerHTML = ''; return; }
+    box.innerHTML = (cbmEsp.length ? `<div class="hist-alerta-tit">⚠ ${cbmEsp.length} etiqueta(s) de CBM para abrir task no HELM</div>
+      <div class="hist-alerta-dica">Criadas sozinhas ao importar laudo em Cuidado/Alerta. Copie, abra a task no HELM, coloque o nº da task e toque em <b>Aberta no HELM</b>.</div>`
+      + cbmEsp.map(t => `<div class="hist-pend"><div class="hist-pend-cab"><b>${esc((t.etiqueta || {}).cabecalho || 'CBM')}</b><small>${esc((t.etiqueta || {}).equipamento || '')} · criada em ${new Date(t.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
+        <pre data-nota-pre>${esc(t.nota)}</pre>
+        <label class="helm-campo">Nº da task no HELM<input type="text" data-cbm-num="${escA(t.id)}" placeholder="ex.: 242-T-1800" value="${escA(t.numero || '')}"></label>
+        <div class="busca-botoes"><button class="save-btn secondary" type="button" data-cbm-copiar="${escA(t.id)}">Copiar etiqueta e nota</button><button class="save-btn" type="button" data-cbm-ok="${escA(t.id)}">Aberta no HELM</button></div>
+        <p class="empty-hint" data-pend-st style="padding:4px 0 0;"></p>
+        <button type="button" class="nota-lapis" data-nota-ed="${escA(t.id)}|ab" aria-label="Editar etiqueta e nota" title="Editar etiqueta e nota">✎</button>
+        <button type="button" class="nota-x" data-cbm-x="${escA(t.id)}" aria-label="Descartar etiqueta" title="Descartar etiqueta">×</button>
+        <div class="helm-conf-excluir" hidden><div>Descartar esta etiqueta de CBM?</div><div class="busca-botoes" style="display:flex;gap:6px;"><button class="save-btn helm-btn-excluir-sim" type="button" data-cbm-sim="${escA(t.id)}" style="flex:1;">Sim, descartar</button><button class="save-btn secondary" type="button" data-cbm-nao style="flex:1;">Não</button></div></div></div>`).join('') : '')
+      + (l.length ? `<div class="hist-alerta-tit"${cbmEsp.length ? ' style="margin-top:12px;"' : ''}>⚠ ${l.length} nota(s) para colocar no HELM</div>
+      <div class="hist-alerta-dica">Copie cada nota, cole no HELM e toque em <b>Copiei — reconhecer</b>. Enquanto não for reconhecida, o alerta continua.</div>` : '')
+      + l.map(({ t, a, i }) => `<div class="hist-pend"><div class="hist-pend-cab"><b>TASK ${esc(t.numero)}</b>${(t.etiqueta || {}).equipamento ? ' — ' + esc(t.etiqueta.equipamento) : ''}
+          <small>${esc(a.origem || a.tipo)} · ${new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
+        <pre data-nota-pre>${esc(a.nota)}</pre>
+        <div class="busca-botoes"><button class="save-btn secondary" type="button" data-pend-copiar="${escA(t.id)}|${i}">Copiar nota</button><button class="save-btn" type="button" data-pend-ok="${escA(t.id)}|${i}">Copiei — reconhecer</button></div>
+        <p class="empty-hint" data-pend-st style="padding:4px 0 0;"></p>${botaoLapis(t.id, i)}${botaoExcluirNota(t.id, i)}</div>`).join('');
+    ligarExcluirNotas(box); ligarEditarNotas(box);
+    box.querySelectorAll('[data-cbm-copiar]').forEach(b => b.addEventListener('click', async () => {
+      const t = dados.tasks.find(x => x.id === b.dataset.cbmCopiar), st = b.closest('.hist-pend').querySelector('[data-pend-st]');
+      st.textContent = await copiar(t.nota, null) ? 'Copiada. Abra a task no HELM, coloque o nº acima e toque em "Aberta no HELM".' : 'Não deu para copiar sozinho: selecione o texto acima e copie.';
+    }));
+    box.querySelectorAll('[data-cbm-ok]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.cbmOk, num = box.querySelector(`[data-cbm-num="${id}"]`).value.trim(), st = b.closest('.hist-pend').querySelector('[data-pend-st]');
+      if(!num){ st.textContent = 'Coloque o nº da task do HELM para ela entrar em Tasks abertas.'; return; }
+      abrirNoHelm(id, num);
+    }));
+    box.querySelectorAll('[data-cbm-x]').forEach(b => { const conf = b.nextElementSibling;
+      b.addEventListener('click', () => { conf.hidden = false; });
+      conf.querySelector('[data-cbm-nao]').addEventListener('click', () => { conf.hidden = true; });
+      conf.querySelector('[data-cbm-sim]').addEventListener('click', () => { const id = b.dataset.cbmX; dados.tasks = dados.tasks.filter(x => x.id !== id); if(!dados.excluidas.includes(id)) dados.excluidas.push(id); salvarLocal(); sincronizar(); renderAlertas(); });
+    });
+    box.querySelectorAll('[data-pend-copiar]').forEach(b => b.addEventListener('click', async () => {
+      const [id, i] = b.dataset.pendCopiar.split('|'), t = dados.tasks.find(x => x.id === id), txt = t.atualizacoes[+i].nota;
+      const st = b.closest('.hist-pend').querySelector('[data-pend-st]');
+      st.textContent = await copiar(txt, null) ? 'Copiada. Cole no HELM e depois toque em "Copiei — reconhecer".' : 'Não deu para copiar sozinho: selecione o texto acima e copie.';
+    }));
+    box.querySelectorAll('[data-pend-ok]').forEach(b => b.addEventListener('click', () => { const [id, i] = b.dataset.pendOk.split('|'); reconhecer(id, +i); }));
+  }
+  window.helmRenderAlertas = renderAlertas;
+  window.helmGetSnap = () => dados.estqSnap || null;
+  window.helmSetSnap = snap => { dados.estqSnap = snap; salvarLocal(); sincronizar(); };
+  window.helmUltimoStatus = numero => {
+    const t = dados.tasks.find(x => (x.numero || '').trim() === (numero || '').trim()); if(!t) return '';
+    const u = [...(t.atualizacoes || [])].reverse().find(a => a.campos && a.campos.status);
+    return u ? u.campos.status : ((t.campos || {}).status || '');
+  };
+  window.helmTasksAbertas = () => [...dados.tasks].filter(t => !t.fechada && (t.numero || '').trim())
+    .sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0)).map(t => ({ codigo: t.numero.trim(), descricao: ((t.etiqueta || {}).equipamento || '').trim() }));
+  const PAINEIS = ['helm-tipos', 'helm-task-form', 'helm-item-form', 'helm-escolher', 'helm-cad-tipos', 'helm-prev-form', 'helm-cbm-form', 'helm-atualizar'];
+  const mostrar = qual => PAINEIS.forEach(id => { $h(id).style.display = id === qual ? '' : 'none'; });
+  const aberto = id => $h(id).style.display !== 'none';
+  const linhaEtq = (rot, v) => v ? `<div><b>${rot}:</b> ${esc(v)}</div>` : '';
+  const etiquetaHtml = it => it ? linhaEtq('Equipamento / Equipment', it.equipamento) + linhaEtq('Fabricante / Manufacturer', it.fabricante) + linhaEtq('Modelo / Model', it.modelo) + linhaEtq('S/N', it.sn)
+                                : '<span style="color:var(--text-faint);">Escolha o equipamento para preencher a etiqueta. Se ele não aparecer, cadastre no botão Cadastrar.</span>';
+
+  /* ---- Nova task / editar task ---- */
+  let tipoAtual = '', taskEditando = null;
+  $h('helm-nova').addEventListener('click', () => { mostrar(aberto('helm-tipos') ? null : 'helm-tipos'); status(''); });
+  document.querySelectorAll('[data-helm-tipo]').forEach(b => b.addEventListener('click', () => abrirTask(null, b.dataset.helmTipo)));
+  function encherItens(val){
+    $h('helm-t-item').innerHTML = '<option value="">— escolha —</option>' + [...dados.itens].sort(ordemItens).map(it => `<option value="${escA(it.id)}" ${it.id === val ? 'selected' : ''}>${esc(nomeItem(it))}</option>`).join('');
+  }
+  function abrirTask(t, tipo){
+    taskEditando = t ? t.id : null; tipoAtual = t ? t.tipo : tipo;
+    $h('helm-task-titulo').textContent = (t ? 'Atualizar task — ' : 'Nova task — ') + tipoAtual;
+    /* Editar tarefa = atualização do status (UPDATE / FECHAMENTO): a etiqueta não é editada, só aparece o resumo da task */
+    $h('helm-bloco-etq').style.display = t ? 'none' : '';
+    $h('helm-resumo').style.display = t ? '' : 'none';
+    if(t){ const e = t.etiqueta || {};
+      $h('helm-resumo').innerHTML = `<div class="helm-bloco-tit">Task</div><div class="helm-etq">${linhaEtq('Tipo', t.tipo)}${linhaEtq('Equipamento', t.equipHelm || e.equipamento)}${linhaEtq('Manutenção', t.manut)}${t.equipHelm ? linhaEtq('Etiqueta', e.equipamento) : ''}${linhaEtq('Aberta em', new Date(t.criadoEm).toLocaleDateString('pt-BR'))}</div>`; }
+    encherItens(t ? t.itemId : '');
+    $h('helm-etiqueta').innerHTML = etiquetaHtml(t ? (t.etiqueta && t.etiqueta.equipamento ? t.etiqueta : null) : null);
+    $h('helm-t-nota').value = ''; $h('helm-t-num').value = t ? t.numero || '' : '';
+    $h('helm-t-num-rot').style.display = t ? 'none' : '';
+    /* Pendência: pede de qual task é a pendência antes de abrir a nova */
+    const ehPend = !t && tipoAtual === 'Pendência';
+    $h('helm-t-orig-rot').style.display = ehPend ? '' : 'none'; $h('helm-t-orig').value = ''; $h('helm-t-orig-info').textContent = '';
+    if(ehPend) $h('helm-t-orig-lista').innerHTML = dados.tasks.filter(x => x.numero).map(x => `<option value="${escA(x.numero)}">${esc(((x.etiqueta || {}).equipamento || x.equipHelm || '') + (x.fechada ? ' (fechada)' : ''))}</option>`).join('');
+    renderEtq(t);
+    /* Nova task: a nota é sempre ABERTURA DE TASK. Editar tarefa: escolhe UPDATE ou FECHAMENTO DE TASK; as notas anteriores ficam no histórico */
+    $h('helm-nt-abertura').style.display = t ? 'none' : '';
+    $h('helm-nt-botoes').style.display = t ? '' : 'none';
+    renderHist(t);
+    camposSalvos = t ? {} : {}; marcarNt(t ? '' : 'ABERTURA DE TASK'); renderCampos();
+    $h('helm-t-salvar').textContent = t ? 'Salvar' : 'Salvar task';
+    mostrar('helm-task-form'); status('');
+  }
+  function renderHist(t){
+    const l = t ? [{ tipo: t.notaTipo || 'ABERTURA DE TASK', nota: t.nota, em: t.criadoEm }, ...(t.atualizacoes || [])].filter(x => x.nota) : [];
+    $h('helm-hist').innerHTML = l.length ? '<div style="font-size:11px;color:var(--text-faint);margin-bottom:4px;">Notas anteriores (toque para ver)</div>' + l.map(x =>
+      `<details class="helm-hist-it"><summary>${esc(x.tipo)}${x.em ? ' · ' + new Date(x.em).toLocaleDateString('pt-BR') : ''}</summary><pre>${esc(x.nota)}</pre></details>`).join('')
+      + (t.fechada ? '<div style="font-size:11.5px;font-weight:600;color:#3a9d5d;margin:4px 0 8px;">Task fechada.</div>' : '') : '';
+  }
+  /* Preventiva: escolhe o equipamento -> a manutenção -> etiqueta a–h e nota de abertura já preenchidas (dá para corrigir antes de gerar)
+     Cada equipamento tem suas manutenções; "registro" é o nome do botão de Preventiva na aba Manutenção que dá o Last maint. */
+  const VFD_ANUAL = (n, sn, ult) => ({ nome: 'Anual', registro: 'Anual', evento: 'Abertura de tarefa para manutenção preventiva anual do VFD', status: 'Equipamento Operacional',
+    etiqueta: { equipamento: n + ' - Propulsion Motor VFD (Rockwell) - ROC-100-05 - 1Y', local: 'FWD ENGINE ROOM', fabricante: 'ROCKWELL', modelo: 'POWER FLEX 700', sn, ultimaManut: ult, horaAtual: '-', numExterno: '' } });
+  /* acoplamentos: etiqueta com os rótulos do modelo do acoplamento */
+  const ROT_ACOPL = { fabricante: 'Fabricante / Manufacturer', modelo: 'Modelo / Model', ultimaManut: 'Last maint' };
+  const ACOPL_ANUAL = (equipamento, modelo, ult, hora, ext) => ({ nome: 'Anual Acoplamento', registro: 'Anual Acoplamento', rotulos: ROT_ACOPL,
+    evento: 'Abertura de tarefa para manutenção preventiva anual do acoplamento', status: 'Equipamento Operacional',
+    etiqueta: { equipamento, local: 'Engine Room', fabricante: 'VULKAN', modelo, sn: '-', ultimaManut: ult, horaAtual: hora, numExterno: ext } });
+  /* thrusters (motor elétrico): rótulos do modelo dos thrusters; o EVENTO leva o número do thruster */
+  const ROT_THR = { local: 'Localização/ Local', fabricante: 'Fabricante / Manufacturer', modelo: 'Modelo / Model' };
+  const THR_ANUAL = (n, sala, sn, ult) => ({ nome: 'Anual', registro: 'Anual', rotulos: ROT_THR,
+    evento: 'Abertura de tarefa para manutenção preventiva anual do ' + n.replace('#', ' #'), status: 'Equipamento Operacional',
+    etiqueta: { equipamento: n + ' - Electrical Motor Annual Maintenance', local: sala, fabricante: 'WEG', modelo: 'WGM500V1', sn, ultimaManut: ult, horaAtual: '-', numExterno: '' } });
+  /* DGs e MEs: inspeções de horas da CAT (SHORESIDE JOB). "registro" = botão de Preventiva do DG na aba Manutenção (dá o Last maint.) */
+  const ROT_DG_PT = { fabricante: 'Fabricante / Manufacturer', modelo: 'Modelo / Model' };
+  const DG_HORAS = (dg, cod, horas, local, modelo, sn, rotPt) => ({ nome: horas + 'H', registro: horas + 'H', rotulos: rotPt ? ROT_DG_PT : undefined,
+    evento: 'Abertura de tarefa para manutenção preventiva de ' + horas + ' horas do ' + dg.replace('#0', '#'), status: 'Equipamento Operacional',
+    etiqueta: { equipamento: `${dg} (CAT)-${cod} (SHORESIDE JOB) ${horas} HOUR INSPECTION`, local, fabricante: 'CATERPILLAR', modelo, sn, ultimaManut: '', horaAtual: '', numExterno: '' } });
+  const EQUIP_HELM = [
+    { nome: 'ANÁLISE DE VIBRAÇÃO', manutencoes: [
+      { nome: 'Anual', registro: 'Anual', rotulos: { local: 'Localização', fabricante: 'Fabricante', modelo: 'Modelo', sn: 'Último Rev.' },
+        evento: 'Abertura de tarefa para manutenção preventiva analise de vibração anual dos equipamentos', status: 'Equipamento Operacional',
+        etiqueta: { equipamento: 'BR - Rotating Machines Vibration Analysis - 1Y', local: 'ENGINE ROOM', fabricante: 'MISC', modelo: 'MISC', sn: '', ultimaManut: '', horaAtual: '', numExterno: '' } }] },
+    { nome: 'TERMOGRAFIA', manutencoes: [
+      { nome: 'Anual', registro: 'Anual', rotulos: { local: 'Localização / Location', fabricante: 'Fabricante / Manufacturer', modelo: 'Modelo / Model', sn: 'Último Rev.' },
+        evento: 'Abertura de tarefa para manutenção preventiva analise termografia anual dos equipamentos', status: 'Equipamentos Operacionais',
+        etiqueta: { equipamento: 'BR - Thermographic Inspection - 1Y', local: 'ENGINE ROOM', fabricante: 'MISC', modelo: 'MISC', sn: '', ultimaManut: '', horaAtual: '', numExterno: '' } }] },
+    { nome: 'DG#1', equipId: 'dg1', manutencoes: [
+      DG_HORAS('DG#01', 'CAT-100-05', '2000', 'PORT ENGINE ROOM', 'C32', 'RSD00489'),
+      DG_HORAS('DG#01', 'CAT-100-07', '8000', 'PORT ENGINE ROOM', 'C32', 'RSD00489'), ACOPL_ANUAL('Main Generator No.1, Engine-Generator Coupling -1Y', 'VULASTIK L 2X3418A003', '-', '-', '242-M-46100')] },
+    { nome: 'DG#2', equipId: 'dg2', manutencoes: [
+      DG_HORAS('DG#02', 'CAT-100-05', '2000', 'STBD ENGINE ROOM', '3512', 'MXP00201', true),
+      DG_HORAS('DG#02', 'CAT-100-07', '8000', 'PORT ENGINE ROOM', '3512', 'MXP00201', true)] },
+    { nome: 'DG#3', equipId: 'dg3', manutencoes: [
+      DG_HORAS('DG#03', 'CAT-100-05', '2000', 'STBD ENGINE ROOM', '3512', 'TKP00225', true),
+      DG_HORAS('DG#03', 'CAT-100-07', '8000', 'STBD ENGINE ROOM', '3512', 'TKP00225', true)] },
+    { nome: 'DG#4', equipId: 'dg4', manutencoes: [
+      DG_HORAS('DG#04', 'CAT-100-05', '2000', 'STBD ENGINE ROOM', 'C32', 'RSD00488'),
+      DG_HORAS('DG#04', 'CAT-100-07', '8000', 'STBD ENGINE ROOM', 'C32', 'RSD00488'), ACOPL_ANUAL('Main Generator No.4, Engine-Generator Coupling -1Y', 'VULASTIK L 2X3418A003', '-', '-', '242-M-46102')] },
+    { nome: 'ME#1', equipId: 'me1', manutencoes: [
+      DG_HORAS('ME#01', 'CAT-100-05', '2000', 'PORT ENGINE ROOM', 'C280', 'TSJ 000325'),
+      DG_HORAS('ME#01', 'CAT-100-07', '8000', 'PORT ENGINE ROOM', 'C280', 'TSJ 000325'), ACOPL_ANUAL('Propulsion Engine No.1 - Reduction Gear No.1, Coupling -1Y', 'RATO-R', '08/01/2025', '', '242-M-46103')] },
+    { nome: 'ME#2', equipId: 'me2', manutencoes: [
+      DG_HORAS('ME#02', 'CAT-100-05', '2000', 'PORT ENGINE ROOM', 'C280', 'TSJ 000323'),
+      DG_HORAS('ME#02', 'CAT-100-07', '8000', 'PORT ENGINE ROOM', 'C280', 'TSJ 000323'), ACOPL_ANUAL('Propulsion Engine No.2 - Reduction Gear No.1, Coupling -1Y', 'RATO-R', '08/01/2025', '', '242-M-46104')] },
+    { nome: 'ME#3', equipId: 'me3', manutencoes: [
+      DG_HORAS('ME#03', 'CAT-100-05', '2000', 'STBD ENGINE ROOM', 'C280', 'TSJ 000324'),
+      DG_HORAS('ME#03', 'CAT-100-07', '8000', 'STBD ENGINE ROOM', 'C280', 'TSJ 000324'), ACOPL_ANUAL('Propulsion Engine No.3 - Reduction Gear No.2, Coupling -1Y', 'RATO-R', '08/01/2025', '', '242-M-46105')] },
+    { nome: 'ME#4', equipId: 'me4', manutencoes: [
+      DG_HORAS('ME#04', 'CAT-100-05', '2000', 'STBD ENGINE ROOM', 'C280', 'TSJ 000326'),
+      DG_HORAS('ME#04', 'CAT-100-07', '8000', 'STBD ENGINE ROOM', 'C280', 'TSJ 000326'), ACOPL_ANUAL('Propulsion Engine No.4 - Reduction Gear No.2, Coupling -1Y', 'RATO-R', '08/01/2025', '', '242-M-46106')] },
+    { nome: 'SG#1 (Gerador de Eixo BB)', equipId: 'ge', subItem: 'Gerador de Eixo BB', manutencoes: [ACOPL_ANUAL('Shaft Generator No.1 to Reduction Gear, Coupling, Coupling -1Y', '', '-', '-', '242-M-46107'),
+      { nome: 'Anual Gerador', registro: 'Anual Gerador', rotulos: { local: 'Localização' },
+        evento: 'Abertura de tarefa para manutenção preventiva anual do gerador de eixo', status: 'Equipamento Operacional',
+        etiqueta: { equipamento: 'SG#1 - Generator Annual Maintenance - 1Y', local: 'Engine room', fabricante: 'WEG', modelo: 'GPW630', sn: '1029860239', ultimaManut: '', horaAtual: '-', numExterno: '' } }] },
+    { nome: 'SG#2 (Gerador de Eixo BE)', equipId: 'ge', subItem: 'Gerador de Eixo BE', manutencoes: [ACOPL_ANUAL('Shaft Generator No.2 to Reduction Gear, Coupling, Coupling -1Y', '', '-', '-', '242-M-46108'),
+      { nome: 'Anual Gerador', registro: 'Anual Gerador', rotulos: { local: 'Localização' },
+        evento: 'Abertura de tarefa para manutenção preventiva anual do gerador de eixo', status: 'Equipamento Operacional',
+        etiqueta: { equipamento: 'SG#2 - Generator Annual Maintenance - 1Y', local: 'Engine room', fabricante: 'WEG', modelo: 'GPW630', sn: '1029860241', ultimaManut: '11/02/2025', horaAtual: '-', numExterno: '242-M-45059' } }] },
+    { nome: 'BOW#1', equipId: 'bow1', manutencoes: [THR_ANUAL('BTT#1', 'BTT Room', '1029057715 08 15', '22/08/2025')] },
+    { nome: 'BOW#1 - VFD', equipId: 'bow1_vfd', manutencoes: [VFD_ANUAL('BTT#1', '7050323-005-14', '11/02/2025')] },
+    { nome: 'BOW#2', equipId: 'bow2', manutencoes: [THR_ANUAL('BTT#2', 'BTT Room', '1029040203 08 15', '23/08/2025')] },
+    { nome: 'BOW#2 - VFD', equipId: 'bow2_vfd', manutencoes: [VFD_ANUAL('BTT#2', '7050323-001-14', '11/02/2025')] },
+    { nome: 'BOW#3', equipId: 'bow3', manutencoes: [THR_ANUAL('BTT#3', 'BTT Room', '1029057689 08 15', '27/08/2025')] },
+    { nome: 'BOW#3 - VFD', equipId: 'bow3_vfd', manutencoes: [VFD_ANUAL('BTT#3', '7050323-003-14', '13/02/2025')] },
+    { nome: 'STT#1', equipId: 'stt1', manutencoes: [THR_ANUAL('STT#1', 'STT Room', '1030043474 11 15', '23/08/2025')] },
+    { nome: 'STT#1 - VFD', equipId: 'stt1_vfd', manutencoes: [VFD_ANUAL('STT#1', '7050323-002-14', '13/02/2025')] },
+    { nome: 'STT#2', equipId: 'stt2', manutencoes: [THR_ANUAL('STT#2', 'STT Room', '1027908423 05 15', '23/08/2025')] },
+    { nome: 'STT#2 - VFD', equipId: 'stt2_vfd', manutencoes: [VFD_ANUAL('STT#2', '7050323-004-14', '13/02/2025')] }
+  ];
+  const ETQ_LINHAS = [['equipamento', 'a.', ''], ['local', 'b.', 'Location'], ['fabricante', 'c.', 'Manufacturer'], ['modelo', 'd.', 'Model'],
+                      ['sn', 'e.', 'S/N'], ['ultimaManut', 'f.', 'Last maint.'], ['horaAtual', 'g.', 'Current Hour'], ['numExterno', 'h.', 'External Number']];
+  const usaEtqHelm = () => tipoAtual === 'Preventiva';
+  /* lista do Nova task > Preventiva: modelos já colocados no programa + manutenções cadastradas em Cadastrar > Manutenção Preventiva */
+  function listaEquipHelm(){
+    const l = EQUIP_HELM.map(e => Object.assign({}, e, { manutencoes: [...e.manutencoes] }));
+    dados.preventivas.forEach(pv => {
+      const it = dados.itens.find(x => x.id === pv.itemId); if(!it) return;
+      const m = { nome: pv.nome, registro: pv.nome, evento: pv.evento, status: pv.status,
+        etiqueta: { equipamento: pv.linha, local: pv.local || it.local || '', fabricante: it.fabricante, modelo: it.modelo, sn: it.sn, ultimaManut: pv.ultima, horaAtual: '-', numExterno: pv.ext } };
+      let e = l.find(x => x.nome === it.equipamento || x.nome === it.apelido);
+      if(!e){ e = { nome: nomeItem(it), manutencoes: [] }; l.push(e); }
+      e.manutencoes = [...e.manutencoes.filter(x => x.nome !== m.nome), m];
+    });
+    return l;
+  }
+  const eqSel = () => listaEquipHelm().find(e => e.nome === $h('helm-t-meq').value);
+  const manutSel = () => { const e = eqSel(); return e && e.manutencoes.find(m => m.nome === $h('helm-t-manut').value); };
+  function encherEq(nome, manut){
+    $h('helm-t-meq').innerHTML = '<option value="">— escolha —</option>' + listaEquipHelm().map(e => `<option ${e.nome === nome ? 'selected' : ''}>${esc(e.nome)}</option>`).join('');
+    encherManut(manut);
+  }
+  function encherManut(manut){
+    const e = eqSel();
+    $h('helm-t-manut').innerHTML = '<option value="">— escolha —</option>' + (e ? e.manutencoes.map(m => `<option ${m.nome === manut ? 'selected' : ''}>${esc(m.nome)}</option>`).join('') : '');
+    $h('helm-t-manut').disabled = !e;
+  }
+  const rotulo = (k, rot) => { const m = manutSel(); return (m && m.rotulos && m.rotulos[k]) || rot; };
+  function renderEtqCampos(vals){
+    $h('helm-etq-campos').innerHTML = vals ? `<div class="helm-etq-card">${ETQ_LINHAS.map(([k, l, rot]) => `<label class="helm-campo">${l} ${rotulo(k, rot) || 'Equipamento'}<input type="text" data-etq="${k}" value="${escA(vals[k] || '')}"></label>`).join('')}</div>` : '';
+  }
+  const lerEtq = () => { const o = {}; document.querySelectorAll('[data-etq]').forEach(i => { o[i.dataset.etq] = i.value.trim(); }); return o; };
+  const textoEtiqueta = () => { const v = lerEtq(); return ETQ_LINHAS.map(([k, l, rot]) => `${l} ${rot ? rotulo(k, rot) + ': ' : ''}${v[k] || ''}`).join('\n'); };
+  /* se já houver task salva desse equipamento/manutenção, repete o que foi corrigido nela */
+  const ultimaTask = (eq, manut) => dados.tasks.find(t => t.equipHelm === eq && t.manut === manut && t.etiqueta);
+  /* Last maint. = data da última Preventiva com esse botão (ex.: Anual) desse equipamento na aba Manutenção */
+  function ultimaManutApp(equipId, registro, subItem){
+    const l = ((typeof manutencoesDiarias !== 'undefined' && manutencoesDiarias[equipId]) || []).filter(m => m && m.tipo === 'Preventiva' && m.descricao === registro && (!subItem || m.subItem === subItem) && /^\d{4}-\d{2}-\d{2}$/.test(m.data || ''));
+    if(!l.length) return null;
+    const m = l.reduce((a, b) => b.data > a.data ? b : a);
+    /* motores (ME e DG): junto vai o horímetro daquela manutenção; se não foi anotado nela, a leitura do Registro diário daquele dia */
+    let horas = '';
+    if(EQUIP_ITEM_MAP[equipId] && EQUIP_ITEM_MAP[equipId].tipo === 'motor'){
+      horas = String(m.horimetro || '').trim();
+      if(!horas && typeof leituras !== 'undefined'){ const lt = (leituras[equipId] || []).find(x => x && x.data === m.data && String(x.valor ?? '').trim() !== ''); if(lt) horas = String(lt.valor).trim(); }
+    }
+    return { data: m.data.split('-').reverse().join('/'), descricao: m.descricao || '', horas };
+  }
+  /* Current Hour = horímetro do dia em que a nota é aberta (thruster usa o horímetro do VFD dele; SG não tem horímetro) */
+  const horIdDe = e => !e.equipId || e.equipId === 'ge' ? null : (EQUIP_ITEM_MAP[e.equipId + '_vfd'] ? e.equipId + '_vfd' : e.equipId);
+  function horimetroDoDia(e){
+    const id = horIdDe(e); if(!id || typeof leituras === 'undefined') return null;
+    const d = new Date(), hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const l = (leituras[id] || []).filter(x => x && x.data && x.data <= hoje && String(x.valor ?? '').trim() !== '');
+    if(!l.length) return null;
+    const x = l.reduce((a, b) => b.data > a.data ? b : a);
+    return { valor: String(x.valor).trim(), data: x.data.split('-').reverse().join('/'), doDia: x.data === hoje };
+  }
+  $h('helm-t-meq').addEventListener('change', () => {
+    const e = eqSel(); encherManut(e && e.manutencoes.length === 1 ? e.manutencoes[0].nome : ''); aplicarManut();
+  });
+  $h('helm-t-manut').addEventListener('change', aplicarManut);
+  function aplicarManut(){
+    const e = eqSel(), m = manutSel();
+    if(!m){ renderEtqCampos(null); return; }
+    const u = ultimaTask(e.nome, m.nome), app = e.equipId ? ultimaManutApp(e.equipId, m.registro, e.subItem) : null;
+    const v = Object.assign({}, m.etiqueta, u ? u.etiqueta : {});
+    if(app) v.ultimaManut = app.data + (app.horas ? ' – ' + app.horas + ' h' : '');
+    const hor = horimetroDoDia(e);
+    if(hor) v.horaAtual = hor.valor;
+    renderEtqCampos(v);
+    const inpH = document.querySelector('[data-etq=horaAtual]');
+    if(inpH && horIdDe(e)) inpH.insertAdjacentHTML('afterend', `<small style="display:block;font-weight:400;color:${hor && !hor.doDia ? '#d9822b' : 'var(--text-faint)'};">${!hor ? 'Sem horímetro lançado no Registro diário.' : hor.doDia ? 'Horímetro de hoje (' + hor.data + ')' + (horIdDe(e) !== e.equipId ? ' — do VFD' : '') : 'Ainda não há horímetro de hoje — usado o último, de ' + hor.data + '.'}</small>`);
+    const inp = document.querySelector('[data-etq=ultimaManut]');
+    if(inp) inp.insertAdjacentHTML('afterend', `<small style="display:block;font-weight:400;color:var(--text-faint);">${app ? 'Da aba Manutenção: Preventiva ' + esc(app.descricao) + ' em ' + app.data : 'Sem Preventiva ' + esc(m.registro) + ' lançada na aba Manutenção — mantido o valor do modelo.'}</small>`);
+    if(notaTipo === 'ABERTURA DE TASK'){ camposSalvos = Object.assign({}, camposSalvos, { evento: m.evento, status: m.status }); renderCampos(); }
+  }
+  /* Corretiva: etiqueta a–h; a, c, d, e vêm do equipamento cadastrado, o resto é preenchido na task */
+  const ETQ_CORR = [['equipamento', 'a.', 'Equipment'], ['local', 'b.', 'Location'], ['fabricante', 'c.', 'Manufacturer'], ['modelo', 'd.', 'Model'],
+                    ['sn', 'e.', 'Serial Number'], ['dataProblema', 'f.', 'Date when the problem first occurred'], ['problema', 'g.', 'Problem description'], ['sintomas', 'h.', 'Failure symptoms']];
+  const usaEtqCorr = () => tipoAtual === 'Corretiva';
+  function renderEtqCorr(vals){
+    $h('helm-etq-corr').innerHTML = usaEtqCorr() ? `<div class="helm-etq-card">${ETQ_CORR.map(([k, l, rot]) => `<label class="helm-campo">${l} ${rot}${['problema', 'sintomas'].includes(k)
+      ? `<textarea data-etqc="${k}">${esc((vals && vals[k]) || '')}</textarea>` : `<input type="text" data-etqc="${k}" value="${escA((vals && vals[k]) || '')}"${k === 'dataProblema' ? ' placeholder="dd/mm/aaaa"' : ''}>`}</label>`).join('')}</div>` : '';
+  }
+  const lerCorr = () => { const o = {}; document.querySelectorAll('[data-etqc]').forEach(i => { o[i.dataset.etqc] = i.value.trim(); }); return o; };
+  const textoCorr = () => { const v = lerCorr(); return ETQ_CORR.map(([k, l, rot]) => `${l} ${rot}: ${v[k] || ''}`).join('\n'); };
+  /* ---- CBM: etiqueta criada a partir dos registros de CBM de óleo da aba Manutenção com resultado Cuidado/Alerta ----
+     [CBM-OIL CAUTION - CREW REPAIR] + a. a f. Nome = o do cadastro (nome do HELM) + nº da etiqueta do laboratório (035) */
+  const usaEtqCbm = () => tipoAtual === 'CBM';
+  const STATUS_EN = { 'Cuidado': 'CAUTION', 'Alerta': 'ALERT', 'Crítico': 'CRITICAL' };
+  const ETQ_CBM = [['equipamento', 'a.', 'Equipment Name'], ['local', 'b.', 'Location'], ['fabricante', 'c.', 'Manufacturer'], ['modelo', 'd.', 'Model'],
+                   ['dataProblema', 'e.', 'Date when the problem first occurred'], ['problema', 'f.', 'Problem description']];
+  function registrosCbm(){
+    const l = [];
+    if(typeof manutencoesDiarias === 'undefined') return l;
+    Object.entries(manutencoesDiarias).forEach(([eqId, regs]) => (regs || []).forEach(m => {
+      if(m && m.tipo === 'CBM' && (m.subTipoColeta || 'oleo') === 'oleo' && STATUS_EN[m.resultado]) l.push(Object.assign({ eqId }, m));
+    }));
+    /* fica só o mais recente de cada equipamento/sub-item */
+    const ult = {};
+    l.forEach(m => { const k = m.eqId + '|' + (m.subItem || ''); const d = m.dataAmostra || m.data; if(!ult[k] || d > (ult[k].dataAmostra || ult[k].data)) ult[k] = m; });
+    return Object.values(ult).sort((a, b) => (b.dataAmostra || b.data).localeCompare(a.dataAmostra || a.data));
+  }
+  const numLab = m => (typeof MAPA_ETIQUETA_LAB !== 'undefined' && (MAPA_ETIQUETA_LAB[m.eqId + '|' + (m.subItem || '')] || MAPA_ETIQUETA_LAB[m.eqId])) || '';
+  const cadastroDe = m => dados.itens.find(x => x.equipId === m.eqId && (m.subItem ? x.subItem === m.subItem : !x.subItem)) || null;
+  const nomeCbm = m => { const it = cadastroDe(m); const pai = (EQUIP_ITEM_MAP[m.eqId] || {}).nome || m.eqId; return it ? it.equipamento : (m.subItem ? pai + ' - ' + m.subItem : pai).toUpperCase(); };
+  const dataCurta = d => { const [a, mm, dd] = (d || '').split('-'); return dd ? `${dd}/${mm}/${a.slice(2)}` : ''; };
+  /* valores do laudo (último x anterior), para ajudar a escrever a descrição do problema */
+  function valoresLaudo(m){
+    if(typeof laudosHistorico === 'undefined' || typeof chaveAmostraMapa !== 'function') return '';
+    const h = (laudosHistorico[chaveAmostraMapa(m.eqId, m.subItem)] || []).slice().sort((a, b) => (a.dataAmostra || a.data).localeCompare(b.dataAmostra || b.data));
+    if(!h.length) return '';
+    const ult = h[h.length - 1], ant = h.length > 1 ? h[h.length - 2] : null;
+    return Object.entries(ult.valores || {}).map(([k, v]) => `${k}: ${v}${ant && ant.valores && ant.valores[k] != null && ant.valores[k] !== v ? ' (antes ' + ant.valores[k] + ')' : ''}`).join(' · ');
+  }
+  let cbmSel = null;
+  /* lista de equipamentos do CBM de óleo (os mesmos da aba Manutenção → CBM, numerados pelo laboratório 001, 002...).
+     Se o último laudo está em Cuidado/Alerta, a etiqueta já vem com os dados dele. */
+  function equipsCbm(){
+    const abn = {}; registrosCbm().forEach(m => { abn[m.eqId + (m.subItem ? '|' + m.subItem : '')] = m; });
+    const mapa = typeof MAPA_ETIQUETA_LAB !== 'undefined' ? MAPA_ETIQUETA_LAB : {};
+    return Object.entries(mapa).map(([chave, num]) => { const [eqId, ...r] = chave.split('|'); const subItem = r.join('|') || null;
+      return { chave, num, eqId, subItem, reg: abn[chave] || null }; })
+      .filter(e => EQUIP_ITEM_MAP[e.eqId] || e.reg).sort((a, b) => String(a.num).localeCompare(String(b.num)));
+  }
+  function renderEtqCbm(t){
+    const box = $h('helm-etq-cbm'); if(!usaEtqCbm()){ box.innerHTML = ''; return; }
+    const eqs = equipsCbm(), v = t && t.etiqueta ? t.etiqueta : {};
+    box.innerHTML = `<label class="helm-campo">Equipamento do CBM<select id="helm-cbm-reg"><option value="">— escolha —</option>${eqs.map(e => { const m = e.reg || { eqId: e.eqId, subItem: e.subItem };
+        return `<option value="${escA(e.chave)}" ${v.cbmChave === e.chave ? 'selected' : ''}>${esc(e.num)} · ${esc(nomeCbm(m))}${e.reg ? ' · ⚠ ' + STATUS_EN[e.reg.resultado] + ' ' + esc(dataCurta(e.reg.dataAmostra || e.reg.data)) : ''}</option>`; }).join('')}</select></label>
+      <div style="font-size:11px;color:var(--text-faint);margin:2px 0 4px;">⚠ = último laudo em Cuidado/Alerta (a etiqueta já vem com os dados do laudo).</div>
+      <label class="helm-campo">Cabeçalho<div class="rq-tipo" style="margin-bottom:4px;">${['CAUTION', 'ALERT'].map(x => `<button type="button" class="helm-nt" data-cbm-st="${x}">${x}</button>`).join('')}</div>
+        <input type="text" data-etqb="cabecalho" value="${escA(v.cabecalho || '')}" placeholder="[CBM-OIL CAUTION - CREW REPAIR]"></label>
+      <div class="helm-etq-card">${ETQ_CBM.map(([k, l, rot]) => `<label class="helm-campo">${l} ${rot}${k === 'problema' ? `<textarea data-etqb="${k}">${esc(v[k] || '')}</textarea>` : `<input type="text" data-etqb="${k}" value="${escA(v[k] || '')}">`}</label>`).join('')}
+      <div id="helm-cbm-valores" style="font-size:11px;color:var(--text-faint);margin-top:6px;"></div></div>`;
+    const marcarSt = st => { box.querySelectorAll('[data-cbm-st]').forEach(b => b.classList.toggle('ativo', b.dataset.cbmSt === st)); };
+    box.querySelectorAll('[data-cbm-st]').forEach(b => b.addEventListener('click', () => {
+      const st = b.dataset.cbmSt; marcarSt(st);
+      const c = box.querySelector('[data-etqb="cabecalho"]'); c.value = c.value ? c.value.replace(/CBM-OIL (CAUTION|ALERT|CRITICAL)/, 'CBM-OIL ' + st) : `[CBM-OIL ${st} - CREW REPAIR]`;
+      const f = box.querySelector('[data-etqb="problema"]'); f.value = f.value.replace(/classified as (CAUTION|ALERT|CRITICAL)/, 'classified as ' + st);
+    }));
+    const mc = /CBM-OIL (CAUTION|ALERT)/.exec(v.cabecalho || ''); if(mc) marcarSt(mc[1]);
+    $h('helm-cbm-reg').addEventListener('change', () => {
+      const e = eqs.find(x => x.chave === $h('helm-cbm-reg').value); cbmSel = e || null; if(!e) return;
+      const m = e.reg || { eqId: e.eqId, subItem: e.subItem }, it = cadastroDe(m) || {}, st = e.reg ? STATUS_EN[e.reg.resultado] : 'CAUTION';
+      const val = { cabecalho: `[CBM-OIL ${st} - CREW REPAIR]`, equipamento: nomeCbm(m) + ' (' + e.num + ')', local: it.local || 'Engine Room',
+        fabricante: it.fabricante || '', modelo: it.modelo || '', dataProblema: e.reg ? dataCurta(e.reg.dataAmostra || e.reg.data) : '',
+        problema: e.reg ? problemaIngles(m, st) : `Oil analysis classified as ${st}: ` };
+      Object.entries(val).forEach(([k, x]) => { const i = box.querySelector(`[data-etqb="${k}"]`); if(i) i.value = x; });
+      marcarSt(st);
+      const vl = e.reg ? valoresLaudo(m) : '';
+      $h('helm-cbm-valores').innerHTML = e.reg ? `<b>Registro na Manutenção:</b> ${esc(e.reg.descricao || '')}${vl ? '<br><b>Valores do laudo:</b> ' + esc(vl) : ''}<br>Confira a descrição do problema (f).`
+        : 'Este equipamento não tem laudo em Cuidado/Alerta. Escolha CAUTION ou ALERT e preencha a data (e) e a descrição do problema (f).';
+      /* nota: EVENTO a partir do texto do CBM no Dashboard (tendência do laudo ou o achado registrado) */
+      const achado = e.reg ? String(e.reg.notaAtencaoPrecoce || e.reg.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, '').replace(/^\s*(Piorando|Atenção|Melhorando):\s*/i, '').trim() : '';
+      camposSalvos = Object.assign({}, camposSalvos, {
+        evento: 'Após recebimento da análise de óleo do OILXPLORER foi identificado que ' + (achado ? achado.charAt(0).toLowerCase() + achado.slice(1) : '') + (achado && !/[.!]$/.test(achado) ? '.' : ''),
+        medidas: 'Realizar a substituição do óleo do cárter do mancal, conforme janela operacional\nColetar outra amostra, para continuar monitorando o desempenho do equipamento e avaliando tendências progressivas ou regressivas.',
+        obs: 'Relatório em anexo', status: 'Equipamento Operacional' });
+      renderCampos();
+      const f = box.querySelector(e.reg ? '[data-etqb="problema"]' : '[data-etqb="dataProblema"]'); f.focus();
+    });
+  }
+  /* f. em inglês a partir dos valores do laudo que subiram em relação à amostra anterior */
+  function problemaIngles(m, st){
+    let txt = '';
+    if(typeof laudosHistorico !== 'undefined' && typeof chaveAmostraMapa === 'function'){
+      const h = (laudosHistorico[chaveAmostraMapa(m.eqId, m.subItem)] || []).slice().sort((a, b) => (a.dataAmostra || a.data).localeCompare(b.dataAmostra || b.data));
+      const ult = h[h.length - 1], ant = h.length > 1 ? h[h.length - 2] : null;
+      if(ult && ant){
+        const subiu = Object.entries(ult.valores || {}).filter(([k, v]) => { const a = parseFloat(ant.valores && ant.valores[k]), b = parseFloat(v); return !isNaN(a) && !isNaN(b) && b > a; });
+        txt = subiu.map(([k, v]) => `${k} increased from ${ant.valores[k]} to ${v}`).join('; ');
+      }
+    }
+    return `Oil analysis classified as ${st}: ` + (txt ? txt + '.' : '');
+  }
+  window.helmCriarTaskCbm = (eqId, reg) => {
+    const m = Object.assign({ eqId }, reg), st = STATUS_EN[m.resultado]; if(!st) return false;
+    const it = cadastroDe(m) || {}, n = numLab(m);
+    const etiqueta = { cabecalho: `[CBM-OIL ${st} - CREW REPAIR]`, equipamento: nomeCbm(m) + (n ? ' (' + n + ')' : ''), local: it.local || 'Engine Room',
+      fabricante: it.fabricante || '', modelo: it.modelo || '', dataProblema: dataCurta(m.dataAmostra || m.data), problema: problemaIngles(m, st), cbmId: m.id };
+    const achado = String(m.notaAtencaoPrecoce || m.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, '').replace(/^\s*(Piorando|Atenção|Melhorando):\s*/i, '').trim();
+    const campos = { evento: 'Após recebimento da análise de óleo do OILXPLORER foi identificado que ' + (achado ? achado.charAt(0).toLowerCase() + achado.slice(1) : '') + (achado && !/[.!]$/.test(achado) ? '.' : ''),
+      medidas: 'Realizar a substituição do óleo do cárter do mancal, conforme janela operacional\nColetar outra amostra, para continuar monitorando o desempenho do equipamento e avaliando tendências progressivas ou regressivas.',
+      obs: 'Relatório em anexo', status: 'Equipamento Operacional' };
+    const etqTxt = [etiqueta.cabecalho, ...ETQ_CBM.map(([k, l, rot]) => `${l} ${rot}: ${etiqueta[k] || ''}`)].join('\n');
+    const nota = etqTxt + '\n\n' + CAMPOS_NOTA['CBM|ABERTURA DE TASK'].montar(campos);
+    /* não repete: se já há etiqueta de CBM esperando abrir no HELM para o mesmo equipamento, ela é atualizada */
+    const ja = dados.tasks.find(t => t.tipo === 'CBM' && t.aguardandoHelm && t.cbmChave === m.eqId + '|' + (m.subItem || ''));
+    const t = Object.assign({}, ja || { id: uid(), criadoEm: Date.now() }, { tipo: 'CBM', numero: ja ? ja.numero || '' : '', etiqueta, notaTipo: 'ABERTURA DE TASK', nota, campos,
+      aguardandoHelm: true, cbmChave: m.eqId + '|' + (m.subItem || ''), alteradoEm: Date.now(), origem: 'laudo de óleo' });
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas(); return true;
+  };
+  const lerCbm = () => { const o = {}; document.querySelectorAll('[data-etqb]').forEach(i => { o[i.dataset.etqb] = i.value.trim(); }); if(cbmSel){ o.cbmChave = cbmSel.chave; if(cbmSel.reg) o.cbmId = cbmSel.reg.id; } return o; };
+  const textoCbm = () => { const v = lerCbm(); return [v.cabecalho, ...ETQ_CBM.map(([k, l, rot]) => `${l} ${rot}: ${v[k] || ''}`)].filter(Boolean).join('\n'); };
+  function renderEtq(t){
+    $h('helm-etq-extra').style.display = usaEtqHelm() ? '' : 'none';
+    $h('helm-t-item-rot').style.display = usaEtqHelm() || usaEtqCbm() ? 'none' : '';
+    $h('helm-etiqueta').style.display = usaEtqHelm() || usaEtqCorr() || usaEtqCbm() ? 'none' : '';
+    renderEtqCorr(t && t.etiqueta); cbmSel = null; renderEtqCbm(t); etqPend = null; if($h('helm-etq-pend')) $h('helm-etq-pend').innerHTML = '';
+    if(!usaEtqHelm()) return;
+    encherEq(t ? t.equipHelm || '' : '', t ? t.manut || '' : '');
+    renderEtqCampos(t && t.etiqueta && t.manut ? t.etiqueta : null);
+  }
+  let notaTipo = '';
+  function marcarNt(v){ notaTipo = v; document.querySelectorAll('[data-helm-nt]').forEach(b => b.classList.toggle('ativo', b.dataset.helmNt === v)); }
+  /* campos fixos da nota por tipo de task + escolha da nota; "Gerar nota" monta o texto no formato do HELM e copia */
+  const CAMPOS_NOTA = {
+    'Corretiva|ABERTURA DE TASK': [
+      { k:'evento', rot:'EVENTO', linha:true }, { k:'acao', rot:'AÇÃO' }, { k:'seguranca', rot:'MEDIDAS DE SEGURANÇA' }, { k:'causa', rot:'CAUSA DA FALHA' },
+      { k:'material', rot:'MATERIAL' }, { k:'diagnostico', rot:'DIAGNÓSTICO' }, { k:'obs', rot:'OBS' }, { k:'status', rot:'STATUS' } ],
+    /* CBM: nota no formato do Romulo, com o título ABERTURA DE TASK */
+    'CBM|ABERTURA DE TASK': { campos: [
+      { k:'evento', rot:'EVENTO', linha:true }, { k:'medidas', rot:'MEDIDAS DE SEGURANÇAS' }, { k:'obs', rot:'OBS', linha:true }, { k:'status', rot:'STATUS', linha:true } ],
+      montar: c => {
+        const itens = (c.medidas || '').split('\n').map(x => x.replace(/^\s*[*•\-]\s*/, '').trim()).filter(Boolean).map(x => '- ' + x).join('\n');
+        return ['ABERTURA DE TASK', `EVENTO:\n\n${(c.evento || '').trim()}`, itens ? `MEDIDAS DE SEGURANÇAS:\n\n${itens}` : '', (c.obs || '').trim() ? `OBS: ${c.obs.trim()}` : '', `STATUS: ${(c.status || '').trim()}`].filter(Boolean).join('\n\n\n');
+      } },
+    /* Pendência: modelo do Romulo — EVENTO já vem com a manutenção/equipamento e o nº da task de origem */
+    'Pendência|ABERTURA DE TASK': { campos: [ { k:'evento', rot:'EVENTO', linha:true }, { k:'status', rot:'STATUS', linha:true, padrao:'Equipamento Operacional' } ],
+      montar: c => ['ABERTURA DE TASK', `EVENTO:\n\n${(c.evento || '').trim()}`].join('\n\n') + ((c.status || '').trim() ? `\n\n\n\nSTATUS: ${c.status.trim()}` : '') },
+    'Preventiva|ABERTURA DE TASK': { sep: '\n\n', campos: [
+      { k:'evento', rot:'EVENTO', linha:true },
+      { k:'status', rot:'STATUS', linha:true } ] }
+  };
+  let camposSalvos = {};
+  const NOTA_LIVRE = { livre: true, campos: [{ k: 'texto', rot: 'Texto da nota', livre: true }] };
+  const modeloAtual = () => CAMPOS_NOTA[tipoAtual + '|' + notaTipo] || (notaTipo ? NOTA_LIVRE : null);
+  const defsAtuais = () => { const m = modeloAtual(); return m ? (Array.isArray(m) ? m : m.campos) : null; };
+  function renderCampos(){
+    const defs = defsAtuais(), tem = !!defs;
+    $h('helm-campos').innerHTML = tem ? defs.map(d => `<label class="helm-campo">${d.rot}${d.linha || d.livre ? '' : ' <small>(um item por linha)</small>'}<textarea data-campo="${d.k}">${esc(camposSalvos[d.k] != null ? camposSalvos[d.k] : (d.padrao || ''))}</textarea></label>`).join('') : '';
+    $h('helm-gerar').style.display = tem ? '' : 'none';
+    $h('helm-nota-rot').style.display = tem ? '' : 'none';
+    $h('helm-copiar').style.display = tem ? '' : 'none';
+  }
+  const lerCampos = () => { const o = {}; $h('helm-campos').querySelectorAll('[data-campo]').forEach(t => { o[t.dataset.campo] = t.value; }); return o; };
+  function gerarNota(){
+    const defs = defsAtuais(); if(!defs) return '';
+    const c = lerCampos(); camposSalvos = Object.assign({}, camposSalvos, c);
+    const itens = v => (v || '').split('\n').map(x => x.replace(/^\s*[*•\-]\s*/, '').trim()).filter(Boolean).map(x => '* ' + x).join('\n');
+    /* campo em branco não entra na nota */
+    const m = modeloAtual(), sep = (!Array.isArray(m) && m.sep) || null;
+    if(m.livre) return notaTipo + '\n\n' + (c.texto || '').trim();
+    if(typeof m.montar === 'function') return m.montar(c);
+    if(sep) return notaTipo + sep + defs.filter(d => (c[d.k] || '').trim()).map(d => d.linha ? `${d.rot}: ${(c[d.k] || '').trim()}` : `${d.rot}:\n${itens(c[d.k])}`).join(sep);
+    return notaTipo + '\n\n\n' + defs.filter(d => (d.linha ? (c[d.k] || '').trim() : itens(c[d.k]))).map(d => d.linha ? `${d.rot}: ${(c[d.k] || '').trim()}` : `${d.rot}:\n\n${itens(c[d.k])}`).join('\n\n\n\n');
+  }
+  async function copiar(txt, alvo){
+    try{ await navigator.clipboard.writeText(txt); return true; }
+    catch(e){ if(alvo === null) return false; const ta = alvo || $h('helm-t-nota'); ta.focus(); ta.select(); try{ return document.execCommand('copy'); }catch(e2){ return false; } }
+  }
+  function montarTexto(){
+    let txt = gerarNota();
+    const ab = notaTipo === 'ABERTURA DE TASK';   /* a etiqueta vai junto só na abertura */
+    if(ab && usaEtqHelm() && document.querySelector('[data-etq]')) txt = [textoEtiqueta(), txt].filter(Boolean).join('\n\n');
+    if(ab && usaEtqCorr()) txt = [textoCorr(), txt].filter(Boolean).join('\n\n');
+    if(ab && usaEtqCbm()) txt = [textoCbm(), txt].filter(Boolean).join('\n\n');
+    if(ab && tipoAtual === 'Pendência' && !taskEditando) txt = [textoPend(etqPendAtual()), txt].filter(Boolean).join('\n\n');
+    $h('helm-t-nota').value = txt; return txt;
+  }
+  $h('helm-gerar').addEventListener('click', async () => {
+    const txt = montarTexto();
+    status(await copiar(txt) ? 'Nota gerada e copiada. É só colar no HELM.' : 'Nota gerada. Selecione o texto e copie.');
+  });
+  $h('helm-copiar').addEventListener('click', async () => { status(await copiar($h('helm-t-nota').value) ? 'Nota copiada.' : 'Selecione o texto e copie.'); });
+  document.querySelectorAll('[data-helm-nt]').forEach(b => b.addEventListener('click', () => { const c = lerCampos(); camposSalvos = Object.assign({}, camposSalvos, c); marcarNt(b.dataset.helmNt); renderCampos(); }));
+  $h('helm-t-item').addEventListener('change', () => {
+    const it = dados.itens.find(x => x.id === $h('helm-t-item').value);
+    $h('helm-etiqueta').innerHTML = etiquetaHtml(it); renderEtqPend();
+    if(usaEtqCorr() && it){   /* preenche a, b, c, d, e com o cadastro (sem Local no cadastro, repete o da última corretiva) */
+      const v = lerCorr(), u = dados.tasks.find(t => t.tipo === 'Corretiva' && t.itemId === it.id && t.etiqueta && t.etiqueta.local);
+      renderEtqCorr(Object.assign(v, { equipamento: it.equipamento, fabricante: it.fabricante, modelo: it.modelo, sn: it.sn }, it.local ? { local: it.local } : (!v.local && u ? { local: u.etiqueta.local } : {})));
+    }
+  });
+  /* Pendência: a etiqueta vem da task de origem (ou do equipamento escolhido) com " - PENDING" ao lado do equipamento */
+  const SUF_PEND = ' - PENDING';
+  /* Pendência: a etiqueta é a mesma da task de origem (todos os campos, com os mesmos rótulos), com " - PENDING" ao lado do equipamento.
+     Sem task de origem no programa, monta pelo equipamento cadastrado no modelo da corretiva (a–h). */
+  let etqPend = null;   /* { layout: 'prev' | 'corr' | 'cbm', rotulos, vals } */
+  const tirarPend = v => (v || '').replace(/\s*-\s*PENDING$/i, '');
+  function montarEtqPend(){
+    if(tipoAtual !== 'Pendência' || taskEditando) return null;
+    const n = $h('helm-t-orig').value.trim().toUpperCase(), o = n ? dados.tasks.find(x => (x.numero || '').toUpperCase() === n) : null;
+    const it = dados.itens.find(x => x.id === $h('helm-t-item').value);
+    let r = null;
+    if(o && o.etiqueta && (o.etiqueta.equipamento || o.equipHelm)){
+      const e = Object.assign({}, o.etiqueta); if(!e.equipamento) e.equipamento = o.equipHelm;
+      const lay = o.etqLayout || (o.tipo === 'Preventiva' ? 'prev' : o.tipo === 'CBM' ? 'cbm' : 'corr');
+      let rot = o.etqRotulos || null;
+      if(lay === 'prev' && !rot){ const eq = listaEquipHelm().find(x => x.nome === o.equipHelm), m = eq && eq.manutencoes.find(x => x.nome === o.manut); rot = (m && m.rotulos) || null; }
+      r = { layout: lay, rotulos: rot, vals: e };
+    } else if(it){
+      const u = dados.tasks.find(t => t.itemId === it.id && t.etiqueta && t.etiqueta.local);
+      r = { layout: 'corr', rotulos: null, vals: { equipamento: it.equipamento, local: it.local || (u ? u.etiqueta.local : ''), fabricante: it.fabricante, modelo: it.modelo, sn: it.sn } };
+    }
+    if(r) r.vals = Object.assign({}, r.vals, { equipamento: tirarPend(r.vals.equipamento) + SUF_PEND });
+    return r;
+  }
+  const linhasPend = p => p.layout === 'prev' ? ETQ_LINHAS.map(([k, l, rot]) => [k, l, rot ? ((p.rotulos && p.rotulos[k]) || rot) : '']) : p.layout === 'cbm' ? ETQ_CBM : ETQ_CORR;
+  function renderEtqPend(){
+    const box = $h('helm-etq-pend'); if(!box) return;
+    const ativo = tipoAtual === 'Pendência' && !taskEditando;
+    etqPend = ativo ? montarEtqPend() : null;
+    $h('helm-etiqueta').style.display = ativo && etqPend ? 'none' : (usaEtqHelm() || usaEtqCorr() || usaEtqCbm() ? 'none' : '');
+    box.innerHTML = etqPend ? `<div class="helm-etq-card">${etqPend.layout === 'cbm' && etqPend.vals.cabecalho ? `<label class="helm-campo">Cabeçalho<input type="text" data-etqp="cabecalho" value="${escA(etqPend.vals.cabecalho)}"></label>` : ''}${linhasPend(etqPend).map(([k, l, rot]) =>
+      `<label class="helm-campo">${l} ${rot || 'Equipment'}${['problema', 'sintomas'].includes(k) ? `<textarea data-etqp="${k}">${esc(etqPend.vals[k] || '')}</textarea>` : `<input type="text" data-etqp="${k}" value="${escA(etqPend.vals[k] || '')}">`}</label>`).join('')}</div>` : '';
+  }
+  function etqPendAtual(){
+    if(!etqPend) return null;
+    const v = Object.assign({}, etqPend.vals); document.querySelectorAll('[data-etqp]').forEach(i => { v[i.dataset.etqp] = i.value.trim(); });
+    return v.equipamento ? v : null;
+  }
+  const textoPend = v => {
+    if(!v || !etqPend) return '';
+    const l = linhasPend(etqPend).map(([k, l, rot]) => `${l} ${rot ? rot + ': ' : ''}${v[k] || ''}`);
+    return [etqPend.layout === 'cbm' ? v.cabecalho : '', ...l].filter(Boolean).join('\n');
+  };
+  $h('helm-t-orig').addEventListener('input', () => {
+    const n = $h('helm-t-orig').value.trim().toUpperCase(), o = dados.tasks.find(x => (x.numero || '').toUpperCase() === n);
+    $h('helm-t-orig-info').textContent = o ? 'Task ' + o.numero + ' — ' + ((o.etiqueta || {}).equipamento || o.equipHelm || '') + (o.fechada ? ' (fechada)' : ' (aberta)') : n ? 'Task não encontrada no programa — fica o número digitado.' : '';
+    $h('helm-t-item').value = o && o.itemId && [...$h('helm-t-item').options].some(op => op.value === o.itemId) ? o.itemId : (o ? '' : $h('helm-t-item').value);
+    renderEtqPend(); eventoPend(o, n);
+  });
+  /* EVENTO da pendência: "Abertura de tarefa para tratativa da pendência referente as 2000H do DG#3 (TASK: 242-T-1520)" */
+  function eventoPend(o, n){
+    const campo = $h('helm-campos').querySelector('[data-campo=evento]'); if(!campo) return;
+    if(!n){ campo.value = ''; return; }
+    const it = o && o.itemId ? dados.itens.find(x => x.id === o.itemId) : null;
+    const eq = o ? (o.equipHelm || (it && nomeItem(it)) || (o.etiqueta || {}).equipamento || '') : '';
+    const ref = o && o.manut && eq ? `as ${o.manut} do ${eq}` : eq ? `ao ${eq}` : 'a task';
+    campo.value = `Abertura de tarefa para tratativa da pendência referente ${ref} (TASK: ${n})`;
+  }
+  $h('helm-t-cancelar').addEventListener('click', () => { mostrar(null); taskEditando = null; status(''); });
+  $h('helm-t-salvar').addEventListener('click', () => {
+    if(taskEditando){
+      const t0 = dados.tasks.find(x => x.id === taskEditando);
+      if(!notaTipo){ status('Escolha UPDATE ou FECHAMENTO DE TASK.'); return; }
+      const c = lerCampos();
+      if(!Object.values(c).some(v => (v || '').trim())){ status('Escreva a nota do ' + notaTipo + '.'); return; }
+      if(!$h('helm-t-nota').value.trim()) montarTexto();
+      const t = Object.assign({}, t0, { alteradoEm: Date.now() });
+      t.atualizacoes = [...(t.atualizacoes || []), { tipo: notaTipo, nota: $h('helm-t-nota').value.trim(), campos: c, em: Date.now() }];
+      if(notaTipo === 'FECHAMENTO DE TASK'){ t.fechada = true; t.fechadaEm = Date.now(); }
+      dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)];
+      salvarLocal(); status(notaTipo === 'FECHAMENTO DE TASK' ? 'Task fechada.' : 'UPDATE salvo na task.'); taskEditando = null; mostrar(null); sincronizar();
+      return;
+    }
+    const it = dados.itens.find(x => x.id === $h('helm-t-item').value);
+    const antiga = taskEditando ? dados.tasks.find(x => x.id === taskEditando) : null;
+    if(usaEtqHelm() ? !document.querySelector('[data-etq]') : usaEtqCorr() ? !lerCorr().equipamento : usaEtqCbm() ? !lerCbm().equipamento : (tipoAtual === 'Pendência' && !taskEditando) ? !etqPendAtual() : (!it && !(antiga && antiga.etiqueta && antiga.etiqueta.equipamento))){ status('Escolha o equipamento da etiqueta.'); return; }
+    if(!taskEditando && tipoAtual === 'Pendência' && !$h('helm-t-orig').value.trim()){ status('Coloque de qual task é a pendência.'); $h('helm-t-orig').focus(); return; }
+    const t = antiga ? Object.assign({}, antiga) : { id: uid(), criadoEm: Date.now() };
+    if(!taskEditando && tipoAtual === 'Pendência') t.taskOrigem = $h('helm-t-orig').value.trim().toUpperCase();
+    t.tipo = tipoAtual; t.numero = $h('helm-t-num').value.trim(); t.alteradoEm = Date.now();
+    if(notaTipo === 'ABERTURA DE TASK'){
+      t.campos = Object.assign({}, camposSalvos, lerCampos()); if(!$h('helm-t-nota').value.trim()) montarTexto();
+      t.nota = $h('helm-t-nota').value.trim(); t.notaTipo = notaTipo;
+    } else if(notaTipo){   /* UPDATE ou FECHAMENTO: entra no histórico da task, a abertura fica como estava */
+      const c = lerCampos();
+      if(Object.values(c).some(v => (v || '').trim())){
+        if(!$h('helm-t-nota').value.trim()) montarTexto();
+        t.atualizacoes = [...(t.atualizacoes || []), { tipo: notaTipo, nota: $h('helm-t-nota').value.trim(), campos: c, em: Date.now() }];
+        if(notaTipo === 'FECHAMENTO DE TASK'){ t.fechada = true; t.fechadaEm = Date.now(); }
+      }
+    }
+    if(it){ t.itemId = it.id; t.etiqueta = { equipamento: it.equipamento, fabricante: it.fabricante, modelo: it.modelo, sn: it.sn }; }   /* cópia dos dados do cadastro */
+    if(usaEtqCorr()) t.etiqueta = lerCorr();
+    if(tipoAtual === 'Pendência' && !taskEditando && etqPendAtual()){ t.etiqueta = etqPendAtual(); t.etqLayout = etqPend.layout; if(etqPend.rotulos) t.etqRotulos = etqPend.rotulos; }
+    if(usaEtqCbm()) t.etiqueta = lerCbm();
+    if(usaEtqHelm()){ t.equipHelm = $h('helm-t-meq').value; t.manut = $h('helm-t-manut').value; t.etiqueta = lerEtq(); delete t.itemId; }
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)];
+    salvarLocal(); setTimeout(() => { if(typeof renderHistTasks === 'function') renderHistTasks(); }, 0); const naPassagem = !taskEditando && t.numero && typeof incluirTasksHelm === 'function' ? incluirTasksHelm() : 0;
+    status(!taskEditando ? (naPassagem ? 'Task salva e colocada em Tasks abertas da passagem de serviço.' : 'Task salva.') : notaTipo === 'FECHAMENTO DE TASK' ? 'Task fechada.' : notaTipo ? notaTipo + ' salvo na task.' : 'Task alterada.'); taskEditando = null; mostrar(null); sincronizar();
+  });
+  /* Editar tarefa: lista as tasks salvas */
+  /* Editar tarefa = nota nova de atualização da task (UPDATE ou FECHAMENTO), sem etiqueta */
+  /* (o botão Editar tarefa saiu: UPDATE e FECHAMENTO agora são feitos no Histórico > Tasks) */
+  const hojeBR = () => new Date().toLocaleDateString('pt-BR');
+  const MODELOS_UP = {
+    UPDATE: { titulo: 'UPDATE I ATUALIZAÇÃO', campos: [
+      { k: 'task', rot: 'TASK' }, { k: 'local', rot: 'LOCAL' }, { k: 'data', rot: 'DATA', padrao: hojeBR }, { k: 'ocorrencia', rot: 'OCORRÊNCIA', area: true }, { k: 'status', rot: 'STATUS' } ],
+      montar: c => `TASK: ${c.task}\n\nUPDATE I ATUALIZAÇÃO\n\nLOCAL: ${c.local}\nDATA: ${c.data}\n\nOCORRÊNCIA: ${c.ocorrencia}\n\n\n\nSTATUS: ${c.status}` },
+    /* modelo de fechamento do Romulo; EXECUÇÃO, MATERIAL e STATUS: um item por linha (vira "* ") */
+    FECHAMENTO: { titulo: 'FECHAMENTO DE TASK', campos: [ { k: 'task', rot: 'TASK' }, { k: 'tratamento', rot: 'TRATAMENTO TASK', padrao: () => 'Colaborador de bordo' },
+        { k: 'local', rot: 'LOCAL' }, { k: 'data', rot: 'DATA', padrao: hojeBR }, { k: 'execucao', rot: 'EXECUÇÃO', area: true, itens: true },
+        { k: 'material', rot: 'MATERIAL', area: true, itens: true }, { k: 'obs', rot: 'OBS', padrao: () => 'Fotos em anexo' },
+        { k: 'status', rot: 'STATUS', area: true, itens: true, padrao: () => 'Equipamento Operacional' } ],
+      montar: c => {
+        const it = v => (v || '').split('\n').map(x => x.replace(/^\s*[*•\-]\s*/, '').trim()).filter(Boolean).map(x => '* ' + x).join('\n');
+        const cab = `FECHAMENTO DE TASK\n\nTASK: ${c.task}\n\n- TRATAMENTO TASK: ${c.tratamento}\n- LOCAL: ${c.local}\n- DATA: ${c.data}`;
+        const partes = [cab, it(c.execucao) ? `EXECUÇÃO:\n\n${it(c.execucao)}` : '', it(c.material) ? `MATERIAL\n\n${it(c.material)}\n` : '',
+          (c.obs || '').trim() ? `OBS: ${c.obs.trim()}` : '', `STATUS:\n\n${it(c.status)}`].filter(Boolean);
+        return partes.join('\n\n\n');
+      } }
+  };
+  let upAtual = '';
+  document.querySelectorAll('[data-helm-up]').forEach(b => b.addEventListener('click', () => {
+    upAtual = b.dataset.helmUp; const m = MODELOS_UP[upAtual];
+    document.querySelectorAll('[data-helm-up]').forEach(x => x.classList.toggle('ativo', x === b));
+    $h('helm-up-campos').innerHTML = m.campos.map(d => `<label class="helm-campo">${d.rot}${d.area ? `<textarea data-up="${d.k}"></textarea>` : `<input type="text" data-up="${d.k}" value="${escA(d.padrao ? d.padrao() : '')}">`}</label>`).join('');
+    $h('helm-up-nota').value = ''; $h('helm-up-form').style.display = ''; status('');
+  }));
+  const lerUp = () => { const o = {}; document.querySelectorAll('[data-up]').forEach(i => { o[i.dataset.up] = i.value.trim(); }); return o; };
+  $h('helm-up-gerar').addEventListener('click', async () => {
+    if(!upAtual) return; const txt = MODELOS_UP[upAtual].montar(lerUp()); $h('helm-up-nota').value = txt;
+    status(await copiar(txt, $h('helm-up-nota')) ? 'Nota gerada e copiada. É só colar no HELM.' : 'Nota gerada. Selecione o texto e copie.');
+  });
+  $h('helm-up-copiar').addEventListener('click', async () => { status(await copiar($h('helm-up-nota').value, $h('helm-up-nota')) ? 'Nota copiada.' : 'Selecione o texto e copie.'); });
+  $h('helm-up-limpar').addEventListener('click', () => { const b = document.querySelector(`[data-helm-up="${upAtual}"]`); if(b) b.click(); });
+  $h('helm-busca').addEventListener('input', renderEscolher);
+  function renderEscolher(){
+    const q = ($h('helm-busca').value || '').toLowerCase().trim();
+    const l = dados.tasks.filter(t => !q || [t.numero, t.tipo, t.notaTipo, t.nota, t.etiqueta && t.etiqueta.equipamento, t.etiqueta && t.etiqueta.modelo].join(' ').toLowerCase().includes(q));
+    $h('helm-escolher-lista').innerHTML = l.length ? l.map(t => `<button type="button" class="add-btn" data-helm-ed="${escA(t.id)}" style="display:block;width:100%;text-align:left;margin-top:4px;">
+        ${t.numero ? '<b>' + esc(t.numero) + '</b> · ' : ''}<b>${esc(t.tipo)}</b> · ${esc(t.equipHelm || ((t.etiqueta || {}).equipamento || '—').split(' - ')[0])}${t.manut ? ' · ' + esc(t.manut) : ''}<span style="display:block;font-size:11px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.fechada ? '<b style="color:#3a9d5d;">FECHADA</b> · ' : ''}${esc(((t.atualizacoes || []).slice(-1)[0] || {}).tipo || t.notaTipo || 'sem nota')} · ${new Date(t.alteradoEm).toLocaleDateString('pt-BR')}</span></button>`).join('')
+      : '<p class="empty-hint" style="padding:4px 0;">Nenhuma task' + (q ? ' com essa busca' : ' salva ainda') + '.</p>';
+    $h('helm-escolher-lista').querySelectorAll('[data-helm-ed]').forEach(b => b.addEventListener('click', () => abrirTask(dados.tasks.find(x => x.id === b.dataset.helmEd))));
+  }
+
+  /* ---- Cadastrar equipamento ---- */
+  let itemEditando = null;
+  const abrirCadastro = it => {
+    itemEditando = it ? it.id : null;
+    $h('helm-item-titulo').textContent = it ? 'Editar cadastro: ' + nomeItem(it) : 'Cadastrar equipamento';
+    $h('helm-it-apelido').value = it ? it.apelido || '' : ''; $h('helm-it-equip').value = it ? it.equipamento || '' : ''; $h('helm-it-fab').value = it ? it.fabricante || '' : '';
+    $h('helm-it-modelo').value = it ? it.modelo || '' : ''; $h('helm-it-sn').value = it ? it.sn || '' : ''; $h('helm-it-local').value = it ? it.local || '' : '';
+    $h('helm-it-excluir').style.display = it ? '' : 'none'; $h('helm-it-conf').hidden = true;
+    mostrar('helm-item-form'); renderItens(); $h('helm-it-apelido').focus();
+  };
+  $h('helm-cad-item').addEventListener('click', () => { mostrar(aberto('helm-cad-tipos') ? null : 'helm-cad-tipos'); status(''); });
+  document.querySelectorAll('[data-helm-cad]').forEach(b => b.addEventListener('click', () => {
+    status(''); const q = b.dataset.helmCad;
+    if(q === 'equip') abrirCadastro(null); else if(q === 'prev') abrirPv(null); else mostrar('helm-cbm-form');
+  }));
+  /* ---- Cadastrar manutenção preventiva ---- */
+  let pvEditando = null;
+  const PV_CAMPOS = { nome: 'helm-pv-nome', linha: 'helm-pv-linha', local: 'helm-pv-local', ultima: 'helm-pv-ultima', ext: 'helm-pv-ext', evento: 'helm-pv-evento', status: 'helm-pv-status' };
+  function abrirPv(pv){
+    pvEditando = pv ? pv.id : null;
+    $h('helm-prev-titulo').textContent = pv ? 'Editar manutenção preventiva' : 'Cadastrar manutenção preventiva';
+    $h('helm-pv-item').innerHTML = '<option value="">— escolha —</option>' + [...dados.itens].sort(ordemItens).map(it => `<option value="${escA(it.id)}" ${pv && pv.itemId === it.id ? 'selected' : ''}>${esc(nomeItem(it))}</option>`).join('');
+    Object.entries(PV_CAMPOS).forEach(([k, id]) => { $h(id).value = pv ? pv[k] || '' : (k === 'status' ? 'Equipamento Operacional' : ''); });
+    $h('helm-pv-excluir').style.display = pv ? '' : 'none'; $h('helm-pv-conf').hidden = true;
+    mostrar('helm-prev-form'); renderPv();
+  }
+  $h('helm-pv-cancelar').addEventListener('click', () => { mostrar(null); pvEditando = null; status(''); });
+  $h('helm-pv-salvar').addEventListener('click', () => {
+    const itemId = $h('helm-pv-item').value, nome = $h('helm-pv-nome').value.trim();
+    if(!itemId){ status('Escolha o equipamento. Se ele não estiver na lista, cadastre em Cadastrar > Equipamento.'); return; }
+    if(!nome){ status('Preencha o nome da manutenção.'); $h('helm-pv-nome').focus(); return; }
+    const pv = pvEditando ? Object.assign({}, dados.preventivas.find(x => x.id === pvEditando)) : { id: uid(), criadoEm: Date.now() };
+    pv.itemId = itemId; Object.entries(PV_CAMPOS).forEach(([k, id]) => { pv[k] = $h(id).value.trim(); }); pv.alteradoEm = Date.now();
+    dados.preventivas = [...dados.preventivas.filter(x => x.id !== pv.id), pv];
+    salvarLocal(); status(pvEditando ? 'Manutenção alterada.' : 'Manutenção cadastrada.'); abrirPv(null); sincronizar();
+  });
+  /* excluir cadastro: aparece a pergunta "Excluir este cadastro?" com Sim / Não; fica marcado como excluído para não voltar da nuvem */
+  function ligarExcluir(k, fazer){
+    $h('helm-' + k + '-excluir').addEventListener('click', () => { $h('helm-' + k + '-conf').hidden = false; });
+    $h('helm-' + k + '-conf-nao').addEventListener('click', () => { $h('helm-' + k + '-conf').hidden = true; });
+    $h('helm-' + k + '-conf-sim').addEventListener('click', () => { $h('helm-' + k + '-conf').hidden = true; fazer(); });
+  }
+  ligarExcluir('it', () => {
+    const it = dados.itens.find(x => x.id === itemEditando); if(!it) return;
+    dados.itens = dados.itens.filter(x => x.id !== it.id); if(!dados.excluidas.includes(it.id)) dados.excluidas.push(it.id);
+    salvarLocal(); abrirCadastro(null); status('Cadastro excluído: ' + it.equipamento + '.'); sincronizar();
+  });
+  ligarExcluir('pv', () => {
+    const pv = dados.preventivas.find(x => x.id === pvEditando); if(!pv) return;
+    dados.preventivas = dados.preventivas.filter(x => x.id !== pv.id); if(!dados.excluidas.includes(pv.id)) dados.excluidas.push(pv.id);
+    salvarLocal(); abrirPv(null); status('Manutenção excluída.'); sincronizar();
+  });
+  function renderPv(){
+    const nomeEq = id => nomeItem(dados.itens.find(x => x.id === id) || {}) || '?';
+    const l = [...dados.preventivas].sort((a, b) => (nomeEq(a.itemId) + a.nome).localeCompare(nomeEq(b.itemId) + b.nome));
+    $h('helm-pv-lista').innerHTML = l.length ? l.map(pv => `<button type="button" class="add-btn" data-pv-ed="${escA(pv.id)}" style="display:block;width:100%;text-align:left;margin-top:4px;">
+        <b>${esc(nomeEq(pv.itemId))} · ${esc(pv.nome)}</b><span style="display:block;font-size:11px;color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(pv.linha || '—')} — toque para corrigir</span></button>`).join('')
+      : '<p class="empty-hint" style="padding:4px 0;">Nenhuma manutenção preventiva cadastrada ainda.</p>';
+    $h('helm-pv-lista').querySelectorAll('[data-pv-ed]').forEach(b => b.addEventListener('click', () => abrirPv(dados.preventivas.find(x => x.id === b.dataset.pvEd))));
+  }
+  $h('helm-it-cancelar').addEventListener('click', () => { mostrar(null); itemEditando = null; status(''); });
+  $h('helm-it-salvar').addEventListener('click', () => {
+    const eq = $h('helm-it-equip').value.trim().toUpperCase();
+    if(!eq){ status('Preencha o Equipamento / Equipment.'); $h('helm-it-equip').focus(); return; }
+    /* não deixa duplicar: mesmo nome, mesmo apelido (um não pode ser igual ao outro) ou mesmo S/N */
+    const norm = v => (v || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const ap = norm($h('helm-it-apelido').value), snN = norm($h('helm-it-sn').value), nomes = [norm(eq), ap].filter(Boolean);
+    const dup = dados.itens.find(x => x.id !== itemEditando && (nomes.includes(norm(x.equipamento)) || (x.apelido && nomes.includes(norm(x.apelido))) || (snN.length > 2 && norm(x.sn) === snN)));
+    if(dup){
+      const porque = nomes.includes(norm(dup.equipamento)) || (dup.apelido && nomes.includes(norm(dup.apelido))) ? 'com esse nome/apelido' : 'com esse S/N';
+      $h('helm-status').innerHTML = `Já existe um equipamento ${porque}: <b>${esc(nomeItem(dup))}</b>${dup.apelido ? ' (' + esc(dup.equipamento) + ')' : ''}. Não foi salvo. <button type="button" class="us-mini" id="helm-abrir-dup">Abrir esse cadastro</button>`;
+      $h('helm-abrir-dup').addEventListener('click', () => { abrirCadastro(dup); status(''); });
+      return;
+    }
+    const it = itemEditando ? Object.assign({}, dados.itens.find(x => x.id === itemEditando)) : { id: uid(), criadoEm: Date.now() };
+    Object.assign(it, { apelido: $h('helm-it-apelido').value.trim().toUpperCase(), equipamento: eq, fabricante: $h('helm-it-fab').value.trim(), modelo: $h('helm-it-modelo').value.trim(), sn: $h('helm-it-sn').value.trim(), local: $h('helm-it-local').value.trim(), alteradoEm: Date.now() });
+    dados.itens = [...dados.itens.filter(x => x.id !== it.id), it].sort(ordemItens);
+    salvarLocal(); status(itemEditando ? 'Cadastro alterado.' : 'Cadastrado.'); abrirCadastro(null); sincronizar();
+  });
+  /* apelido = nome curto da lista/busca; equipamento = nome do HELM */
+  const nomeItem = it => it.apelido || it.equipamento || '';
+  const ordemItens = (x, y) => nomeItem(x).localeCompare(nomeItem(y));
+  /* equivalência apelido -> nome do HELM (passada pelo Romulo). Aplica uma vez em cada cadastro (se ele ainda não tem apelido);
+     cria o que falta com os dados do EQUIPMENT BOOK (BB = PORT, BE = STBD) */
+  const EQUIV = [
+    ['ME#1', 'PROPULSION ENGINE NO.1', ['main-me1']], ['ME#2', 'PROPULSION ENGINE NO.2', ['main-me2']],
+    ['ME#3', 'PROPULSION ENGINE NO.3', ['main-me3']], ['ME#4', 'PROPULSION ENGINE NO.4', ['main-me4']],
+    ['REDUTORA BB', 'REDUCTION GEAR NO.1, GEARBOX', ['main-red_bb'], { equipId: 'red_bb', fabricante: 'SIEMENS', modelo: 'GVL 1500', sn: '477567-00110-1/2015' }],
+    ['REDUTORA BE', 'REDUCTION GEAR NO.2, GEARBOX', ['main-red_be'], { equipId: 'red_be', fabricante: 'SIEMENS', modelo: 'GVL 1500', sn: '477567-00210-1/2015' }],
+    ['CPP BB', 'CONTROLLED PITCH PROPULSION NO. 1', ['main-cpp_bb'], { equipId: 'cpp_bb', fabricante: 'SCHOTTEL', modelo: 'SCP 1294', sn: '51065605/01' }],
+    ['CPP BE', 'CONTROLLED PITCH PROPULSION NO. 2', ['main-cpp_be'], { equipId: 'cpp_be', fabricante: 'SCHOTTEL', modelo: 'SCP 1294', sn: '51065066/01' }],
+    ['DE SG1', 'SHAFT GENERATOR NO.1, DE BEARING', ['sub-ger_12-de-sg1']], ['DE SG2', 'SHAFT GENERATOR NO.2, DE BEARING', ['sub-ger_12-de-sg2']],
+    ['NDE SG1', 'SHAFT GENERATOR NO.1, NDE BEARING', ['sub-ger_12-nde-sg1']], ['NDE SG2', 'SHAFT GENERATOR NO.2, NDE BEARING', ['sub-ger_12-nde-sg2']],
+    ['BOW#1', 'BOW THRUSTER NO.1', ['main-bow1'], { equipId: 'bow1', fabricante: 'WEG', modelo: 'WGM500V1', sn: '1029057715 08 15' }],
+    ['BOW#2', 'BOW THRUSTER NO.2', ['main-bow2'], { equipId: 'bow2', fabricante: 'WEG', modelo: 'WGM500V1', sn: '1029040203 08 15' }],
+    ['BOW#3', 'BOW THRUSTER NO.3', ['main-bow3'], { equipId: 'bow3', fabricante: 'WEG', modelo: 'WGM500V1', sn: '1029057689 08 15' }],
+    ['STT#1', 'STERN THRUSTER NO.1', ['main-stt1'], { equipId: 'stt1', fabricante: 'WEG', modelo: 'WGM500V1', sn: '1030043474 11 15' }],
+    ['STT#2', 'STERN THRUSTER NO.2', ['main-stt2'], { equipId: 'stt2', fabricante: 'WEG', modelo: 'WGM500V1', sn: '1027908423 05 15' }],
+    ['LEME BB', 'STEERING GEAR NO.1', ['main-leme_bb'], { equipId: 'leme_bb', fabricante: 'ROLLS-ROYCE / TENFJORD', modelo: 'SR722-FCP 300', sn: '145001018-15001' }],
+    ['LEME BE', 'STEERING GEAR NO.2', ['main-leme_be'], { equipId: 'leme_be', fabricante: 'ROLLS-ROYCE / TENFJORD', modelo: 'SR722-FCP 300', sn: '145001018-150002' }],
+    ['DG#1', 'MAIN GENERATOR NO.1, ENGINE', ['main-dg1']], ['DG#2', 'MAIN GENERATOR NO.2, ENGINE', ['main-dg2']],
+    ['DG#3', 'MAIN GENERATOR NO.3, ENGINE', ['main-dg3']], ['DG#4', 'MAIN GENERATOR NO.4, ENGINE', ['main-dg4']]
+  ];
+  function aplicarEquivalencias(){
+    let n = 0;
+    EQUIV.forEach(([apelido, helm, ids, novo]) => {
+      if(ids.some(id => dados.excluidas.includes(id))) return;
+      const it = dados.itens.find(x => ids.includes(x.id)) || dados.itens.find(x => !x.apelido && (x.equipamento || '').toUpperCase() === apelido);
+      if(it){ if(!it.apelido){ it.apelido = apelido; it.equipamento = helm; n++; } return; }
+      if(dados.itens.some(x => x.apelido === apelido)) return;
+      if(novo){ dados.itens.push({ id: ids[0], equipId: novo.equipId, apelido, equipamento: helm, fabricante: novo.fabricante, modelo: novo.modelo, sn: novo.sn, local: '', criadoEm: Date.now(), alteradoEm: 1 }); n++; }
+    });
+    return n;
+  }
+  /* sub-itens dos equipamentos da aba Manutenção entram sozinhos no cadastro (sem botão).
+     Nome: o próprio sub-item; quando ele não diz de que equipamento é (ex.: "1P", "Bomba 1"), vai "Equipamento - sub-item".
+     Não repete e não volta se for excluído. */
+  /* dados do EQUIPMENT BOOK HULL 139 (lista de equipamentos do navio) para os sub-itens; só preenche campo vazio, nunca apaga o que já foi digitado */
+  const EQUIP_BOOK = {
+    "ge|Gerador de Eixo BB": { fabricante: "WEG", modelo: "GPW630", sn: "1029860239" },
+    "ge|Gerador de Eixo BE": { fabricante: "WEG", modelo: "GPW630", sn: "1029860241" },
+    "comp|Compressor de Ar 1": { fabricante: "QUINCY", modelo: "QR-25 (#390-L)", sn: "UTY701453" },
+    "comp|Compressor de Ar 2": { fabricante: "QUINCY", modelo: "QR-25 (#390-L)", sn: "UTY950326" },
+    "ger_4|Bomba 1": { fabricante: "GRUNDFOS", modelo: "CRN45-2-1", sn: "0194" },
+    "ger_4|Bomba 2": { fabricante: "GRUNDFOS", modelo: "CRN45-2-1", sn: "0193" },
+    "ger_8|OWS 1": { fabricante: "BOSS", modelo: "11T/107", sn: "-" },
+    "ger_8|OWS 2": { fabricante: "BOSS", modelo: "11T/107", sn: "-" },
+    "ger_11|Stern Tube BB": { fabricante: "CEDERVALL", modelo: "-", sn: "-" },
+    "ger_11|Stern Tube BE": { fabricante: "CEDERVALL", modelo: "-", sn: "-" },
+    "ger_21|UPS B": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E25129" },
+    "ger_21|UPS C": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E43061" },
+    "ger_21|UPS D": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E43056" },
+    "ger_21|UPS E": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E25123" },
+    "ger_21|UPS F": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E25132" },
+    "ger_21|UPS G": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E25126" },
+    "ger_21|UPS H": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E43057" },
+    "ger_21|UPS J": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E43060" },
+    "ger_21|UPS K": { fabricante: "INTERNATIONAL MARINE SYSTEMS, LLC", modelo: "9PX500", sn: "G204E52025" },
+    "ger_0|Bomba de Incêndio Principal": { fabricante: "CRANE DEMING", modelo: "5062", sn: "" },
+    "ger_0|Bomba de Incêndio Emergência": { fabricante: "CRANE DEMING", modelo: "5062", sn: "" },
+    "ger_9|Chiller A": { fabricante: "SEALAND", modelo: "ACCHH0-80T-47-G", sn: "" },
+    "ger_9|Chiller B": { fabricante: "SEALAND", modelo: "ACCHH0-80T-47-G", sn: "" },
+    "ger_13|1P": { fabricante: "ALFA LAVAL", modelo: "MMB-305", sn: "" },
+    "ger_13|2P": { fabricante: "ALFA LAVAL", modelo: "MMB-305", sn: "" },
+    "ger_13|1S": { fabricante: "ALFA LAVAL", modelo: "MMB-305", sn: "" },
+    "ger_13|2S": { fabricante: "ALFA LAVAL", modelo: "MMB-305", sn: "" },
+    "ger_5|BTT 1": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_5|BTT 2": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_5|BTT 3": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_5|STT1": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_5|STT 2": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_5|RED. BB": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_5|RED. BE": { fabricante: "CJC", modelo: "PTU 27/27 PV-DE2H1PW", sn: "" },
+    "ger_12|1P": { fabricante: "WARTSILA", modelo: "DPSQF3501360", sn: "" },
+    "ger_12|2P": { fabricante: "WARTSILA", modelo: "DPSQF3501360", sn: "" },
+    "ger_12|3P": { fabricante: "WARTSILA", modelo: "DPSQF3501360", sn: "" },
+    "ger_12|1S": { fabricante: "WARTSILA", modelo: "DPSQF3501360", sn: "" },
+    "ger_12|2S": { fabricante: "WARTSILA", modelo: "DPSQF3501360", sn: "" },
+    "ger_12|3S": { fabricante: "WARTSILA", modelo: "DPSQF3501360", sn: "" }
+  };
+  /* nome em inglês dos sub-itens no cadastro (BB = Port, BE = Stbd) */
+  const NOME_EN = {
+    "ge|Gerador de Eixo BB": "Shaft Generator Port",
+    "ge|Gerador de Eixo BE": "Shaft Generator Stbd",
+    "comp|Compressor de Ar 1": "Air Compressor No.1",
+    "comp|Compressor de Ar 2": "Air Compressor No.2",
+    "ger_0|Bomba de Incêndio Principal": "Main Fire Pump",
+    "ger_0|Bomba de Incêndio Emergência": "Emergency Fire Pump",
+    "ger_4|Bomba 1": "Potable Water Pump No.1",
+    "ger_4|Bomba 2": "Potable Water Pump No.2",
+    "ger_5|BTT 1": "CJC Filter BTT#1",
+    "ger_5|BTT 2": "CJC Filter BTT#2",
+    "ger_5|BTT 3": "CJC Filter BTT#3",
+    "ger_5|STT1": "CJC Filter STT#1",
+    "ger_5|STT 2": "CJC Filter STT#2",
+    "ger_5|RED. BB": "CJC Filter Reduction Gear Port",
+    "ger_5|RED. BE": "CJC Filter Reduction Gear Stbd",
+    "ger_8|OWS 1": "Oily Water Separator No.1",
+    "ger_8|OWS 2": "Oily Water Separator No.2",
+    "ger_9|Chiller A": "Chiller A",
+    "ger_9|Chiller B": "Chiller B",
+    "ger_10|FIFI BB": "FiFi Pump Port",
+    "ger_10|FIFI BE": "FiFi Pump Stbd",
+    "ger_11|Stern Tube BB": "Stern Tube Port",
+    "ger_11|Stern Tube BE": "Stern Tube Stbd",
+    "ger_12|1P": "Shaft Bearing 1P",
+    "ger_12|2P": "Shaft Bearing 2P",
+    "ger_12|3P": "Shaft Bearing 3P",
+    "ger_12|1S": "Shaft Bearing 1S",
+    "ger_12|2S": "Shaft Bearing 2S",
+    "ger_12|3S": "Shaft Bearing 3S",
+    "ger_12|DE DG2": "Bearing DE DG#2",
+    "ger_12|NDE DG2": "Bearing NDE DG#2",
+    "ger_12|DE DG3": "Bearing DE DG#3",
+    "ger_12|NDE DG3": "Bearing NDE DG#3",
+    "ger_12|DE SG1": "Bearing DE SG#1",
+    "ger_12|NDE SG1": "Bearing NDE SG#1",
+    "ger_12|DE SG2": "Bearing DE SG#2",
+    "ger_12|NDE SG2": "Bearing NDE SG#2",
+    "ger_13|1P": "Fuel Oil Purifier 1P",
+    "ger_13|2P": "Fuel Oil Purifier 2P",
+    "ger_13|1S": "Fuel Oil Purifier 1S",
+    "ger_13|2S": "Fuel Oil Purifier 2S",
+    "ger_15|Watermaker 1": "Watermaker No.1",
+    "ger_15|Watermaker 2": "Watermaker No.2",
+    "ger_18|Triplex BB": "Triplex Port",
+    "ger_18|Triplex BE": "Triplex Stbd",
+    "ger_21|UPS A": "UPS A",
+    "ger_21|UPS B": "UPS B",
+    "ger_21|UPS C": "UPS C",
+    "ger_21|UPS D": "UPS D",
+    "ger_21|UPS E": "UPS E",
+    "ger_21|UPS F": "UPS F",
+    "ger_21|UPS G": "UPS G",
+    "ger_21|UPS H": "UPS H",
+    "ger_21|UPS J": "UPS J",
+    "ger_21|UPS K": "UPS K",
+    "ger_21|UPS L": "UPS L",
+    "ger_21|UPS M": "UPS M",
+    "ger_21|AUTO PMS A": "UPS Auto PMS A",
+    "ger_21|AUTO PMS B": "UPS Auto PMS B",
+    "ger_21|IBS/TCS 1": "UPS IBS/TCS 1",
+    "ger_21|IBS/TCS 2": "UPS IBS/TCS 2",
+    "ger_21|IBS/TCS 3": "UPS IBS/TCS 3",
+    "ger_21|BTT 1": "UPS BTT#1",
+    "ger_21|BTT 2": "UPS BTT#2",
+    "ger_21|BTT 3": "UPS BTT#3",
+    "ger_21|STT 1": "UPS STT#1",
+    "ger_21|STT2": "UPS STT#2",
+    "ger_21|AUXILIAR": "UPS Auxiliary",
+    "ger_22|Trolley BB": "Trolley Port",
+    "ger_22|Trolley BE": "Trolley Stbd",
+    "ger_24|Burrinho BB": "Tugger Winch Port",
+    "ger_24|Burrinho BE": "Tugger Winch Stbd",
+    "ger_24|Cabrestate BB": "Capstan Port",
+    "ger_24|Cabrestate BE": "Capstan Stbd",
+    "ger_25|Principal": "Main Winch",
+    "ger_25|Tow BB": "Tow Winch Port",
+    "ger_25|Tow BE": "Tow Winch Stbd",
+    "ger_25|Sec. BB": "Secondary Winch Port",
+    "ger_25|Sec. BE": "Secondary Winch Stbd",
+    "ger_29|Bomba 48": "Hydraulic Pump No.48",
+    "ger_29|Bomba 49": "Hydraulic Pump No.49",
+    "ger_29|Bomba 50": "Hydraulic Pump No.50",
+    "ger_29|Bomba 51": "Hydraulic Pump No.51",
+    "ger_29|Bomba 52": "Hydraulic Pump No.52",
+    "ger_29|Bomba 53": "Hydraulic Pump No.53"
+  };
+  /* cadastros feitos pelo Romulo na simulação (09/12/2026): entram no programa; não volta o que for excluído
+     e não passa por cima de cadastro alterado depois aqui no programa (vale o alteradoEm mais novo) */
+  const CADASTROS_INICIAIS = [{"id": "sub-comp-compressor-de-ar-1", "equipId": "comp", "subItem": "Compressor de Ar 1", "equipamento": "AIR COMPRESSOR NO.1", "fabricante": "QUINCY", "modelo": "QR-25 (#390-L)", "sn": "UTY701453", "local": "ENGINE ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795441048746, "apelido": ""}, {"id": "sub-comp-compressor-de-ar-2", "equipId": "comp", "subItem": "Compressor de Ar 2", "equipamento": "AIR COMPRESSOR NO.2", "fabricante": "QUINCY", "modelo": "QR-25 (#390-L)", "sn": "UTY950326", "local": "ENGINE ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795441058695, "apelido": ""}, {"id": "sub-ger_12-de-dg2", "equipId": "ger_12", "subItem": "DE DG2", "equipamento": "BEARING DE DG#2", "fabricante": "RENK", "modelo": "EFWLK 14-125", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795441356998, "apelido": "DE DG#2"}, {"id": "sub-ger_12-de-dg3", "equipId": "ger_12", "subItem": "DE DG3", "equipamento": "BEARING DE DG#3", "fabricante": "RENK", "modelo": "EFWLK 14-125", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795565995648, "apelido": "DE DG#3"}, {"id": "sub-ger_12-nde-dg2", "equipId": "ger_12", "subItem": "NDE DG2", "equipamento": "BEARING NDE DG#2", "fabricante": "RENK", "modelo": "EFNLO 14-125", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795565785928, "apelido": "NDE DG#2"}, {"id": "sub-ger_12-nde-dg3", "equipId": "ger_12", "subItem": "NDE DG3", "equipamento": "BEARING NDE DG#3", "fabricante": "RENK", "modelo": "EFNLO 14-125", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1795566063722, "apelido": "NDE DG#3"}, {"id": "demo-eq2-5", "equipamento": "BOW THRUSTER NO.1", "fabricante": "WEG", "modelo": "WGM500V1", "sn": "1029057715 08 15", "criadoEm": 1, "alteradoEm": 1795517735887, "apelido": "BOW#1", "local": "BTT ROOM"}, {"id": "demo-eq2-6", "equipamento": "BOW THRUSTER NO.2", "fabricante": "WEG", "modelo": "WGM500V1", "sn": "1029040203 08 15", "criadoEm": 1, "alteradoEm": 1795517725004, "apelido": "BOW#2", "local": "BTT ROOM"}, {"id": "demo-eq2-7", "equipamento": "BOW THRUSTER NO.3", "fabricante": "WEG", "modelo": "WGM500V1", "sn": "1029057689 08 15", "criadoEm": 1, "alteradoEm": 1795517753403, "apelido": "BOW#3", "local": "BTT ROOM"}, {"id": "demo-eq2-0", "equipamento": "BOW#1 - VFD", "fabricante": "ROCKWELL", "modelo": "POWER FLEX 700", "sn": "7050323-005-14", "criadoEm": 1, "alteradoEm": 1}, {"id": "demo-eq2-1", "equipamento": "BOW#2 - VFD", "fabricante": "ROCKWELL", "modelo": "POWER FLEX 700", "sn": "7050323-001-14", "criadoEm": 1, "alteradoEm": 1795441278181, "apelido": "", "local": "VFD FWD"}, {"id": "demo-eq2-2", "equipamento": "BOW#3 - VFD", "fabricante": "ROCKWELL", "modelo": "POWER FLEX 700", "sn": "7050323-003-14", "criadoEm": 1, "alteradoEm": 1}, {"id": "sub-ger_24-cabrestate-bb", "equipId": "ger_24", "subItem": "Cabrestate BB", "equipamento": "CAPSTAN PORT", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_24-cabrestate-be", "equipId": "ger_24", "subItem": "Cabrestate BE", "equipamento": "CAPSTAN STBD", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_9-chiller-a", "equipId": "ger_9", "subItem": "Chiller A", "equipamento": "CHILLER A", "fabricante": "SEALAND", "modelo": "ACCHH0-80T-47-G", "sn": "", "local": "CHILLER ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795517929722, "apelido": ""}, {"id": "sub-ger_9-chiller-b", "equipId": "ger_9", "subItem": "Chiller B", "equipamento": "CHILLER B", "fabricante": "SEALAND", "modelo": "ACCHH0-80T-47-G", "sn": "", "local": "CHILLER ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795517912621, "apelido": ""}, {"id": "sub-ger_5-btt-1", "equipId": "ger_5", "subItem": "BTT 1", "equipamento": "CJC FILTER BTT#1", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "BTT ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795517798571, "apelido": ""}, {"id": "sub-ger_5-btt-2", "equipId": "ger_5", "subItem": "BTT 2", "equipamento": "CJC FILTER BTT#2", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "BTT ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795517824105, "apelido": ""}, {"id": "sub-ger_5-btt-3", "equipId": "ger_5", "subItem": "BTT 3", "equipamento": "CJC FILTER BTT#3", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "BTT ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795517843138, "apelido": ""}, {"id": "sub-ger_5-red-bb", "equipId": "ger_5", "subItem": "RED. BB", "equipamento": "CJC FILTER REDUCTION GEAR PORT", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795517947821, "apelido": ""}, {"id": "sub-ger_5-red-be", "equipId": "ger_5", "subItem": "RED. BE", "equipamento": "CJC FILTER REDUCTION GEAR STBD", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ger_5-stt1", "equipId": "ger_5", "subItem": "STT1", "equipamento": "CJC FILTER STT#1", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ger_5-stt-2", "equipId": "ger_5", "subItem": "STT 2", "equipamento": "CJC FILTER STT#2", "fabricante": "CJC", "modelo": "PTU 27/27 PV-DE2H1PW", "sn": "", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "main-cpp_bb", "equipId": "cpp_bb", "apelido": "CPP BB", "equipamento": "CONTROLLED PITCH PROPULSION NO. 1", "fabricante": "SCHOTTEL", "modelo": "SCP 1294", "sn": "51065605/01", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "main-cpp_be", "equipId": "cpp_be", "apelido": "CPP BE", "equipamento": "CONTROLLED PITCH PROPULSION NO. 2", "fabricante": "SCHOTTEL", "modelo": "SCP 1294", "sn": "51065066/01", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_0-bomba-de-inc-ndio-emerg-ncia", "equipId": "ger_0", "subItem": "Bomba de Incêndio Emergência", "equipamento": "EMERGENCY FIRE PUMP", "fabricante": "CRANE DEMING", "modelo": "5062", "sn": "", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ger_10-fifi-bb", "equipId": "ger_10", "subItem": "FIFI BB", "equipamento": "FIFI PUMP PORT", "fabricante": "", "modelo": "", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617857, "alteradoEm": 1795444240507, "apelido": "FIFI PORT"}, {"id": "sub-ger_10-fifi-be", "equipId": "ger_10", "subItem": "FIFI BE", "equipamento": "FIFI PUMP STBD", "fabricante": "", "modelo": "", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795444216407, "apelido": "FIFI STBD"}, {"id": "sub-ger_13-1p", "equipId": "ger_13", "subItem": "1P", "equipamento": "FUEL OIL PURIFIER 1P", "fabricante": "ALFA LAVAL", "modelo": "MMB-305", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_13-1s", "equipId": "ger_13", "subItem": "1S", "equipamento": "FUEL OIL PURIFIER 1S", "fabricante": "ALFA LAVAL", "modelo": "MMB-305", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_13-2p", "equipId": "ger_13", "subItem": "2P", "equipamento": "FUEL OIL PURIFIER 2P", "fabricante": "ALFA LAVAL", "modelo": "MMB-305", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_13-2s", "equipId": "ger_13", "subItem": "2S", "equipamento": "FUEL OIL PURIFIER 2S", "fabricante": "ALFA LAVAL", "modelo": "MMB-305", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_29-bomba-48", "equipId": "ger_29", "subItem": "Bomba 48", "equipamento": "HYDRAULIC PUMP NO.48", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_29-bomba-49", "equipId": "ger_29", "subItem": "Bomba 49", "equipamento": "HYDRAULIC PUMP NO.49", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_29-bomba-50", "equipId": "ger_29", "subItem": "Bomba 50", "equipamento": "HYDRAULIC PUMP NO.50", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_29-bomba-51", "equipId": "ger_29", "subItem": "Bomba 51", "equipamento": "HYDRAULIC PUMP NO.51", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_29-bomba-52", "equipId": "ger_29", "subItem": "Bomba 52", "equipamento": "HYDRAULIC PUMP NO.52", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_29-bomba-53", "equipId": "ger_29", "subItem": "Bomba 53", "equipamento": "HYDRAULIC PUMP NO.53", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_0-bomba-de-inc-ndio-principal", "equipId": "ger_0", "subItem": "Bomba de Incêndio Principal", "equipamento": "MAIN FIRE PUMP", "fabricante": "CRANE DEMING", "modelo": "5062", "sn": "", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "main-dg1", "equipId": "dg1", "equipamento": "MAIN GENERATOR NO.1, ENGINE", "fabricante": "CATERPILLAR", "modelo": "C32", "sn": "RSD00489", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "DG#1"}, {"id": "main-dg2", "equipId": "dg2", "equipamento": "MAIN GENERATOR NO.2, ENGINE", "fabricante": "CATERPILLAR", "modelo": "3512C", "sn": "MXP00201", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "DG#2"}, {"id": "main-dg3", "equipId": "dg3", "equipamento": "MAIN GENERATOR NO.3, ENGINE", "fabricante": "CATERPILLAR", "modelo": "3512C", "sn": "TKP00225", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "DG#3"}, {"id": "main-dg4", "equipId": "dg4", "equipamento": "MAIN GENERATOR NO.4, ENGINE", "fabricante": "CATERPILLAR", "modelo": "C32", "sn": "RSD00488", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "DG#4"}, {"id": "sub-ger_25-principal", "equipId": "ger_25", "subItem": "Principal", "equipamento": "MAIN WINCH", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_8-ows-1", "equipId": "ger_8", "subItem": "OWS 1", "equipamento": "OILY WATER SEPARATOR NO.1", "fabricante": "BOSS", "modelo": "11T/107", "sn": "-", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ger_8-ows-2", "equipId": "ger_8", "subItem": "OWS 2", "equipamento": "OILY WATER SEPARATOR NO.2", "fabricante": "BOSS", "modelo": "11T/107", "sn": "-", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ger_4-bomba-1", "equipId": "ger_4", "subItem": "Bomba 1", "equipamento": "POTABLE WATER PUMP NO.1", "fabricante": "GRUNDFOS", "modelo": "CRN45-2-1", "sn": "0194", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ger_4-bomba-2", "equipId": "ger_4", "subItem": "Bomba 2", "equipamento": "POTABLE WATER PUMP NO.2", "fabricante": "GRUNDFOS", "modelo": "CRN45-2-1", "sn": "0193", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "main-me1", "equipId": "me1", "equipamento": "PROPULSION ENGINE NO.1", "fabricante": "CATERPILLAR", "modelo": "C280-12", "sn": "TSJ 000325", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "ME#1"}, {"id": "main-me2", "equipId": "me2", "equipamento": "PROPULSION ENGINE NO.2", "fabricante": "CATERPILLAR", "modelo": "C280-12", "sn": "TSJ 000323", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "ME#2"}, {"id": "main-me3", "equipId": "me3", "equipamento": "PROPULSION ENGINE NO.3", "fabricante": "CATERPILLAR", "modelo": "C280-12", "sn": "TSJ 000324", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "ME#3"}, {"id": "main-me4", "equipId": "me4", "equipamento": "PROPULSION ENGINE NO.4", "fabricante": "CATERPILLAR", "modelo": "C280-12", "sn": "TSJ 000326", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795517775621, "apelido": "ME#4"}, {"id": "main-red_bb", "equipId": "red_bb", "apelido": "REDUTORA BB", "equipamento": "REDUCTION GEAR NO.1, GEARBOX", "fabricante": "SIEMENS", "modelo": "GVL 1500", "sn": "477567-00110-1/2015", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "main-red_be", "equipId": "red_be", "apelido": "REDUTORA BE", "equipamento": "REDUCTION GEAR NO.2, GEARBOX", "fabricante": "SIEMENS", "modelo": "GVL 1500", "sn": "477567-00210-1/2015", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_25-sec-bb", "equipId": "ger_25", "subItem": "Sec. BB", "equipamento": "SECONDARY WINCH PORT", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_25-sec-be", "equipId": "ger_25", "subItem": "Sec. BE", "equipamento": "SECONDARY WINCH STBD", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "demo-eq2-10", "equipamento": "SG#2", "fabricante": "WEG", "modelo": "GPW630", "sn": "1029860241", "criadoEm": 1, "alteradoEm": 1}, {"id": "sub-ger_12-1p", "equipId": "ger_12", "subItem": "1P", "equipamento": "SHAFT BEARING 1P", "fabricante": "WARTSILA", "modelo": "DPSQF3501360", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_12-1s", "equipId": "ger_12", "subItem": "1S", "equipamento": "SHAFT BEARING 1S", "fabricante": "WARTSILA", "modelo": "DPSQF3501360", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_12-2p", "equipId": "ger_12", "subItem": "2P", "equipamento": "SHAFT BEARING 2P", "fabricante": "WARTSILA", "modelo": "DPSQF3501360", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_12-2s", "equipId": "ger_12", "subItem": "2S", "equipamento": "SHAFT BEARING 2S", "fabricante": "WARTSILA", "modelo": "DPSQF3501360", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_12-3p", "equipId": "ger_12", "subItem": "3P", "equipamento": "SHAFT BEARING 3P", "fabricante": "WARTSILA", "modelo": "DPSQF3501360", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_12-3s", "equipId": "ger_12", "subItem": "3S", "equipamento": "SHAFT BEARING 3S", "fabricante": "WARTSILA", "modelo": "DPSQF3501360", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_12-de-sg1", "equipId": "ger_12", "subItem": "DE SG1", "equipamento": "SHAFT GENERATOR NO.1, DE BEARING", "fabricante": "RENK", "modelo": "EFWLK 18-180", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795565834012, "apelido": "DE SG1"}, {"id": "sub-ger_12-nde-sg1", "equipId": "ger_12", "subItem": "NDE SG1", "equipamento": "SHAFT GENERATOR NO.1, NDE BEARING", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "NDE SG1"}, {"id": "sub-ger_12-de-sg2", "equipId": "ger_12", "subItem": "DE SG2", "equipamento": "SHAFT GENERATOR NO.2, DE BEARING", "fabricante": "RENK", "modelo": "EFWLK 18-180", "sn": "", "local": "ENGINE ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795565887479, "apelido": "DE SG2"}, {"id": "sub-ger_12-nde-sg2", "equipId": "ger_12", "subItem": "NDE SG2", "equipamento": "SHAFT GENERATOR NO.2, NDE BEARING", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1, "apelido": "NDE SG2"}, {"id": "sub-ge-gerador-de-eixo-bb", "equipId": "ge", "subItem": "Gerador de Eixo BB", "equipamento": "SHAFT GENERATOR PORT", "fabricante": "WEG", "modelo": "GPW630", "sn": "1029860239", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "sub-ge-gerador-de-eixo-be", "equipId": "ge", "subItem": "Gerador de Eixo BE", "equipamento": "SHAFT GENERATOR STBD", "fabricante": "WEG", "modelo": "GPW630", "sn": "1029860241", "local": "", "criadoEm": 1795282617857, "alteradoEm": 1}, {"id": "main-leme_bb", "equipId": "leme_bb", "apelido": "LEME BB", "equipamento": "STEERING GEAR NO.1", "fabricante": "ROLLS-ROYCE / TENFJORD", "modelo": "SR722-FCP 300", "sn": "145001018-15001", "local": "RUDDER ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795517696054}, {"id": "main-leme_be", "equipId": "leme_be", "apelido": "LEME BE", "equipamento": "STEERING GEAR NO.2", "fabricante": "ROLLS-ROYCE / TENFJORD", "modelo": "SR722-FCP 300", "sn": "145001018-150002", "local": "RUDDER ROOM", "criadoEm": 1795282617859, "alteradoEm": 1795517661038}, {"id": "demo-eq2-8", "equipamento": "STERN THRUSTER NO.1", "fabricante": "WEG", "modelo": "WGM500V1", "sn": "1030043474 11 15", "criadoEm": 1, "alteradoEm": 1, "apelido": "STT#1"}, {"id": "demo-eq2-9", "equipamento": "STERN THRUSTER NO.2", "fabricante": "WEG", "modelo": "WGM500V1", "sn": "1027908423 05 15", "criadoEm": 1, "alteradoEm": 1, "apelido": "STT#2"}, {"id": "sub-ger_11-stern-tube-bb", "equipId": "ger_11", "subItem": "Stern Tube BB", "equipamento": "STERN TUBE PORT", "fabricante": "CEDERVALL", "modelo": "-", "sn": "-", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_11-stern-tube-be", "equipId": "ger_11", "subItem": "Stern Tube BE", "equipamento": "STERN TUBE STBD", "fabricante": "CEDERVALL", "modelo": "-", "sn": "-", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "demo-eq2-3", "equipamento": "STT#1 - VFD", "fabricante": "ROCKWELL", "modelo": "POWER FLEX 700", "sn": "7050323-002-14", "criadoEm": 1, "alteradoEm": 1}, {"id": "demo-eq2-4", "equipamento": "STT#2 - VFD", "fabricante": "ROCKWELL", "modelo": "POWER FLEX 700", "sn": "7050323-004-14", "criadoEm": 1, "alteradoEm": 1}, {"id": "sub-ger_25-tow-bb", "equipId": "ger_25", "subItem": "Tow BB", "equipamento": "TOW WINCH PORT", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_25-tow-be", "equipId": "ger_25", "subItem": "Tow BE", "equipamento": "TOW WINCH STBD", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_18-triplex-bb", "equipId": "ger_18", "subItem": "Triplex BB", "equipamento": "TRIPLEX PORT", "fabricante": "TRIPLEX", "modelo": "H700A66", "sn": "131", "local": "RUDDER ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795604913402, "apelido": ""}, {"id": "sub-ger_18-triplex-be", "equipId": "ger_18", "subItem": "Triplex BE", "equipamento": "TRIPLEX STBD", "fabricante": "TRIPLEX", "modelo": "H700A66", "sn": "132", "local": "RUDDER ROOM", "criadoEm": 1795282617858, "alteradoEm": 1795604900919, "apelido": ""}, {"id": "sub-ger_22-trolley-bb", "equipId": "ger_22", "subItem": "Trolley BB", "equipamento": "TROLLEY PORT", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_22-trolley-be", "equipId": "ger_22", "subItem": "Trolley BE", "equipamento": "TROLLEY STBD", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_24-burrinho-bb", "equipId": "ger_24", "subItem": "Burrinho BB", "equipamento": "TUGGER WINCH PORT", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_24-burrinho-be", "equipId": "ger_24", "subItem": "Burrinho BE", "equipamento": "TUGGER WINCH STBD", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-a", "equipId": "ger_21", "subItem": "UPS A", "equipamento": "UPS A", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-auto-pms-a", "equipId": "ger_21", "subItem": "AUTO PMS A", "equipamento": "UPS AUTO PMS A", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-auto-pms-b", "equipId": "ger_21", "subItem": "AUTO PMS B", "equipamento": "UPS AUTO PMS B", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-auxiliar", "equipId": "ger_21", "subItem": "AUXILIAR", "equipamento": "UPS AUXILIARY", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-b", "equipId": "ger_21", "subItem": "UPS B", "equipamento": "UPS B", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E25129", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-btt-1", "equipId": "ger_21", "subItem": "BTT 1", "equipamento": "UPS BTT#1", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-btt-2", "equipId": "ger_21", "subItem": "BTT 2", "equipamento": "UPS BTT#2", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-btt-3", "equipId": "ger_21", "subItem": "BTT 3", "equipamento": "UPS BTT#3", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-c", "equipId": "ger_21", "subItem": "UPS C", "equipamento": "UPS C", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E43061", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-d", "equipId": "ger_21", "subItem": "UPS D", "equipamento": "UPS D", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E43056", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-e", "equipId": "ger_21", "subItem": "UPS E", "equipamento": "UPS E", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E25123", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-f", "equipId": "ger_21", "subItem": "UPS F", "equipamento": "UPS F", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E25132", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-g", "equipId": "ger_21", "subItem": "UPS G", "equipamento": "UPS G", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E25126", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-h", "equipId": "ger_21", "subItem": "UPS H", "equipamento": "UPS H", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E43057", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ibs-tcs-1", "equipId": "ger_21", "subItem": "IBS/TCS 1", "equipamento": "UPS IBS/TCS 1", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ibs-tcs-2", "equipId": "ger_21", "subItem": "IBS/TCS 2", "equipamento": "UPS IBS/TCS 2", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ibs-tcs-3", "equipId": "ger_21", "subItem": "IBS/TCS 3", "equipamento": "UPS IBS/TCS 3", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-j", "equipId": "ger_21", "subItem": "UPS J", "equipamento": "UPS J", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E43060", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-k", "equipId": "ger_21", "subItem": "UPS K", "equipamento": "UPS K", "fabricante": "INTERNATIONAL MARINE SYSTEMS, LLC", "modelo": "9PX500", "sn": "G204E52025", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-l", "equipId": "ger_21", "subItem": "UPS L", "equipamento": "UPS L", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-ups-m", "equipId": "ger_21", "subItem": "UPS M", "equipamento": "UPS M", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-stt-1", "equipId": "ger_21", "subItem": "STT 1", "equipamento": "UPS STT#1", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_21-stt2", "equipId": "ger_21", "subItem": "STT2", "equipamento": "UPS STT#2", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_15-watermaker-1", "equipId": "ger_15", "subItem": "Watermaker 1", "equipamento": "WATERMAKER NO.1", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}, {"id": "sub-ger_15-watermaker-2", "equipId": "ger_15", "subItem": "Watermaker 2", "equipamento": "WATERMAKER NO.2", "fabricante": "", "modelo": "", "sn": "", "local": "", "criadoEm": 1795282617858, "alteradoEm": 1}];
+  function aplicarCadastrosIniciais(){
+    let n = 0;
+    CADASTROS_INICIAIS.forEach(c => {
+      if(dados.excluidas.includes(c.id)) return;
+      const i = dados.itens.findIndex(x => x.id === c.id);
+      if(i < 0){ dados.itens.push(Object.assign({}, c)); n++; }
+      else if((dados.itens[i].alteradoEm || 0) < (c.alteradoEm || 0)){ dados.itens[i] = Object.assign({}, c); n++; }
+    });
+    return n;
+  }
+  function importarSubitens(){
+    if(typeof SUBITENS_POR_EQUIP === 'undefined' || typeof EQUIP_ITEM_MAP === 'undefined') return 0;
+    const n0 = aplicarCadastrosIniciais();
+    const tem = new Set(dados.itens.map(x => (x.equipamento || '').toUpperCase().trim())); let n = 0;
+    Object.entries(SUBITENS_POR_EQUIP).forEach(([eqId, subs]) => {
+      const pai = EQUIP_ITEM_MAP[eqId]; if(!pai) return;
+      const chavePai = (pai.nome.split(/[\s\/]/)[0] || '').toLowerCase().replace(/'s$/, '').replace(/[^a-zà-ú0-9#]/g, '');
+      subs.forEach(sub => {
+        const id = 'sub-' + eqId + '-' + sub.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const nomePt = chavePai && sub.toLowerCase().includes(chavePai) ? sub : pai.nome + ' - ' + sub;
+        const nome = (NOME_EN[eqId + '|' + sub] || nomePt).toUpperCase();
+        const ja = dados.itens.find(x => x.id === id), bk = EQUIP_BOOK[eqId + '|' + sub];
+        if(ja && bk){ let mudou = false; ['fabricante', 'modelo', 'sn'].forEach(k => { if(bk[k] && !(ja[k] || '').trim()){ ja[k] = bk[k]; mudou = true; } }); if(mudou) n++; }
+        if(ja && !ja.apelido && ja.equipamento !== nome && (ja.alteradoEm === 1 || ja.equipamento === nomePt || ja.equipamento.toUpperCase() === nome || (NOME_EN[eqId + '|' + sub] || '') === ja.equipamento)){ ja.equipamento = nome; n++; }   /* troca o nome automático (o de português) pelo de inglês; não mexe em nome digitado */
+        if(dados.excluidas.includes(id) || ja || tem.has(nome.toUpperCase())) return;
+        dados.itens.push({ id, equipId: eqId, subItem: sub, equipamento: nome, fabricante: bk ? bk.fabricante : '', modelo: bk ? bk.modelo : '', sn: bk ? bk.sn : '', local: '', criadoEm: Date.now(), alteradoEm: 1 });
+        tem.add(nome.toUpperCase()); n++;
+      });
+    });
+    /* ME e DG (não têm sub-itens): entram também, com os dados do EQUIPMENT BOOK.
+       DG#1/#4 = C32 e DG#2/#3 = 3512C (S/N pelo número do gerador); ME: o livro não diz qual S/N é de qual motor, fica em branco */
+    const PRINCIPAIS = {
+      /* S/N = o da etiqueta do HELM passada pelo Romulo (número do motor) */
+      me1: { fabricante: 'CATERPILLAR', modelo: 'C280-12', sn: 'TSJ 000325' }, me2: { fabricante: 'CATERPILLAR', modelo: 'C280-12', sn: 'TSJ 000323' },
+      me3: { fabricante: 'CATERPILLAR', modelo: 'C280-12', sn: 'TSJ 000324' }, me4: { fabricante: 'CATERPILLAR', modelo: 'C280-12', sn: 'TSJ 000326' },
+      dg1: { fabricante: 'CATERPILLAR', modelo: 'C32', sn: 'RSD00489' }, dg2: { fabricante: 'CATERPILLAR', modelo: '3512C', sn: 'MXP00201' },
+      dg3: { fabricante: 'CATERPILLAR', modelo: '3512C', sn: 'TKP00225' }, dg4: { fabricante: 'CATERPILLAR', modelo: 'C32', sn: 'RSD00488' }
+    };
+    /* troca o S/N antigo (o do EQUIPMENT BOOK, que é do grupo gerador) pelo da etiqueta; S/N digitado à mão não é mexido */
+    const SN_ANTIGO = { dg1: '1028239698', dg2: '1028201325', dg3: '1028174403', dg4: '1028268452' };
+    Object.entries(PRINCIPAIS).forEach(([eqId, bk]) => {
+      const pai = EQUIP_ITEM_MAP[eqId]; if(!pai) return;
+      const id = 'main-' + eqId, nome = pai.nome.toUpperCase(), ja = dados.itens.find(x => x.id === id);
+      if(ja){
+        if(SN_ANTIGO[eqId] && (ja.sn || '').trim() === SN_ANTIGO[eqId]){ ja.sn = bk.sn; n++; }
+        ['fabricante', 'modelo', 'sn'].forEach(k => { if(bk[k] && !(ja[k] || '').trim()){ ja[k] = bk[k]; n++; } }); return;
+      }
+      if(dados.excluidas.includes(id) || dados.itens.some(x => (x.equipamento || '').toUpperCase() === nome || x.apelido === nome)) return;
+      dados.itens.push({ id, equipId: eqId, equipamento: nome, fabricante: bk.fabricante, modelo: bk.modelo, sn: bk.sn, local: '', criadoEm: Date.now(), alteradoEm: 1 }); n++;
+    });
+    n += aplicarEquivalencias();
+    /* todos os nomes de equipamento em caixa alta */
+    dados.itens.forEach(x => { const up = (x.equipamento || '').toUpperCase(); if(x.equipamento !== up){ x.equipamento = up; n++; } });
+    n += n0;
+    if(n){ dados.itens.sort(ordemItens); salvarLocal(); }
+    return n;
+  }
+  $h('helm-it-busca').addEventListener('input', () => renderItens());
+  function renderItens(){
+    const q = ($h('helm-it-busca').value || '').toUpperCase().trim();
+    const lista = [...dados.itens].sort(ordemItens).filter(it => !q || [it.apelido, it.equipamento, it.fabricante, it.modelo, it.sn, it.local].join(' ').toUpperCase().includes(q));
+    $h('helm-itens-lista').innerHTML = !dados.itens.length ? '<p class="empty-hint" style="padding:4px 0;">Nenhum equipamento cadastrado ainda.</p>'
+      : !lista.length ? '<p class="empty-hint" style="padding:4px 0;">Nenhum equipamento com essa busca.</p>'
+      : (q ? `<div style="font-size:11px;color:var(--text-faint);margin:4px 0;">${lista.length} encontrado(s)</div>` : '') + lista.map(it => `<button type="button" class="add-btn" data-it-ed="${escA(it.id)}" style="display:block;width:100%;text-align:left;margin-top:4px;">
+        <b>${esc(nomeItem(it))}</b>${it.apelido ? `<span style="display:block;font-size:11px;color:var(--text-dim);">${esc(it.equipamento)}</span>` : ''}<span style="display:block;font-size:11px;color:var(--text-faint);">${esc([it.fabricante, it.modelo, it.sn && 'S/N ' + it.sn, it.local].filter(Boolean).join(' · ') || '—')} — toque para corrigir</span></button>`).join('')
+      ;
+    $h('helm-itens-lista').querySelectorAll('[data-it-ed]').forEach(b => b.addEventListener('click', () => abrirCadastro(dados.itens.find(x => x.id === b.dataset.itEd))));
+  }
+  /* ---- Histórico > Tasks: lista no formato da passagem (Nº — linha a.); tocar abre UPDATE / FECHAMENTO DE TASK ---- */
+  let tskFiltro = 'abertas', tskAberta = null;
+  const $tk = id => document.getElementById(id);
+  function renderHistTasks(){
+    const box = $tk('hist-tsk-lista'); if(!box) return;
+    const q = ($tk('h-busca-tasks').value || '').toLowerCase().trim();
+    const l = [...dados.tasks].sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0))
+      .filter(t => tskFiltro === 'todas' || (tskFiltro === 'fechadas' ? t.fechada : !t.fechada))
+      .filter(t => !q || [t.numero, t.tipo, t.equipHelm, t.manut, (t.etiqueta || {}).equipamento].join(' ').toLowerCase().includes(q));
+    $tk('hist-tsk-status').textContent = l.length ? l.length + ' task(s).' : '';
+    box.innerHTML = l.length ? l.map(t => {
+      const ult = (t.atualizacoes || []).slice(-1)[0];
+      return `<div class="tsk-item" data-tsk="${escA(t.id)}"><button type="button" class="tsk-cab"><b>${esc(t.numero || 'sem nº')}</b> — ${esc((t.etiqueta || {}).equipamento || '')}
+        ${(t.atualizacoes || []).some(a => a.pendente) ? '<span class="tsk-badge" style="background:rgba(214,69,69,.18);color:#e06c6c;">⚠ NOTA P/ COPIAR</span>' : ''}<span class="tsk-badge" style="background:${t.fechada ? 'rgba(58,157,93,.18);color:#3a9d5d' : 'rgba(240,168,60,.16);color:var(--accent)'};">${t.fechada ? 'FECHADA' : 'ABERTA'}</span>
+        <small>${esc(t.tipo)}${t.taskOrigem ? ' da task ' + esc(t.taskOrigem) : ''} · aberta em ${new Date(t.criadoEm).toLocaleDateString('pt-BR')}${ult ? ' · último: ' + esc(ult.tipo) + ' em ' + new Date(ult.em).toLocaleDateString('pt-BR') : ''}</small></button>
+        <div class="tsk-corpo" ${tskAberta === t.id ? '' : 'hidden'}></div></div>`; }).join('')
+      : '<p class="empty-hint">Nenhuma task ' + (tskFiltro === 'fechadas' ? 'fechada' : tskFiltro === 'abertas' ? 'aberta' : '') + (q ? ' com essa busca' : '') + '.</p>';
+    box.querySelectorAll('.tsk-item').forEach(el => {
+      el.querySelector('.tsk-cab').addEventListener('click', () => { tskAberta = tskAberta === el.dataset.tsk ? null : el.dataset.tsk; renderHistTasks(); });
+      if(tskAberta === el.dataset.tsk) montarCorpo(el.querySelector('.tsk-corpo'), dados.tasks.find(x => x.id === el.dataset.tsk));
+    });
+  }
+  /* ---- excluir nota (pede confirmação). Nota de abertura: apaga só o texto da nota; a task continua ---- */
+  const botaoLapis = (taskId, idx) => `<button type="button" class="nota-lapis" data-nota-ed="${escA(taskId)}|${idx}" aria-label="Editar nota" title="Editar nota">✎</button>`;
+  const botaoExcluirNota = (taskId, idx) => `<button type="button" class="nota-x" data-nota-exc="${escA(taskId)}|${idx}" aria-label="Excluir nota" title="Excluir nota">×</button>
+    <div class="helm-conf-excluir" data-nota-conf hidden><div>Excluir esta nota? Ela some do histórico da task.</div>
+    <div class="busca-botoes" style="display:flex;gap:6px;"><button class="save-btn helm-btn-excluir-sim" type="button" data-nota-sim style="flex:1;">Sim, excluir</button><button class="save-btn secondary" type="button" data-nota-nao style="flex:1;">Não</button></div></div>`;
+  /* editar o texto de uma nota já gerada (abertura 'ab', UPDATE ou FECHAMENTO pelo índice) */
+  function ligarEditarNotas(raiz){
+    raiz.querySelectorAll('[data-nota-ed]').forEach(b => b.addEventListener('click', e => {
+      e.preventDefault();
+      const card = b.closest('.nota-card, .hist-pend'); const det = card.querySelector('details'); if(det) det.open = true; const pre = card.querySelector('[data-nota-pre]'); if(!pre || card.querySelector('.nota-ed-box')) return;
+      const [id, idx] = b.dataset.notaEd.split('|');
+      const box = document.createElement('div'); box.className = 'nota-ed-box';
+      box.innerHTML = `<textarea style="width:100%;box-sizing:border-box;min-height:240px;font:12px/1.45 var(--mono, monospace);"></textarea>
+        <div class="busca-botoes" style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="save-btn" data-ed-ok style="flex:1;">Salvar correção</button><button type="button" class="save-btn secondary" data-ed-nao style="flex:1;">Cancelar</button></div>`;
+      box.querySelector('textarea').value = pre.textContent;
+      pre.hidden = true; b.hidden = true; pre.after(box); box.querySelector('textarea').focus();
+      box.querySelector('[data-ed-nao]').addEventListener('click', () => { box.remove(); pre.hidden = false; b.hidden = false; });
+      box.querySelector('[data-ed-ok]').addEventListener('click', () => {
+        const txt = box.querySelector('textarea').value.replace(/\s+$/, '');
+        const t0 = dados.tasks.find(x => x.id === id); if(!t0) return;
+        const t = Object.assign({}, t0, { alteradoEm: Date.now() });
+        if(idx === 'ab') t.nota = txt; else { t.atualizacoes = [...(t.atualizacoes || [])]; t.atualizacoes[+idx] = Object.assign({}, t.atualizacoes[+idx], { nota: txt, editadaEm: Date.now() }); }
+        dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas();
+        if(typeof renderHistTasks === 'function') renderHistTasks();
+      });
+    }));
+  }
+  function excluirNota(taskId, idx){
+    const t0 = dados.tasks.find(x => x.id === taskId); if(!t0) return;
+    const t = Object.assign({}, t0, { alteradoEm: Date.now() });
+    if(idx === 'ab'){ t.nota = ''; t.campos = {}; }
+    else { t.atualizacoes = (t.atualizacoes || []).filter((a, i) => i !== +idx); }
+    /* se tirou o fechamento, a task volta a ficar aberta */
+    if(t.fechada && !(t.atualizacoes || []).some(a => /FECHAMENTO/.test(a.tipo || ''))){ t.fechada = false; delete t.fechadaEm; }
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas();
+    if(typeof renderHistTasks === 'function') renderHistTasks();
+  }
+  /* liga os botões de excluir nota que estiverem dentro de "raiz" */
+  function ligarExcluirNotas(raiz){
+    raiz.querySelectorAll('[data-nota-exc]').forEach(b => {
+      const conf = b.nextElementSibling;
+      b.addEventListener('click', e => { e.preventDefault(); conf.hidden = false; });
+      conf.querySelector('[data-nota-nao]').addEventListener('click', () => { conf.hidden = true; });
+      conf.querySelector('[data-nota-sim]').addEventListener('click', () => { const [id, idx] = b.dataset.notaExc.split('|'); excluirNota(id, idx); });
+    });
+  }
+  function montarCorpo(c, t){
+    if(!t) return;
+    const notas = [{ tipo: t.notaTipo || 'ABERTURA DE TASK', nota: t.nota, em: t.criadoEm, idx: 'ab' }, ...(t.atualizacoes || []).map((a, i) => Object.assign({}, a, { idx: i }))].filter(x => x.nota);
+    c.innerHTML = (notas.length ? '<div style="font-size:11px;color:var(--text-faint);margin-bottom:4px;">Notas da task (toque para ver)</div>' + notas.map(x =>
+        `<div class="nota-card"><details class="helm-hist-it"><summary>${esc(x.tipo)} · ${new Date(x.em).toLocaleDateString('pt-BR')}${x.origem ? ' · ' + esc(x.origem) : ''}${x.pendente ? ' · <b style="color:#e06c6c;">⚠ falta copiar para o HELM</b>' : x.reconhecidaEm ? ' · ✓ copiada' : ''}</summary><pre data-nota-pre>${esc(x.nota)}</pre></details>${botaoLapis(t.id, x.idx)}${botaoExcluirNota(t.id, x.idx)}</div>`).join('') : '')
+      + `<div class="helm-nt-botoes" style="margin-top:8px;"><button type="button" class="helm-nt" data-tup="UPDATE">UPDATE</button><button type="button" class="helm-nt" data-tup="FECHAMENTO">FECHAMENTO DE TASK</button></div>
+         <div class="tup-form" hidden><div class="tup-campos"></div>
+         <button class="save-btn" type="button" data-tup-gerar style="width:100%;margin-top:10px;">Gerar nota</button>
+         <div style="font-size:11.5px;font-weight:600;color:var(--text-dim);margin:10px 0 4px;">Nota pronta para colar no HELM</div>
+         <textarea class="tup-nota" style="min-height:160px;width:100%;box-sizing:border-box;"></textarea>
+         <button class="save-btn secondary" type="button" data-tup-copiar style="width:100%;margin-top:6px;">Copiar nota</button>
+         <p class="empty-hint tup-status" style="padding:6px 0 0;"></p></div>`;
+    ligarExcluirNotas(c); ligarEditarNotas(c);
+    let qual = '';
+    const ta = c.querySelector('.tup-nota'), st = c.querySelector('.tup-status');
+    c.querySelectorAll('[data-tup]').forEach(b => b.addEventListener('click', () => {
+      qual = b.dataset.tup; const m = MODELOS_UP[qual];
+      c.querySelectorAll('[data-tup]').forEach(x => x.classList.toggle('ativo', x === b));
+      c.querySelector('.tup-campos').innerHTML = m.campos.map(d => `<label class="helm-campo">${d.rot}${d.itens ? ' <small>(um item por linha)</small>' : ''}${d.area ? `<textarea data-up2="${d.k}">${esc(d.padrao ? d.padrao() : '')}</textarea>`
+        : `<input type="text" data-up2="${d.k}" value="${escA(d.k === 'task' ? (t.numero || '') : d.k === 'local' ? ((t.etiqueta || {}).local || '') : d.padrao ? d.padrao() : '')}">`}</label>`).join('');
+      ta.value = ''; st.textContent = ''; c.querySelector('.tup-form').hidden = false;
+      /* MATERIAL: já vem com o material recebido das requisições ligadas a esta task (Nº HELM) */
+      const mat = c.querySelector('[data-up2="material"]');
+      if(mat && typeof window.estoqueMateriaisDaTask === 'function') window.estoqueMateriaisDaTask(t.numero).then(l => { if(l && l.length && !mat.value.trim()) mat.value = l.join('\n'); }).catch(() => {});
+    }));
+    c.querySelector('[data-tup-gerar]').addEventListener('click', async () => {
+      if(!qual) return;
+      const v = {}; c.querySelectorAll('[data-up2]').forEach(i => { v[i.dataset.up2] = i.value.trim(); });
+      const txt = MODELOS_UP[qual].montar(v); ta.value = txt;
+      /* fica guardada na task para consultar depois (não repete se gerar duas vezes o mesmo texto) */
+      const t1 = Object.assign({}, dados.tasks.find(x => x.id === t.id)); const ult = (t1.atualizacoes || []).slice(-1)[0];
+      if(!ult || ult.nota !== txt){
+        t1.atualizacoes = [...(t1.atualizacoes || []), { tipo: MODELOS_UP[qual].titulo, nota: txt, campos: v, em: Date.now() }];
+        if(qual === 'FECHAMENTO'){ t1.fechada = true; t1.fechadaEm = Date.now(); }
+        t1.alteradoEm = Date.now(); dados.tasks = [t1, ...dados.tasks.filter(x => x.id !== t1.id)]; salvarLocal(); sincronizar();
+      }
+      const ok = await copiar(txt, ta);
+      st.textContent = (ok ? 'Nota gerada e copiada. ' : 'Nota gerada — selecione e copie. ') + (qual === 'FECHAMENTO' ? 'Task fechada e guardada no histórico.' : 'UPDATE guardado no histórico da task.');
+      const guardado = st.textContent; tskAberta = t.id; renderHistTasks();
+      const c2 = document.querySelector(`.tsk-item[data-tsk="${t.id}"] .tsk-corpo`); if(c2){ const p = document.createElement('p'); p.className = 'empty-hint'; p.style.padding = '6px 0 0'; p.textContent = guardado; c2.prepend(p); }
+    });
+    c.querySelector('[data-tup-copiar]').addEventListener('click', async () => { st.textContent = await copiar(ta.value, ta) ? 'Nota copiada.' : 'Selecione o texto e copie.'; });
+  }
+  window.helmRenderHistTasks = renderHistTasks;
+  /* Histórico → Tasks fechadas: só consulta (as notas de cada task) */
+  function renderTasksFechadas(){
+    const box = document.getElementById('hist-tskf-lista'); if(!box) return;
+    const q = (document.getElementById('h-busca-tskf').value || '').toLowerCase().trim();
+    const l = dados.tasks.filter(t => t.fechada).sort((a, b) => (b.fechadaEm || b.alteradoEm || 0) - (a.fechadaEm || a.alteradoEm || 0))
+      .filter(t => !q || [t.numero, t.tipo, t.equipHelm, t.manut, (t.etiqueta || {}).equipamento].join(' ').toLowerCase().includes(q));
+    box.innerHTML = l.length ? l.map(t => {
+      const notas = [{ tipo: t.notaTipo || 'ABERTURA DE TASK', nota: t.nota, em: t.criadoEm }, ...(t.atualizacoes || [])].filter(x => x.nota);
+      return `<div class="tsk-item"><details><summary class="tsk-cab"><b>${esc(t.numero || 'sem nº')}</b> — ${esc((t.etiqueta || {}).equipamento || '')}
+        <span class="tsk-badge" style="background:rgba(58,157,93,.18);color:#3a9d5d;">FECHADA</span>
+        <small>${esc(t.tipo)}${t.taskOrigem ? ' da task ' + esc(t.taskOrigem) : ''} · aberta em ${new Date(t.criadoEm).toLocaleDateString('pt-BR')} · fechada em ${new Date(t.fechadaEm || t.alteradoEm).toLocaleDateString('pt-BR')}</small></summary>
+        <div class="tsk-corpo">${notas.map(x => `<details class="helm-hist-it"><summary>${esc(x.tipo)} · ${new Date(x.em).toLocaleDateString('pt-BR')}</summary><pre>${esc(x.nota)}</pre></details>`).join('')}</div></details></div>`; }).join('')
+      : '<p class="empty-hint">Nenhuma task fechada' + (q ? ' com essa busca' : '') + '.</p>';
+  }
+  window.helmRenderTasksFechadas = renderTasksFechadas;
+  if(document.getElementById('h-busca-tskf')) document.getElementById('h-busca-tskf').addEventListener('input', renderTasksFechadas);
+  if($tk('h-busca-tasks')) $tk('h-busca-tasks').addEventListener('input', renderHistTasks);
+  document.querySelectorAll('#tsk-filtro button').forEach(b => b.addEventListener('click', () => {
+    tskFiltro = b.dataset.f; document.querySelectorAll('#tsk-filtro button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderHistTasks();
+  }));
+  renderAlertas();
+  importarSubitens();
+  sincronizar();
+})();
+/* ===================== ABA TASKS =====================
+   A Elaboração de tarefa do HELM sai da aba Ferramentas e passa a ter aba própria. */
+(function(){
+  const aba = document.getElementById('tab-tasks'), painel = document.getElementById('helm-painel');
+  if(!aba || !painel) return;
+  const alerta = document.getElementById('hist-alerta'); if(alerta){ alerta.classList.add('tasks-alerta'); aba.appendChild(alerta); }
+  painel.style.marginTop = '0'; aba.appendChild(painel);
+  /* histórico de tarefas (antes em Histórico → Tasks) vai para a direita */
+  const dir = document.createElement('div'); dir.className = 'panel tasks-dir';
+  dir.innerHTML = '<div class="tasks-dir-tit">Histórico de tarefas</div>';
+  ['cons-tsk', 'hist-res-tsk'].forEach(id => { const el = document.getElementById(id); if(el){ el.hidden = false; dir.appendChild(el); } });
+  aba.appendChild(dir);
+  const bt = document.querySelector('#cons-seg [data-c="tsk"]'); if(bt) bt.remove();
+  const filtro = document.getElementById('tsk-filtro'); if(filtro){ const ab = filtro.querySelector('[data-f="abertas"]'); if(ab) ab.click(); filtro.style.display = 'none'; }
+  dir.querySelector('.tasks-dir-tit').textContent = 'Tasks abertas';
+  const dica = document.getElementById('hist-res-dica'); if(dica) dica.textContent = 'Escolha Condução, Manutenção, Passagem de Serviço ou Tasks fechadas. O resultado aparece aqui.';
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    aba.style.display = t.dataset.tab === 'tasks' ? 'block' : 'none';
+    if(t.dataset.tab === 'tasks' && typeof window.helmRenderHistTasks === 'function') window.helmRenderHistTasks();
+    if(t.dataset.tab === 'tasks') ['novo', 'diario', 'historico', 'ferramentas', 'dashboard', 'operacao', 'admin', 'estoque'].forEach(n => { const el = document.getElementById('tab-' + n); if(el) el.style.display = 'none'; });
+  }));
+})();
+/* ===================== NOTAS DAS TASKS PELA PLANILHA DO ESTOQUE =====================
+   O programa lê a planilha do BRAM Estoque (a mesma que o app usa) a cada 10 s e quando abre a aba Tasks,
+   e compara com a última leitura. Requisição nova Pedido · MANUTENÇÃO com Nº HELM -> nota "Realizado requisição...";
+   item recebido (ou recebido a mais) -> nota "Recebido material...". As notas vão para o alerta do Histórico.
+   Funciona com o estoque aberto dentro do programa ou separado, em qualquer aparelho. */
+(function(){
+  const URL_PADRAO = 'https://script.google.com/macros/s/AKfycbwos3Iq_YjiF0p35qjegtyyfEC4rZizGsKngcN9qSMP8y8Oi1FjN2iou_zrrRUCo0jCbg/exec';
+  async function lerPlanilha(){
+    if(typeof window.simLerPlanilha === 'function') return window.simLerPlanilha();          /* simulação: planilha de mentira */
+    let url = URL_PADRAO; try { url = localStorage.getItem('bram_backend_url') || URL_PADRAO; } catch(e){}
+    const r = await fetch(url + '?acao=exportar'); return r.json();
+  }
+  const hoje = () => new Date().toLocaleDateString('pt-BR');
+  const ehDeTask = r => r && r.tipoReq === 'Pedido' && r.tipo === 'MANUTENÇÃO' && String(r.helm || '').trim();
+  function linhaBase(d, it){
+    const e = (d.estoque || []).find(x => String(x.idFluig) === String(it.idFluig)) || {};
+    const ref = [e.marca, e.pn ? 'P/N ' + e.pn : ''].filter(Boolean).join(' ');
+    return { base: `${it.idFluig} - ${it.nomeItem}${ref ? ' (' + ref + ')' : ''}`, un: String(e.unidade || 'un').toUpperCase() };
+  }
+  function nota(r, ocorrencia, corpo){
+    const task = String(r.helm).trim();
+    let local = ''; try { local = localStorage.getItem('ahts_estq_ultimo_local') || ''; } catch(e){}
+    const v = { local: local || 'BACIA DE CAMPOS', data: hoje(), ocorrencia, status: (window.helmUltimoStatus && window.helmUltimoStatus(task)) || '' };
+    return { task, v, txt: `TASK: ${task}\n\nUPDATE I ATUALIZAÇÃO\n\nLOCAL: ${v.local}\nDATA: ${v.data}\n\nOCORRÊNCIA: ${v.ocorrencia}\n\nREQ. ${r.reqNumero || ''}\n\n${corpo}` };
+  }
+  let lendo = false;
+  async function verificar(){
+    if(lendo || typeof window.helmNotaPendente !== 'function') return; lendo = true;
+    try {
+      const d = await lerPlanilha(); if(!d || !Array.isArray(d.requisicoes)) return;
+      const itens = (d.itensStatus || []).filter(i => i.status !== 'Cancelado');
+      const snapAtual = { em: Date.now(), reqs: d.requisicoes.map(r => String(r.id)), rec: {} };
+      itens.forEach(i => { snapAtual.rec[String(i.id)] = Number(i.qtdeRecebida) || 0; });
+      const ant = window.helmGetSnap();
+      if(!ant){ window.helmSetSnap(snapAtual); return; }   /* primeira leitura: só guarda como está, sem notas de coisas antigas */
+      d.requisicoes.filter(ehDeTask).forEach(r => {
+        const its = itens.filter(i => String(i.requisicaoId) === String(r.id)); if(!its.length) return;
+        /* requisição nova com task */
+        if(!ant.reqs.includes(String(r.id))){
+          const corpo = its.map(i => { const b = linhaBase(d, i); return `- ${b.base} - ${i.quantidadeSolicitada} ${b.un}`; }).join('\n') + `\n\n\nSTATUS: `;
+          const n = nota(r, 'Realizado requisição para tratativa da tarefa', corpo);
+          window.helmNotaPendente(n.task, 'req-' + r.id, n.txt + n.v.status, Object.assign({ task: n.task, req: r.reqNumero, origem: 'requisição gerada' }, n.v));
+        }
+        /* item recebido desde a última leitura */
+        const chegou = its.some(i => (Number(i.qtdeRecebida) || 0) > (ant.rec[String(i.id)] || 0));
+        if(chegou){
+          const receb = [], falta = [];
+          its.forEach(i => { const b = linhaBase(d, i), q = Number(i.qtdeRecebida) || 0, qs = `${i.quantidadeSolicitada} ${b.un}`;
+            if(q >= i.quantidadeSolicitada) receb.push(`- ${b.base} - ${qs} (A BORDO)`); else if(q > 0) receb.push(`- ${b.base} - ${qs} (RECEBIDO ${q})`); else falta.push(`* ${b.base}`); });
+          const corpo = [receb.join('\n'), falta.join('\n')].filter(Boolean).join('\n\n') + '\n\n\n\nSTATUS: ';
+          const n = nota(r, 'Recebido material para tratativa da task', corpo);
+          window.helmNotaPendente(n.task, 'receb-' + r.id + '-' + n.v.data, n.txt + n.v.status, Object.assign({ task: n.task, req: r.reqNumero, origem: 'recebimento de material' }, n.v));
+        }
+      });
+      window.helmSetSnap(snapAtual);
+    } catch(e){ console.warn('leitura da planilha do estoque:', e); }
+    finally { lendo = false; }
+  }
+  /* material recebido nas requisições dessa task (para o FECHAMENTO) */
+  window.estoqueMateriaisDaTask = async task => {
+    task = (task || '').trim(); if(!task) return [];
+    const d = await lerPlanilha(); if(!d) return [];
+    const ids = new Set((d.requisicoes || []).filter(r => r.tipoReq === 'Pedido' && String(r.helm || '').trim() === task).map(r => String(r.id)));
+    return (d.itensStatus || []).filter(i => ids.has(String(i.requisicaoId)) && (Number(i.qtdeRecebida) || 0) > 0 && i.status !== 'Cancelado')
+      .map(i => { const b = linhaBase(d, i); return `${b.base} - ${i.qtdeRecebida}${b.un}`; });
+  };
+  window.estoqueVerificarAgora = verificar;
+  setTimeout(verificar, 3000);
+  /* lê a planilha a cada 10 s; com o programa minimizado/em outra aba não lê, e lê na hora que voltar a aparecer */
+  setInterval(() => { if(!document.hidden) verificar(); }, 10 * 1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) verificar(); });
+  const th = document.querySelector('.tab[data-tab="tasks"]'); if(th) th.addEventListener('click', () => verificar());
+})();
+/* Ferramentas (computador): ao mexer num quadro, ele vai para a direita; os demais ficam empilhados à esquerda */
+(function(){
+  const tab = document.getElementById('tab-ferramentas'); if(!tab) return;
+  const largo = window.matchMedia('(min-width:1000px)');
+  function ativar(p){
+    if(!largo.matches || !p || p.classList.contains('ferr-ativo')) return;
+    tab.querySelectorAll(':scope > .panel.ferr-ativo').forEach(x => x.classList.remove('ferr-ativo'));
+    p.classList.add('ferr-ativo'); tab.classList.add('ferr-com-ativo');
+    const foco = document.activeElement; p.scrollTop = 0;
+    if(foco && p.contains(foco)) try { foco.focus({ preventScroll: true }); } catch(e){}
+    window.scrollTo({ top: Math.min(window.scrollY, tab.offsetTop - 70), behavior: 'smooth' });
+  }
+  const painelDe = el => el && el.closest && el.closest('#tab-ferramentas > .panel');
+  /* depois do clique (para o clique funcionar normal) e ao digitar */
+  tab.addEventListener('click', e => { const p = painelDe(e.target); setTimeout(() => ativar(p), 0); });
+  tab.addEventListener('input', e => ativar(painelDe(e.target)));
+  largo.addEventListener('change', () => { if(!largo.matches){ tab.classList.remove('ferr-com-ativo'); tab.querySelectorAll('.ferr-ativo').forEach(x => x.classList.remove('ferr-ativo')); } });
+})();
 /* botão do tema: escuro <-> cinza (padrão Windows); a escolha fica salva neste aparelho */
 (function(){
   const b = document.getElementById('btn-tema'); if(!b) return;
@@ -7560,7 +9115,11 @@ function itensDoDia(d){
     document.querySelectorAll("#cons-seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
     $("cons-op").hidden = c !== "op"; $("cons-man").hidden = c !== "man"; $("cons-pas").hidden = c !== "pas";
     $("hist-res-op").hidden = c !== "op"; $("hist-res-man").hidden = c !== "man"; $("hist-res-pas").hidden = c !== "pas"; $("hist-res-dica").hidden = !!c;
+    /* tasks abertas ficam na aba Tasks; aqui só as fechadas */
+    $("hist-res-tskf").hidden = c !== "tskf";
+    if (c === "tskf" && typeof window.helmRenderTasksFechadas === "function") window.helmRenderTasksFechadas();
     if (c === "pas") { try { renderHistorico(); } catch (e) {} }
+    if (c === "tsk" && typeof window.helmRenderHistTasks === "function") window.helmRenderHistTasks();
   }
   document.querySelectorAll("#cons-seg button").forEach(b => b.addEventListener("click", () => escolher(b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.c)));
   document.getElementById("btn-consultar-diario").addEventListener("click", () => escolher("man"));   /* consultas abertas pelo próprio app */
