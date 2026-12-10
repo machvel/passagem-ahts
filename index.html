@@ -452,7 +452,9 @@
   #tsk-filtro{display:flex;gap:6px;}
   #tsk-filtro button{flex:1 1 0;min-height:34px;font-size:11.5px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-dim);border-radius:6px;cursor:pointer;}
   #tsk-filtro button[aria-pressed="true"]{background:var(--accent-dim,rgba(240,168,60,.14));color:var(--accent);border-color:var(--accent);}
-  .tsk-item{border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--panel);}
+  .tsk-item{position:relative;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--panel);}
+  .tsk-item > .tsk-cab{padding-right:34px;}
+  .tsk-item > .helm-conf-excluir{margin:0 10px 10px;}
   .tsk-cab{display:block;width:100%;text-align:left;background:none;border:0;padding:10px;cursor:pointer;color:var(--text);font-size:13px;line-height:1.4;}
   .tsk-cab small{display:block;font-size:11px;color:var(--text-faint);margin-top:2px;}
   .tsk-corpo{padding:0 10px 10px;}
@@ -7928,10 +7930,22 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
       return `<div class="tsk-item" data-tsk="${escA(t.id)}"><button type="button" class="tsk-cab"><b>${esc(t.numero || 'sem nº')}</b> — ${esc((t.etiqueta || {}).equipamento || '')}
         ${(t.atualizacoes || []).some(a => a.pendente) ? '<span class="tsk-badge" style="background:rgba(214,69,69,.18);color:#e06c6c;">⚠ NOTA P/ COPIAR</span>' : ''}<span class="tsk-badge" style="background:${t.fechada ? 'rgba(58,157,93,.18);color:#3a9d5d' : 'rgba(240,168,60,.16);color:var(--accent)'};">${t.fechada ? 'FECHADA' : 'ABERTA'}</span>
         <small>${esc(t.tipo)}${t.taskOrigem ? ' da task ' + esc(t.taskOrigem) : ''} · aberta em ${new Date(t.criadoEm).toLocaleDateString('pt-BR')}${ult ? ' · último: ' + esc(ult.tipo) + ' em ' + new Date(ult.em).toLocaleDateString('pt-BR') : ''}</small></button>
+        <button type="button" class="nota-x" data-tsk-x="${escA(t.id)}" aria-label="Excluir task" title="Excluir task">×</button>
+        <div class="helm-conf-excluir" data-tsk-conf hidden><div>Excluir a task <b>${esc(t.numero || 'sem nº')}</b> inteira? Ela some com todas as notas, aqui e nos outros aparelhos.</div>
+        <div class="busca-botoes" style="display:flex;gap:6px;"><button class="save-btn helm-btn-excluir-sim" type="button" data-tsk-sim style="flex:1;">Sim, excluir task</button><button class="save-btn secondary" type="button" data-tsk-nao style="flex:1;">Não</button></div></div>
         <div class="tsk-corpo" ${tskAberta === t.id ? '' : 'hidden'}></div></div>`; }).join('')
       : '<p class="empty-hint">Nenhuma task ' + (tskFiltro === 'fechadas' ? 'fechada' : tskFiltro === 'abertas' ? 'aberta' : '') + (q ? ' com essa busca' : '') + '.</p>';
     box.querySelectorAll('.tsk-item').forEach(el => {
       el.querySelector('.tsk-cab').addEventListener('click', () => { tskAberta = tskAberta === el.dataset.tsk ? null : el.dataset.tsk; renderHistTasks(); });
+      /* × da task: exclui a task inteira (pede confirmação; não volta pela nuvem) */
+      const conf = el.querySelector('[data-tsk-conf]');
+      el.querySelector('[data-tsk-x]').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); conf.hidden = false; });
+      conf.querySelector('[data-tsk-nao]').addEventListener('click', () => { conf.hidden = true; });
+      conf.querySelector('[data-tsk-sim]').addEventListener('click', () => {
+        const id = el.dataset.tsk; dados.tasks = dados.tasks.filter(x => x.id !== id); if(!dados.excluidas.includes(id)) dados.excluidas.push(id);
+        if(tskAberta === id) tskAberta = null; salvarLocal(); sincronizar(); renderAlertas(); renderHistTasks();
+        if(typeof window.helmRenderTasksFechadas === 'function') window.helmRenderTasksFechadas();
+      });
       if(tskAberta === el.dataset.tsk) montarCorpo(el.querySelector('.tsk-corpo'), dados.tasks.find(x => x.id === el.dataset.tsk));
     });
   }
@@ -7985,7 +7999,7 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
     if(!t) return;
     const notas = [{ tipo: t.notaTipo || 'ABERTURA DE TASK', nota: t.nota, em: t.criadoEm, idx: 'ab' }, ...(t.atualizacoes || []).map((a, i) => Object.assign({}, a, { idx: i }))].filter(x => x.nota);
     c.innerHTML = (notas.length ? '<div style="font-size:11px;color:var(--text-faint);margin-bottom:4px;">Notas da task (toque para ver)</div>' + notas.map(x =>
-        `<div class="nota-card"><details class="helm-hist-it"><summary>${esc(x.tipo)} · ${new Date(x.em).toLocaleDateString('pt-BR')}${x.origem ? ' · ' + esc(x.origem) : ''}${x.pendente ? ' · <b style="color:#e06c6c;">⚠ falta copiar para o HELM</b>' : x.reconhecidaEm ? ' · ✓ copiada' : ''}</summary><pre data-nota-pre>${esc(x.nota)}</pre></details>${botaoLapis(t.id, x.idx)}${botaoExcluirNota(t.id, x.idx)}</div>`).join('') : '')
+        `<div class="nota-card"><details class="helm-hist-it"><summary>${esc(x.tipo)} · ${new Date(x.em).toLocaleDateString('pt-BR')}${x.origem ? ' · ' + esc(x.origem) : ''}${x.pendente ? ' · <b style="color:#e06c6c;">⚠ falta copiar para o HELM</b>' : x.reconhecidaEm ? ' · ✓ copiada' : ''}</summary><pre data-nota-pre>${esc(x.nota)}</pre></details>${botaoLapis(t.id, x.idx)}${x.idx === 'ab' ? '' : botaoExcluirNota(t.id, x.idx)}</div>`).join('') : '')
       + `<div class="helm-nt-botoes" style="margin-top:8px;"><button type="button" class="helm-nt" data-tup="UPDATE">UPDATE</button><button type="button" class="helm-nt" data-tup="FECHAMENTO">FECHAMENTO DE TASK</button></div>
          <div class="tup-form" hidden><div class="tup-campos"></div>
          <button class="save-btn" type="button" data-tup-gerar style="width:100%;margin-top:10px;">Gerar nota</button>
