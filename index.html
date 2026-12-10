@@ -453,7 +453,8 @@
   #tsk-filtro button{flex:1 1 0;min-height:34px;font-size:11.5px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-dim);border-radius:6px;cursor:pointer;}
   #tsk-filtro button[aria-pressed="true"]{background:var(--accent-dim,rgba(240,168,60,.14));color:var(--accent);border-color:var(--accent);}
   .tsk-item{position:relative;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--panel);}
-  .tsk-item > .tsk-cab{padding-right:34px;}
+  .tsk-item > .tsk-cab{padding-right:62px;}
+  .tsk-ed{margin:0 10px 10px;padding:10px;border:1px solid var(--border);border-radius:6px;background:rgba(90,150,230,.06);}
   .tsk-item > .helm-conf-excluir{margin:0 10px 10px;}
   .tsk-cab{display:block;width:100%;text-align:left;background:none;border:0;padding:10px;cursor:pointer;color:var(--text);font-size:13px;line-height:1.4;}
   .tsk-cab small{display:block;font-size:11px;color:var(--text-faint);margin-top:2px;}
@@ -7933,6 +7934,8 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
         <button type="button" class="nota-x" data-tsk-x="${escA(t.id)}" aria-label="Excluir task" title="Excluir task">×</button>
         <div class="helm-conf-excluir" data-tsk-conf hidden><div>Excluir a task <b>${esc(t.numero || 'sem nº')}</b> inteira? Ela some com todas as notas, aqui e nos outros aparelhos.</div>
         <div class="busca-botoes" style="display:flex;gap:6px;"><button class="save-btn helm-btn-excluir-sim" type="button" data-tsk-sim style="flex:1;">Sim, excluir task</button><button class="save-btn secondary" type="button" data-tsk-nao style="flex:1;">Não</button></div></div>
+        <button type="button" class="nota-lapis" data-tsk-ed="${escA(t.id)}" aria-label="Editar task" title="Editar task">✎</button>
+        <div class="tsk-ed" hidden></div>
         <div class="tsk-corpo" ${tskAberta === t.id ? '' : 'hidden'}></div></div>`; }).join('')
       : '<p class="empty-hint">Nenhuma task ' + (tskFiltro === 'fechadas' ? 'fechada' : tskFiltro === 'abertas' ? 'aberta' : '') + (q ? ' com essa busca' : '') + '.</p>';
     box.querySelectorAll('.tsk-item').forEach(el => {
@@ -7941,12 +7944,54 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
       const conf = el.querySelector('[data-tsk-conf]');
       el.querySelector('[data-tsk-x]').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); conf.hidden = false; });
       conf.querySelector('[data-tsk-nao]').addEventListener('click', () => { conf.hidden = true; });
+      el.querySelector('[data-tsk-ed]').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); abrirEditarTask(el); });
       conf.querySelector('[data-tsk-sim]').addEventListener('click', () => {
         const id = el.dataset.tsk; dados.tasks = dados.tasks.filter(x => x.id !== id); if(!dados.excluidas.includes(id)) dados.excluidas.push(id);
         if(tskAberta === id) tskAberta = null; salvarLocal(); sincronizar(); renderAlertas(); renderHistTasks();
         if(typeof window.helmRenderTasksFechadas === 'function') window.helmRenderTasksFechadas();
       });
       if(tskAberta === el.dataset.tsk) montarCorpo(el.querySelector('.tsk-corpo'), dados.tasks.find(x => x.id === el.dataset.tsk));
+    });
+  }
+  /* ---- ✎ da task: corrige o Nº da task e a etiqueta (mesmos campos a–h da etiqueta dela). As notas já geradas acompanham a correção ---- */
+  function layoutDaTask(o){
+    const lay = o.etqLayout || (o.tipo === 'Preventiva' ? 'prev' : o.tipo === 'CBM' ? 'cbm' : 'corr');
+    let rot = o.etqRotulos || null;
+    if(lay === 'prev' && !rot){ const eq = listaEquipHelm().find(x => x.nome === o.equipHelm), m = eq && eq.manutencoes.find(x => x.nome === o.manut); rot = (m && m.rotulos) || null; }
+    return { layout: lay, rotulos: rot };
+  }
+  function abrirEditarTask(el){
+    const box = el.querySelector('.tsk-ed'); if(!box.hidden){ box.hidden = true; return; }
+    const t = dados.tasks.find(x => x.id === el.dataset.tsk); if(!t) return;
+    const e = Object.assign({}, t.etiqueta || {}); if(!e.equipamento && t.equipHelm) e.equipamento = t.equipHelm;
+    const L = layoutDaTask(t), linhas = linhasPend(L);
+    box.innerHTML = `<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Editar task</div>
+      <label class="helm-campo">Nº da task<input type="text" data-ted="numero" value="${escA(t.numero || '')}"></label>
+      ${L.layout === 'cbm' ? `<label class="helm-campo">Cabeçalho<input type="text" data-ted="cabecalho" value="${escA(e.cabecalho || '')}"></label>` : ''}
+      ${linhas.map(([k, l, rot]) => `<label class="helm-campo">${l} ${rot || 'Equipment'}${['problema', 'sintomas'].includes(k) ? `<textarea data-ted="${k}">${esc(e[k] || '')}</textarea>` : `<input type="text" data-ted="${k}" value="${escA(e[k] || '')}">`}</label>`).join('')}
+      <div class="busca-botoes" style="display:flex;gap:6px;margin-top:8px;"><button type="button" class="save-btn" data-ted-ok style="flex:1;">Salvar</button><button type="button" class="save-btn secondary" data-ted-nao style="flex:1;">Cancelar</button></div>
+      <p class="empty-hint" data-ted-st style="padding:6px 0 0;"></p>`;
+    box.hidden = false; el.querySelector('[data-tsk-conf]').hidden = true;
+    box.querySelector('[data-ted-nao]').addEventListener('click', () => { box.hidden = true; });
+    box.querySelector('[data-ted-ok]').addEventListener('click', () => {
+      const v = {}; box.querySelectorAll('[data-ted]').forEach(i => { v[i.dataset.ted] = i.value.trim(); });
+      const num = (v.numero || '').toUpperCase(); delete v.numero;
+      if(!num){ box.querySelector('[data-ted-st]').textContent = 'Coloque o Nº da task.'; return; }
+      if(dados.tasks.some(x => x.id !== t.id && (x.numero || '').toUpperCase() === num)){ box.querySelector('[data-ted-st]').textContent = 'Já existe outra task com o Nº ' + num + '.'; return; }
+      const t1 = Object.assign({}, t, { numero: num, etiqueta: Object.assign({}, t.etiqueta || {}, v), alteradoEm: Date.now() });
+      /* as notas já geradas acompanham: troca o valor antigo pelo novo (Nº em todas; etiqueta na nota de abertura) */
+      const troca = (txt, a, b) => (a && b && a !== b && a.length >= 3 && txt) ? txt.split(a).join(b) : txt;
+      const numVelho = (t.numero || '').trim();
+      let nota = troca(t1.nota, numVelho, num);
+      Object.keys(v).forEach(k => { nota = troca(nota, String((t.etiqueta || {})[k] || '').trim(), v[k]); });
+      t1.nota = nota;
+      t1.atualizacoes = (t.atualizacoes || []).map(a => a.nota ? Object.assign({}, a, { nota: troca(a.nota, numVelho, num) }) : a);
+      if(t1.equipHelm === undefined) delete t1.equipHelm;
+      dados.tasks = [t1, ...dados.tasks.filter(x => x.id !== t.id)];
+      /* pendências que apontam para esta task acompanham o Nº novo */
+      if(numVelho && numVelho !== num) dados.tasks = dados.tasks.map(x => x.taskOrigem === numVelho.toUpperCase() ? Object.assign({}, x, { taskOrigem: num, alteradoEm: Date.now() }) : x);
+      salvarLocal(); sincronizar(); renderAlertas(); renderHistTasks();
+      if(typeof window.helmRenderTasksFechadas === 'function') window.helmRenderTasksFechadas();
     });
   }
   /* ---- excluir nota (pede confirmação). Nota de abertura: apaga só o texto da nota; a task continua ---- */
