@@ -6962,12 +6962,22 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
              preventivas: unir(a.preventivas, b.preventivas), excluidas: exc,
              estqSnap: ((a.estqSnap || {}).em || 0) >= ((b.estqSnap || {}).em || 0) ? (a.estqSnap || null) : b.estqSnap };
   };
+  /* a sincronização em segundo plano NÃO redesenha a lista de tasks / o alerta enquanto você está escrevendo
+     (UPDATE, FECHAMENTO, editar task, editar nota, confirmar exclusão) — senão o que foi digitado some.
+     Redesenha quando terminar (salvar/cancelar já redesenham) ou na próxima sincronização. */
+  const emEdicao = el => !!el && ([...el.querySelectorAll('.tup-form, .tsk-ed, .nota-ed-box, .helm-conf-excluir')].some(x => !x.hidden)
+    || (el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)));
+  function redesenharSeLivre(){
+    const lista = document.getElementById('hist-tsk-lista'), alerta = document.getElementById('hist-alerta');
+    if(!emEdicao(alerta)) renderAlertas();
+    if(!emEdicao(lista)) renderHistTasks();
+  }
   async function sincronizar(){
     if(!(typeof firebaseDisponivel !== 'undefined' && firebaseDisponivel && dbFirestore)) return;
     try{
       if(window.acessoPronto) await window.acessoPronto;
       await dbFirestore.runTransaction(async tx => { const snap = await tx.get(docRef()); dados = juntar(snap.exists ? (snap.data() || {}) : {}, dados); importarSubitens(); tx.set(docRef(), dados); });
-      salvarLocal(); renderAlertas(); renderHistTasks(); if(typeof incluirTasksHelm === 'function') incluirTasksHelm(); if(aberto('helm-escolher')) renderEscolher(); if(aberto('helm-item-form')) renderItens(); if(aberto('helm-prev-form')) renderPv();
+      salvarLocal(); redesenharSeLivre(); if(typeof incluirTasksHelm === 'function') incluirTasksHelm(); if(aberto('helm-escolher')) renderEscolher(); if(aberto('helm-item-form')) renderItens(); if(aberto('helm-prev-form')) renderPv();
     }catch(e){ console.warn('HELM: sem nuvem agora', e); }
   }
   /* ganchos para a Requisição: guardar UPDATE na task e ler o último STATUS */
@@ -7052,7 +7062,12 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
   }
   window.helmRenderAlertas = renderAlertas;
   window.helmGetSnap = () => dados.estqSnap || null;
-  window.helmSetSnap = snap => { dados.estqSnap = snap; salvarLocal(); sincronizar(); };
+  /* só grava/sincroniza a "foto" da planilha quando ela mudou de verdade (antes sincronizava a cada 10 s) */
+  window.helmSetSnap = snap => {
+    const sem = x => JSON.stringify(Object.assign({}, x || {}, { em: 0 }));
+    if(dados.estqSnap && sem(dados.estqSnap) === sem(snap)) return;
+    dados.estqSnap = snap; salvarLocal(); sincronizar();
+  };
   window.helmUltimoStatus = numero => {
     const t = dados.tasks.find(x => (x.numero || '').trim() === (numero || '').trim()); if(!t) return '';
     const u = [...(t.atualizacoes || [])].reverse().find(a => a.campos && a.campos.status);
