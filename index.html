@@ -7411,8 +7411,14 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
         return ['ABERTURA DE TASK', `EVENTO:\n\n${(c.evento || '').trim()}`, itens ? `MEDIDAS DE SEGURANÇAS:\n\n${itens}` : '', (c.obs || '').trim() ? `OBS: ${c.obs.trim()}` : '', `STATUS: ${(c.status || '').trim()}`].filter(Boolean).join('\n\n\n');
       } },
     /* Pendência: modelo do Romulo — EVENTO já vem com a manutenção/equipamento e o nº da task de origem */
-    'Pendência|ABERTURA DE TASK': { campos: [ { k:'evento', rot:'EVENTO', linha:true }, { k:'status', rot:'STATUS', linha:true, padrao:'Equipamento Operacional' } ],
-      montar: c => ['ABERTURA DE TASK', `EVENTO:\n\n${(c.evento || '').trim()}`].join('\n\n') + ((c.status || '').trim() ? `\n\n\n\nSTATUS: ${c.status.trim()}` : '') },
+    'Pendência|ABERTURA DE TASK': { campos: [ { k:'evento', rot:'EVENTO', linha:true }, { k:'pendencia', rot:'PENDÊNCIA', linha:true }, { k:'material', rot:'MATERIAL' },
+        { k:'status', rot:'STATUS', linha:true, padrao:'Equipamento Operacional' } ],
+      /* campo vazio não aparece na nota; MATERIAL: um item por linha (vira "* ") */
+      montar: c => {
+        const tx = k => (c[k] || '').trim(), mat = tx('material').split('\n').map(x => x.trim().replace(/^[*•-]\s*/, '')).filter(Boolean).map(x => '* ' + x).join('\n');
+        return ['ABERTURA DE TASK', `EVENTO:\n\n${tx('evento')}`, tx('pendencia') ? `PENDÊNCIA:\n\n${tx('pendencia')}` : '', mat ? `MATERIAL:\n\n${mat}` : ''].filter(Boolean).join('\n\n')
+          + (tx('status') ? `\n\n\n\nSTATUS: ${tx('status')}` : '');
+      } },
     'Preventiva|ABERTURA DE TASK': { sep: '\n\n', campos: [
       { k:'evento', rot:'EVENTO', linha:true },
       { k:'status', rot:'STATUS', linha:true } ] }
