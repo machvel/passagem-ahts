@@ -2035,8 +2035,8 @@ const SECOES = [
     {id:'stt2', prevBotoes:['Anual'], nome:'STT#2', tipo:'simples', manut:['Filtro Óleo','Outras']},
     {id:'stt2_vfd', prevBotoes:['Anual'], nome:'STT#2 — VFD', tipo:'simples', manut:['Limp. Mesh','Troca Mesh','Deioniz.','Glycol','Outras'], horimetro:true}
   ]},
-  {key:'compressores', titulo:'Compressores de ar', itens:[
-    {id:'comp', nome:'Compressor de Ar', tipo:'gerais'}
+  {key:'compressores', titulo:'Sistema de Ar Comprimido', itens:[
+    {id:'comp', nome:'Sistema de Ar Comprimido', tipo:'gerais'}
   ]},
   {key:'gerais', titulo:'Equipamentos gerais', itens:[
     {id:'ger_0', nome:'Bomba de Incêndio', tipo:'gerais'},
@@ -2662,7 +2662,7 @@ function renderLub(){
 const SERVICO_TIPOS = ['Arrumação','Conserto','Desobstrução','Instalação','Limpeza','Montagem','Pintura','Substituição','Suplementação','Outros'];
 const SUBITENS_POR_EQUIP = {
   'ge': ['Gerador de Eixo BB','Gerador de Eixo BE'],
-  'comp': ['Compressor de Ar 1','Compressor de Ar 2'],
+  'comp': ['Compressor de Ar 1','Compressor de Ar 2','Air Dryer'],
   'ger_0': ['Bomba de Incêndio Principal','Bomba de Incêndio Emergência'],
   'ger_4': ['Bomba 1','Bomba 2'],
   'ger_5': ['BTT 1','BTT 2','BTT 3','STT1','STT 2','RED. BB','RED. BE'],
@@ -3789,11 +3789,12 @@ function renderManutencaoDraft(){
         <label style="font-size:10.5px;color:var(--text-faint);display:block;margin-bottom:6px;">Tipo de manutenção preventiva</label>
         <div class="grid-preventiva" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-bottom:8px;">
           ${opcoes.map(o => {
-            const ativo = o === item.manutTipo;
+            const ativo = (item.filtrosSel && item.filtrosSel.length) ? item.filtrosSel.includes(o) : o === item.manutTipo;
             const apelido = APELIDO_INTERVALO[o];
             return `<div class="btn-preventiva" data-manut-tipo="${escA(o)}" style="background:${ativo ? 'var(--accent-dim)' : 'var(--panel-2)'};border:1px solid ${ativo ? 'var(--accent)' : 'var(--border)'};border-radius:6px;padding:8px 6px;text-align:center;color:${ativo ? 'var(--accent)' : 'var(--text-dim)'};font-size:11px;font-weight:${ativo ? '600' : '400'};cursor:pointer;">${esc(o)}${apelido ? `<br><span style="font-size:9.5px;opacity:0.8;">(${esc(apelido)})</span>` : ''}</div>`;
           }).join('')}
         </div>
+        ${(equipSelecionado.filtros || []).length > 1 && !item.editandoId ? `<div style="font-size:10px;color:var(--text-faint);margin:-2px 0 6px;">Troca de filtro: dá para marcar mais de um — cada filtro vira um registro (mesma data e horímetro).</div>` : ''}
         ${item.manutTipo === 'Outros' ? `<input type="text" class="campo-outros" placeholder="Descreva a manutenção" value="${escA(item.descricao)}" style="width:100%;">` : ''}
         ${dicaHorimetroHtml}
       </div>`;
@@ -4059,7 +4060,14 @@ function renderManutencaoDraft(){
       row.querySelector('.grid-preventiva').addEventListener('click', e => {
         const btn = e.target.closest('[data-manut-tipo]');
         if(!btn) return;
-        item.manutTipo = btn.dataset.manutTipo;
+        const tp = btn.dataset.manutTipo, filtros = equipSelecionado.filtros || [];
+        if(filtros.includes(tp) && !item.editandoId){
+          let sel = (item.filtrosSel && item.filtrosSel.length) ? [...item.filtrosSel] : (filtros.includes(item.manutTipo) ? [item.manutTipo] : []);
+          sel = sel.includes(tp) ? sel.filter(x => x !== tp) : [...sel, tp];
+          if(!sel.length) sel = [tp];
+          sel = filtros.filter(f => sel.includes(f));   /* na ordem dos botões */
+          item.filtrosSel = sel; item.manutTipo = sel[0];
+        } else { item.filtrosSel = []; item.manutTipo = tp; }
         renderManutencaoDraft();
       });
       if(item.manutTipo === 'Outros'){
@@ -4744,9 +4752,11 @@ document.getElementById('btn-salvar-manutencao').addEventListener('click', async
     const subItensAlvo = SUBITENS_POR_EQUIP[item.itemId] ? (item.subItens || []) : [null];
     subItensAlvo.forEach(subItem => {
       if(SUBITENS_POR_EQUIP[item.itemId] && !subItem) return;
-      const textoFinal = usaSeletorPreventivoPrev
+      const textosPrev = usaSeletorPreventivoPrev && !subItem && (item.filtrosSel || []).length > 1 ? item.filtrosSel : null;
+      (textosPrev || [null]).forEach(tf => {
+      const textoFinal = tf || (usaSeletorPreventivoPrev
         ? (item.manutTipo === 'Outros' ? (item.descricao.trim() || 'Outros') : item.manutTipo)
-        : item.descricao.trim();
+        : item.descricao.trim());
       if(!textoFinal) return;
       const existentes = manutencoesDiarias[item.itemId] || [];
       const jaExisteSalvo = existentes.some(m =>
@@ -4763,6 +4773,7 @@ document.getElementById('btn-salvar-manutencao').addEventListener('click', async
         duplicados.push(subItem ? `${equipSelecionado.nome} — ${subItem}` : equipSelecionado.nome);
       }
       entradasVistas.push({itemId: item.itemId, tipo: item.tipo, subItem, texto: textoFinal});
+      });
     });
   });
   if(duplicados.length > 0){
@@ -4916,6 +4927,13 @@ document.getElementById('btn-salvar-manutencao').addEventListener('click', async
     if(!manutencoesDiarias[item.itemId]) manutencoesDiarias[item.itemId] = [];
     manutencoesDiarias[item.itemId].push(registroAtualizado);
     manutSalvas++;
+    /* troca de mais de um filtro: os outros filtros marcados viram registros próprios (mesma data/horímetro) */
+    if(usaSeletorPreventivo && !item.editandoId && (item.filtrosSel || []).length > 1){
+      item.filtrosSel.filter(f => f !== textoFinal).forEach(f => {
+        manutencoesDiarias[item.itemId].push(Object.assign({}, registroAtualizado, { id: uid(), descricao: f }));
+        manutSalvas++;
+      });
+    }
   });
   const carimbarHora = r => {
     if(!r || !r.id) return;
@@ -7784,6 +7802,7 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
     "ge|Gerador de Eixo BE": "Shaft Generator Stbd",
     "comp|Compressor de Ar 1": "Air Compressor No.1",
     "comp|Compressor de Ar 2": "Air Compressor No.2",
+    "comp|Air Dryer": "Air Dryer",
     "ger_0|Bomba de Incêndio Principal": "Main Fire Pump",
     "ger_0|Bomba de Incêndio Emergência": "Emergency Fire Pump",
     "ger_4|Bomba 1": "Potable Water Pump No.1",
