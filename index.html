@@ -1854,7 +1854,7 @@ async function salvarNuvem(){
         leiturasOleo: leiturasOleoFinal, manutencoesDiarias: manutFinal, servicosDiarios: servicosFinal,
         notasEquipamento: notasFinal, idsExcluidos: idsExcluidosFinal, prazosColeta: prazosFinal, tipoOleoEquip: tipoOleoFinal,
         laudosHistorico: laudosHistFinal,
-        atualizadoEm: new Date().toISOString()
+        atualizadoEm: (ultimaGravacaoNuvem = new Date().toISOString())
       });
 
       entries = entriesFinal; leituras = leiturasFinal; leiturasFuel = leiturasFuelFinal;
@@ -1884,19 +1884,9 @@ function agendarNovaTentativa(){
 }
 window.addEventListener('online', () => { tentativaNuvemEspera = 15000; salvarNuvem(); });
 
-async function carregarNuvem(){
-  if(!firebaseDisponivel){
-    atualizarIndicadorNuvem(false);
-    return false;
-  }
-  try{
-    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado ao conectar com a nuvem')), 15000));
-    const snap = await Promise.race([nuvemRef().get(), timeoutPromise]);
-    if(!snap.exists){
-      atualizarIndicadorNuvem(false);
-      return false;
-    }
-    const dados = snap.data();
+/* põe na memória o que veio da nuvem (usado ao abrir e na atualização ao vivo) */
+let ultimaGravacaoNuvem = null;
+function aplicarDadosNuvem(dados){
     darCodigoManut(dados.manutencoesDiarias);
     const idsExcluidosMesclado = {
       entries: Array.from(new Set([...(dados.idsExcluidos?.entries || []), ...(idsExcluidos.entries || [])])),
@@ -1920,6 +1910,20 @@ async function carregarNuvem(){
     if(dados.prazosColeta) prazosColeta = Object.assign({}, prazosColeta, dados.prazosColeta);
     if(dados.tipoOleoEquip) tipoOleoEquip = Object.assign({}, tipoOleoEquip, dados.tipoOleoEquip);
     if(dados.laudosHistorico) laudosHistorico = Object.assign({}, laudosHistorico, dados.laudosHistorico);
+}
+async function carregarNuvem(){
+  if(!firebaseDisponivel){
+    atualizarIndicadorNuvem(false);
+    return false;
+  }
+  try{
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado ao conectar com a nuvem')), 15000));
+    const snap = await Promise.race([nuvemRef().get(), timeoutPromise]);
+    if(!snap.exists){
+      atualizarIndicadorNuvem(false);
+      return false;
+    }
+    aplicarDadosNuvem(snap.data());
     atualizarIndicadorNuvem(true);
     atualizarIndicadorTamanho();
     return true;
@@ -6922,6 +6926,47 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
 });
 
 let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
+/* ===== ATUALIZAÇÃO AO VIVO: o que outro computador/celular grava aparece aqui sozinho, em segundos (sem reiniciar) =====
+   Escuta o documento da nuvem. Não mexe enquanto você está digitando (espera terminar) nem quando aqui tem coisa
+   ainda não enviada (ela sobe primeiro e junta). No Registro diário, o que você já digitou e não salvou é mantido. */
+(function(){
+  let pendente = null;
+  const digitando = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('#tab-novo'); };
+  function redesenhar(){
+    try { recomputeFiltrosInfoAll(); } catch(e){}
+    try { renderRecorrentes(); renderPendenciasAbertas(); renderPendenciasDiarioTab(); } catch(e){}
+    const aba = (document.querySelector('.tab.active') || {}).dataset || {};
+    try {
+      if(aba.tab === 'diario'){
+        const lista = document.getElementById('lista-diario'), sujos = {};
+        lista.querySelectorAll('input').forEach(i => { if(i.value !== i.defaultValue){ const k = ['data-diario-id','data-fuel-id','data-oleo-id'].find(a => i.hasAttribute(a)); if(k) sujos[k + '|' + i.getAttribute(k)] = i.value; } });
+        renderDiario();
+        Object.keys(sujos).forEach(c => { const [a, v] = c.split('|'); const i = lista.querySelector(`input[${a}="${CSS.escape(v)}"]`); if(i) i.value = sujos[c]; });
+        renderEstatisticas(); renderProximasManutencoes();
+      }
+      if(aba.tab === 'historico') renderHistorico();
+      if(aba.tab === 'dashboard') renderDashboard();
+    } catch(e){ console.warn('ao vivo: redesenho', e); }
+  }
+  function aplicar(d){
+    if(typeof tentativaNuvemTimer !== 'undefined' && tentativaNuvemTimer){ pendente = null; return; }   /* aqui tem coisa não enviada: o reenvio já junta tudo */
+    if(digitando()){ pendente = d; return; }
+    pendente = null;
+    try { aplicarDadosNuvem(d); atualizarIndicadorNuvem(true); atualizarIndicadorTamanho(); } catch(e){ console.warn('ao vivo: aplicar', e); return; }
+    redesenhar();
+  }
+  setInterval(() => { if(pendente && !digitando()) aplicar(pendente); }, 2000);
+  initialLoadPromise.then(() => {
+    if(typeof firebaseDisponivel === 'undefined' || !firebaseDisponivel || !dbFirestore) return;
+    const ref = nuvemRef(); if(typeof ref.onSnapshot !== 'function') return;
+    ref.onSnapshot(snap => {
+      if(!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return;
+      const d = snap.data() || {};
+      if(d.atualizadoEm && d.atualizadoEm === ultimaGravacaoNuvem) return;   /* é a minha própria gravação voltando */
+      aplicar(d);
+    }, e => console.warn('ao vivo: sem escuta da nuvem', e));
+  }).catch(() => {});
+})();
 
 
 /* botão "L → gal": mostra embaixo de cada lifetime fuel o valor em galões americanos (1 gal = 3,7854 L). Só exibição. */
@@ -8170,6 +8215,22 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
   renderAlertas();
   importarSubitens();
   sincronizar();
+  /* ao vivo: task/nota/cadastro feito em outro aparelho aparece aqui em segundos (não redesenha enquanto você escreve) */
+  (async () => {
+    if(!(typeof firebaseDisponivel !== 'undefined' && firebaseDisponivel && dbFirestore)) return;
+    try { if(window.acessoPronto) await window.acessoPronto; } catch(e){ return; }
+    const ref = docRef(); if(typeof ref.onSnapshot !== 'function') return;
+    const assinatura = d => JSON.stringify([d.itens, d.tasks, d.preventivas, d.excluidas]);
+    ref.onSnapshot(snap => {
+      if(!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return;
+      const novo = juntar(snap.data() || {}, dados);
+      if(assinatura(novo) === assinatura(dados)) return;   /* nada novo (ou é a minha própria gravação) */
+      dados = novo; salvarLocal(); redesenharSeLivre();
+      if(typeof incluirTasksHelm === 'function') incluirTasksHelm();
+      if(aberto('helm-escolher')) renderEscolher(); if(aberto('helm-item-form') && !emEdicao($h('helm-item-form'))) renderItens(); if(aberto('helm-prev-form') && !emEdicao($h('helm-prev-form'))) renderPv();
+      if(typeof window.helmRenderTasksFechadas === 'function') window.helmRenderTasksFechadas();
+    }, e => console.warn('HELM ao vivo: sem escuta', e));
+  })();
 })();
 /* ===================== ABA TASKS =====================
    A Elaboração de tarefa do HELM sai da aba Ferramentas e passa a ter aba própria. */
