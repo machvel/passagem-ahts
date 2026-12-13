@@ -6936,7 +6936,7 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
       const linha = inp.closest('.row') || inp.parentElement;
       let dica = linha.nextElementSibling && linha.nextElementSibling.classList.contains('gal-dica') ? linha.nextElementSibling : null;
       if(!ligado){ if(dica) dica.remove(); return; }
-      if(!dica){ dica = document.createElement('div'); dica.className = 'gal-dica'; dica.style.cssText = 'font-size:10px;color:var(--accent);text-align:right;margin:2px 18px 0 0;font-family:var(--mono);'; linha.after(dica); }
+      if(!dica){ dica = document.createElement('div'); dica.className = 'gal-dica'; dica.style.cssText = 'font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--accent);text-align:right;margin:3px 18px 2px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;'; linha.after(dica); }
       const v = inp.value || inp.placeholder; dica.textContent = v && v !== '—' ? '≈ ' + fmtGal(v) + (inp.value ? '' : ' (última)') : '';
     });
     btn.setAttribute('aria-pressed', ligado); btn.style.background = ligado ? 'var(--accent-dim)' : 'var(--panel-2)'; btn.style.color = ligado ? 'var(--accent)' : 'var(--text-dim)';
