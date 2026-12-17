@@ -3609,7 +3609,7 @@ function renderResultadoLaudos(){
 async function confirmarLaudosProcessados(){
   const hojeStr = new Date().toISOString().slice(0,10);
   const limiteRecente = new Date(Date.now() - 7*24*60*60*1000).toISOString().slice(0,10);
-  let salvos = 0, substituidos = 0, etiquetasCbm = 0;
+  let salvos = 0, substituidos = 0, etiquetasCbm = 0, pendCbmFechadas = 0, tasksCbmFechadas = 0, updatesCbm = 0;
   // Um laudo reimportado SUBSTITUI o registro anterior da mesma amostra, em vez de criar outro por cima.
   // "Mesma amostra" = mesma data de amostra; registros antigos sem essa data só são substituídos se foram importados nos últimos 7 dias.
   const ehMesmaAmostra = (antigo, dataAmostra) => antigo.dataAmostra ? (!!dataAmostra && antigo.dataAmostra === dataAmostra) : (antigo.data >= limiteRecente);
@@ -3643,12 +3643,37 @@ async function confirmarLaudosProcessados(){
     laudosHistorico[chaveHist] = laudosHistorico[chaveHist].filter(h => !ehMesmaAmostra(h, dataAmostra));
     laudosHistorico[chaveHist].push({ data: hojeStr, dataAmostra, valores: r.valoresExtraidos || {}, resultado, atencaoPrecoce: !!r.tendenciaPreocupante, tendencia: r.tendencia || 'estavel', notaTendencia: r.resumoTendencia || '' });
     /* laudo em Cuidado ou Alerta: já cria a etiqueta + nota da task de CBM (fica no alerta do Histórico até ser aberta no HELM) */
-    if(resultadoAnormal(resultado) && typeof window.helmCriarTaskCbm === 'function'){ try { if(window.helmCriarTaskCbm(info.equipId, novoCbm)) etiquetasCbm++; } catch(e){ console.warn('etiqueta CBM:', e); } }
+    /* Cuidado/Alerta: ABERTURA só quando o equipamento ENTRA nessa condição agora (estava normal).
+       Se já estava em Cuidado/Alerta (pendência aberta ou task de CBM aberta), gera nota de UPDATE (mudou de/continua em). */
+    const mesmoEq = m => (m.subItem || null) === (info.subItem || null) && m.tipo === 'CBM' && (m.subTipoColeta || 'oleo') === 'oleo';
+    const antAberta = manutencoesDiarias[info.equipId].filter(m => m.id !== novoCbm.id && mesmoEq(m) && resultadoAnormal(m.resultado) && !m.resolvidoCbm)
+      .sort((a, b) => (b.dataAmostra || b.data || '').localeCompare(a.dataAmostra || a.data || ''))[0] || null;
+    if(resultadoAnormal(resultado) && typeof window.helmCbmAnormal === 'function'){ try {
+      const feito = window.helmCbmAnormal(info.equipId, novoCbm, antAberta, { resumo: String(r.resumoTendencia || r.resumoAchados || '').trim() });
+      if(feito === 'etiqueta') etiquetasCbm++; else if(feito === 'update') updatesCbm++;
+    } catch(e){ console.warn('CBM:', e); } }
+    /* amostra NORMAL depois de Cuidado/Alerta: gera a nota de FECHAMENTO da task de CBM e põe no alerta da aba Tasks.
+       Nada fecha agora: a task e a pendência do Dashboard - CBM só fecham quando você tocar em "Copiar e fechar". */
+    if(!resultadoAnormal(resultado) && typeof window.helmNotaFechamentoCbm === 'function'){ try {
+      /* motivo para a nota: como estava (Cuidado/Alerta e o achado), o que foi feito no meio (troca de óleo etc.) e o que o laudo novo mostra */
+      const mesmo = m => (m.subItem || null) === (info.subItem || null);
+      const ant = manutencoesDiarias[info.equipId].filter(m => m.id !== novoCbm.id && m.tipo === 'CBM' && mesmo(m) && (m.subTipoColeta || 'oleo') === 'oleo' && resultadoAnormal(m.resultado) && !m.resolvidoCbm)
+        .sort((a, b) => (b.dataAmostra || b.data || '').localeCompare(a.dataAmostra || a.data || ''))[0];
+      let motivo = null;
+      if(ant){
+        const desde = ant.dataAmostra || ant.data, ate = dataAmostra || hojeStr;
+        const feito = manutencoesDiarias[info.equipId].filter(m => m.tipo !== 'CBM' && mesmo(m) && m.data >= desde && m.data <= ate && /[óo]leo|lubrific|filtro/i.test((m.descricao || '') + ' ' + (m.manutTipo || '')))
+          .sort((a, b) => a.data.localeCompare(b.data)).map(m => `${String(m.descricao || m.manutTipo).toLowerCase()} em ${fmtDate(m.data)}`);
+        motivo = { resultado: String(ant.resultado || '').toUpperCase(), data: fmtDate(desde),
+          achado: String(ant.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, '').trim(),
+          feito, novo: String(r.resumoTendencia || '').trim() };
+      }
+      tasksCbmFechadas += window.helmNotaFechamentoCbm(info.equipId, novoCbm, motivo, ant) || 0; } catch(e){ console.warn('nota de fechamento CBM:', e); } }
     salvos++;
   }
   await salvarManutencoesDiarias();
   await salvarLaudosHistorico();
-  document.getElementById('status-laudos').textContent = `${salvos} registro(s) de CBM criado(s) com sucesso.` + (etiquetasCbm ? ` ${etiquetasCbm} etiqueta(s) de CBM criada(s) — veja o alerta na aba Tasks.` : '') + (substituidos ? ` ${substituidos} registro(s) anterior(es) da mesma amostra foram substituídos.` : '');
+  document.getElementById('status-laudos').textContent = `${salvos} registro(s) de CBM criado(s) com sucesso.` + (etiquetasCbm ? ` ${etiquetasCbm} etiqueta(s) de CBM criada(s) — veja o alerta na aba Tasks.` : '') + (updatesCbm ? ` ${updatesCbm} nota(s) de UPDATE de CBM (equipamento já estava em Cuidado/Alerta) no alerta da aba Tasks.` : '') + (tasksCbmFechadas ? ` Amostra voltou ao normal: ${tasksCbmFechadas} nota(s) de FECHAMENTO no alerta da aba Tasks — toque em "Copiar e fechar" para fechar a task e a pendência de CBM.` : '') + (substituidos ? ` ${substituidos} registro(s) anterior(es) da mesma amostra foram substituídos.` : '');
   document.getElementById('resultado-laudos').innerHTML = '';
   laudosProcessadosPendentes = [];
   document.getElementById('h-laudos-pdf').value = '';
@@ -5342,6 +5367,16 @@ function abrirFormCorrecao(btn){
   wrapper.querySelector('.inp-correcao').focus();
 }
 
+/* fecha as pendências de CBM (Cuidado/Alerta) do equipamento/sub-item, como o "Marcar como resolvido" do Dashboard - CBM */
+window.cbmResolverPorNormal = async (equipId, subItem, dataAmostraBR) => {
+  const abertas = (manutencoesDiarias[equipId] || []).filter(m => m.tipo === 'CBM' && (m.subItem || null) === (subItem || null)
+    && (m.subTipoColeta || 'oleo') === 'oleo' && resultadoAnormal(m.resultado) && !m.resolvidoCbm);
+  if(!abertas.length) return 0;
+  abertas.forEach(m => { m.resolvidoCbm = true; m.resolvidoCbmObs = `Nova amostra de ${dataAmostraBR} em condição NORMAL — task fechada.`; m.resolvidoAuto = true; });
+  await salvarManutencoesDiarias();
+  renderPendenciasDiarioTab();
+  return abertas.length;
+};
 async function marcarComoResolvidoCbm(equipId, recId, observacao){
   const arr = manutencoesDiarias[equipId] || [];
   const registro = arr.find(m => m.id === recId);
@@ -7067,6 +7102,17 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     salvarLocal(); sincronizar(); renderAlertas(); return true;
   };
   const pendentes = () => { const l = []; dados.tasks.forEach(t => (t.atualizacoes || []).forEach((a, i) => { if(a.pendente) l.push({ t, a, i }); })); return l.sort((x, y) => x.a.em - y.a.em); };
+  /* task sem nº (CBM de antes): pega o nº digitado no alerta, grava na task e põe na linha "TASK:" da nota */
+  function numeroDoAlerta(card, taskId, idx){
+    const t0 = dados.tasks.find(x => x.id === taskId); if(!t0) return null;
+    if((t0.numero || '').trim()) return t0.atualizacoes[idx].nota;
+    const inp = card.querySelector('[data-pend-num]'), num = inp ? inp.value.trim().toUpperCase() : '', st = card.querySelector('[data-pend-st]');
+    if(!num){ if(st) st.textContent = 'Coloque o nº da task do HELM.'; if(inp) inp.focus(); return null; }
+    const t = Object.assign({}, t0, { numero: num, alteradoEm: Date.now() });
+    t.atualizacoes = t0.atualizacoes.map(a => a.nota ? Object.assign({}, a, { nota: a.nota.replace(/^TASK:.*$/m, 'TASK: ' + num), campos: Object.assign({}, a.campos || {}, { task: num }) }) : a);
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar();
+    return t.atualizacoes[idx].nota;
+  }
   function reconhecer(taskId, idx){
     const t0 = dados.tasks.find(x => x.id === taskId); if(!t0) return;
     const t = Object.assign({}, t0, { alteradoEm: Date.now() }); t.atualizacoes = [...t.atualizacoes];
@@ -7099,10 +7145,13 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
         <div class="helm-conf-excluir" hidden><div>Descartar esta etiqueta de CBM?</div><div class="busca-botoes" style="display:flex;gap:6px;"><button class="save-btn helm-btn-excluir-sim" type="button" data-cbm-sim="${escA(t.id)}" style="flex:1;">Sim, descartar</button><button class="save-btn secondary" type="button" data-cbm-nao style="flex:1;">Não</button></div></div></div>`).join('') : '')
       + (l.length ? `<div class="hist-alerta-tit"${cbmEsp.length ? ' style="margin-top:12px;"' : ''}>⚠ ${l.length} nota(s) para colocar no HELM</div>
       <div class="hist-alerta-dica">Copie cada nota, cole no HELM e toque em <b>Copiei — reconhecer</b>. Enquanto não for reconhecida, o alerta continua.</div>` : '')
-      + l.map(({ t, a, i }) => `<div class="hist-pend"><div class="hist-pend-cab"><b>TASK ${esc(t.numero)}</b>${(t.etiqueta || {}).equipamento ? ' — ' + esc(t.etiqueta.equipamento) : ''}
+      + l.map(({ t, a, i }) => `<div class="hist-pend"><div class="hist-pend-cab"><b>TASK ${esc(t.numero || '(coloque o nº abaixo)')}</b>${(t.etiqueta || {}).equipamento ? ' — ' + esc(t.etiqueta.equipamento) : ''}
           <small>${esc(a.origem || a.tipo)} · ${new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
         <pre data-nota-pre>${esc(a.nota)}</pre>
-        <div class="busca-botoes"><button class="save-btn secondary" type="button" data-pend-copiar="${escA(t.id)}|${i}">Copiar nota</button><button class="save-btn" type="button" data-pend-ok="${escA(t.id)}|${i}">Copiei — reconhecer</button></div>
+        ${!(t.numero || '').trim() ? `<label class="helm-campo">Nº da task no HELM<input type="text" data-pend-num="${escA(t.id)}" placeholder="ex.: 242-T-1650"></label>` : ''}
+        ${a.fecharCbm ? `<div class="hist-alerta-dica" style="margin:4px 0;">Amostra voltou ao normal. <b>Copiar e fechar</b> copia a nota, fecha a task e a pendência do Dashboard - CBM.</div>
+        <div class="busca-botoes"><button class="save-btn" type="button" data-pend-fechar="${escA(t.id)}|${i}" style="background:#3a9d5d;">Copiar e fechar</button></div>`
+        : `<div class="busca-botoes"><button class="save-btn secondary" type="button" data-pend-copiar="${escA(t.id)}|${i}">Copiar nota</button><button class="save-btn" type="button" data-pend-ok="${escA(t.id)}|${i}">Copiei — reconhecer</button></div>`}
         <p class="empty-hint" data-pend-st style="padding:4px 0 0;"></p>${botaoLapis(t.id, i)}${botaoExcluirNota(t.id, i)}</div>`).join('');
     ligarExcluirNotas(box); ligarEditarNotas(box);
     box.querySelectorAll('[data-cbm-copiar]').forEach(b => b.addEventListener('click', async () => {
@@ -7120,11 +7169,23 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       conf.querySelector('[data-cbm-sim]').addEventListener('click', () => { const id = b.dataset.cbmX; dados.tasks = dados.tasks.filter(x => x.id !== id); if(!dados.excluidas.includes(id)) dados.excluidas.push(id); salvarLocal(); sincronizar(); renderAlertas(); });
     });
     box.querySelectorAll('[data-pend-copiar]').forEach(b => b.addEventListener('click', async () => {
-      const [id, i] = b.dataset.pendCopiar.split('|'), t = dados.tasks.find(x => x.id === id), txt = t.atualizacoes[+i].nota;
-      const st = b.closest('.hist-pend').querySelector('[data-pend-st]');
+      const [id, i] = b.dataset.pendCopiar.split('|'), card = b.closest('.hist-pend'), txt = numeroDoAlerta(card, id, +i); if(txt == null) return;
+      const st = card.querySelector('[data-pend-st]'); const pre = card.querySelector('[data-nota-pre]'); if(pre) pre.textContent = txt;
       st.textContent = await copiar(txt, null) ? 'Copiada. Cole no HELM e depois toque em "Copiei — reconhecer".' : 'Não deu para copiar sozinho: selecione o texto acima e copie.';
     }));
-    box.querySelectorAll('[data-pend-ok]').forEach(b => b.addEventListener('click', () => { const [id, i] = b.dataset.pendOk.split('|'); reconhecer(id, +i); }));
+    box.querySelectorAll('[data-pend-ok]').forEach(b => b.addEventListener('click', () => { const [id, i] = b.dataset.pendOk.split('|'); if(numeroDoAlerta(b.closest('.hist-pend'), id, +i) == null) return; reconhecer(id, +i); }));
+    box.querySelectorAll('[data-pend-fechar]').forEach(b => b.addEventListener('click', async () => {
+      const [id, i] = b.dataset.pendFechar.split('|'); if(numeroDoAlerta(b.closest('.hist-pend'), id, +i) == null) return; const t0 = dados.tasks.find(x => x.id === id); if(!t0) return;
+      const a = t0.atualizacoes[+i], st = b.closest('.hist-pend').querySelector('[data-pend-st]');
+      const ok = await copiar(a.nota, null);
+      if(!ok && !confirm('Não deu para copiar sozinho. Selecione o texto e copie. Fechar a task mesmo assim?')) return;
+      const t = Object.assign({}, t0, { fechada: true, fechadaEm: Date.now(), alteradoEm: Date.now() }); t.atualizacoes = [...t0.atualizacoes];
+      t.atualizacoes[+i] = Object.assign({}, a, { pendente: false, reconhecidaEm: Date.now(), reconhecidaPor: (typeof usuarioAtual !== 'undefined' && usuarioAtual && usuarioAtual.email) || '' });
+      dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar();
+      let n = 0; if(a.fecharCbm && typeof window.cbmResolverPorNormal === 'function'){ try { n = await window.cbmResolverPorNormal(a.fecharCbm.eqId, a.fecharCbm.subItem, a.fecharCbm.dataAmostra); } catch(e){ console.warn(e); } }
+      renderAlertas(); renderHistTasks(); if(typeof window.helmRenderTasksFechadas === 'function') window.helmRenderTasksFechadas();
+      if(typeof showToast === 'function') showToast(`Nota copiada · task ${t.numero} fechada` + (n ? ' · pendência de CBM fechada' : ''));
+    }));
   }
   window.helmRenderAlertas = renderAlertas;
   window.helmGetSnap = () => dados.estqSnap || null;
@@ -7450,6 +7511,63 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     const t = Object.assign({}, ja || { id: uid(), criadoEm: Date.now() }, { tipo: 'CBM', numero: ja ? ja.numero || '' : '', etiqueta, notaTipo: 'ABERTURA DE TASK', nota, campos,
       aguardandoHelm: true, cbmChave: m.eqId + '|' + (m.subItem || ''), alteradoEm: Date.now(), origem: 'laudo de óleo' });
     dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas(); return true;
+  };
+  /* laudo NORMAL depois de Cuidado/Alerta: gera a nota de FECHAMENTO da task de CBM do mesmo equipamento e põe no alerta.
+     A task NÃO fecha aqui: fecha (junto com a pendência do Dashboard - CBM) quando você tocar em "Copiar e fechar".
+     Etiqueta que ainda nem foi aberta no HELM (sem nº) fica como está. */
+  /* task de CBM "de antes": equipamento que já estava em Cuidado/Alerta antes desta regra e não tem task no programa.
+     Cria a task sem nº (não entra como etiqueta de abertura); o nº você coloca no alerta, junto da nota. */
+  function taskCbmLegado(eqId, regAnt){
+    const antes = dados.tasks[0];
+    if(!window.helmCriarTaskCbm(eqId, regAnt)) return null;
+    const t0 = dados.tasks[0]; if(!t0 || t0 === antes) return null;
+    const t = Object.assign({}, t0, { aguardandoHelm: false, legadoCbm: true, numero: '', cbmStatus: regAnt.resultado, alteradoEm: Date.now() });
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; return t;
+  }
+  const dataBR = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : hojeBR();
+  const minus = v => { v = String(v || '').trim().replace(/\.$/, ''); return v ? v.charAt(0).toLowerCase() + v.slice(1) : ''; };
+  const STATUS_PT = { 'Cuidado': 'CUIDADO', 'Alerta': 'ALERTA', 'Crítico': 'CRÍTICO' };
+  /* laudo em Cuidado/Alerta: decide entre ABERTURA (etiqueta) e UPDATE */
+  window.helmCbmAnormal = (eqId, reg, regAnt, extra) => {
+    const chave = eqId + '|' + (reg.subItem || '');
+    if(dados.tasks.some(t => t.tipo === 'CBM' && t.aguardandoHelm && t.cbmChave === chave)) return window.helmCriarTaskCbm(eqId, reg) ? 'etiqueta' : '';   /* etiqueta ainda não aberta: só atualiza */
+    let t0 = dados.tasks.find(t => t.tipo === 'CBM' && !t.fechada && !t.aguardandoHelm && t.cbmChave === chave);
+    if(!t0 && !regAnt) return window.helmCriarTaskCbm(eqId, reg) ? 'etiqueta' : '';                                                       /* entrou agora em Cuidado/Alerta: ABERTURA */
+    if(!t0) t0 = taskCbmLegado(eqId, regAnt); if(!t0) return '';
+    const antes = (regAnt && regAnt.resultado) || t0.cbmStatus || '', agora = reg.resultado;
+    const achado = minus(extra && extra.resumo) || minus(String(reg.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, ''));
+    const mudou = antes && antes !== agora;
+    const ocorrencia = `Nova amostra de óleo coletada em ${dataBR(reg.dataAmostra || reg.data)}. Análise do OILXPLORER ${mudou ? `mudou de ${STATUS_PT[antes] || antes} para ${STATUS_PT[agora] || agora}` : `continua em ${STATUS_PT[agora] || agora}`}${achado && !/^ver laudo$/i.test(achado) ? ': ' + achado : ''}. Mantido o monitoramento do equipamento.`;
+    const campos = { task: t0.numero || '', local: (t0.etiqueta || {}).local || 'Engine Room', data: hojeBR(), ocorrencia, status: 'Equipamento Operacional' };
+    const nova = { tipo: 'UPDATE I ATUALIZAÇÃO', nota: MODELOS_UP.UPDATE.montar(campos), campos, em: Date.now(), chave: 'cbm-update|' + (reg.id || ''), pendente: true, origem: 'laudo de óleo ' + (STATUS_PT[agora] || agora) };
+    const etq = Object.assign({}, t0.etiqueta || {}); if(etq.cabecalho && STATUS_EN[agora]) etq.cabecalho = etq.cabecalho.replace(/CBM-OIL \w+/, 'CBM-OIL ' + STATUS_EN[agora]);
+    const t = Object.assign({}, t0, { atualizacoes: [...(t0.atualizacoes || []), nova], cbmStatus: agora, etiqueta: etq, alteradoEm: Date.now() });
+    dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas(); renderHistTasks();
+    return 'update';
+  };
+  window.helmNotaFechamentoCbm = (eqId, reg, motivo, regAnt) => {
+    const chave = eqId + '|' + (reg.subItem || '');
+    let abertas = dados.tasks.filter(t => t.tipo === 'CBM' && !t.fechada && t.cbmChave === chave && !t.aguardandoHelm);
+    if(!abertas.length && regAnt){ const tl = taskCbmLegado(eqId, regAnt); if(tl) abertas = [tl]; }   /* já estava em Cuidado/Alerta antes, sem task no programa */
+    if(!abertas.length) return 0;
+    const dAm = (d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : hojeBR())(reg.dataAmostra || reg.data);
+    abertas.forEach(t0 => {
+      const campos = { task: t0.numero, tratamento: 'Colaborador de bordo', local: (t0.etiqueta || {}).local || 'Engine Room', data: hojeBR(),
+        execucao: [
+          motivo ? `Amostra de ${motivo.data} em condição ${motivo.resultado}${motivo.achado && !/^ver laudo$/i.test(motivo.achado) ? ': ' + motivo.achado.charAt(0).toLowerCase() + motivo.achado.slice(1).replace(/\.$/, '') : ''}` : '',
+          ...((motivo && motivo.feito) || []).map(f => 'Realizada ' + f.charAt(0).toLowerCase() + f.slice(1)),
+          `Realizada nova coleta de amostra de óleo em ${dAm}`,
+          `Análise do OILXPLORER com resultado em condição NORMAL${motivo && motivo.novo ? ': ' + motivo.novo.charAt(0).toLowerCase() + motivo.novo.slice(1).replace(/\.$/, '') : ', com os parâmetros dentro dos limites'}`,
+          motivo ? `Equipamento saiu da condição ${motivo.resultado} e voltou para a condição NORMAL` : ''
+        ].filter(Boolean).join('\n'), material: '', obs: 'Relatório em anexo', status: 'Equipamento Operacional' };
+      const nova = { tipo: 'FECHAMENTO DE TASK', nota: MODELOS_UP.FECHAMENTO.montar(campos), campos, em: Date.now(), chave: 'cbm-normal', pendente: true,
+        origem: 'laudo de óleo normal', fecharCbm: { eqId, subItem: reg.subItem || null, dataAmostra: dAm } };
+      const lst = [...(t0.atualizacoes || [])], k = lst.findIndex(a => a.pendente && a.fecharCbm);
+      if(k >= 0) lst[k] = nova; else lst.push(nova);   /* outro laudo normal antes de fechar: atualiza a mesma nota */
+      dados.tasks = [Object.assign({}, t0, { atualizacoes: lst, alteradoEm: Date.now() }), ...dados.tasks.filter(x => x.id !== t0.id)];
+    });
+    salvarLocal(); sincronizar(); renderAlertas();
+    return abertas.length;
   };
   const lerCbm = () => { const o = {}; document.querySelectorAll('[data-etqb]').forEach(i => { o[i.dataset.etqb] = i.value.trim(); }); if(cbmSel){ o.cbmChave = cbmSel.chave; if(cbmSel.reg) o.cbmId = cbmSel.reg.id; } return o; };
   const textoCbm = () => { const v = lerCbm(); return [v.cabecalho, ...ETQ_CBM.map(([k, l, rot]) => `${l} ${rot}: ${v[k] || ''}`)].filter(Boolean).join('\n'); };
@@ -8040,6 +8158,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     const q = ($tk('h-busca-tasks').value || '').toLowerCase().trim();
     const l = [...dados.tasks].sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0))
       .filter(t => tskFiltro === 'todas' || (tskFiltro === 'fechadas' ? t.fechada : !t.fechada))
+      .filter(t => t.fechada || !(t.aguardandoHelm || (t.legadoCbm && !(t.numero || '').trim())))   /* CBM de antes ainda sem nº: fica só no alerta até você pôr o nº */
       .filter(t => !q || [t.numero, t.tipo, t.equipHelm, t.manut, (t.etiqueta || {}).equipamento].join(' ').toLowerCase().includes(q));
     $tk('hist-tsk-status').textContent = l.length ? l.length + ' task(s).' : '';
     box.innerHTML = l.length ? l.map(t => {
