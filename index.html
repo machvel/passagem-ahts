@@ -4250,7 +4250,7 @@ document.getElementById('btn-gerar-passagem').addEventListener('click', async ()
         const statusTxt = textoCorrigido(m);
         const correcaoTxt = (m.tipo === 'Corretiva' && m.corrigido === true && m.correcao) ? ` (Correção: ${m.correcao})` : '';
         const resolvidoTxt = (m.tipo === 'CBM' && m.resolvidoCbm) ? (m.resolvidoCbmObs ? ` (Resolvido: ${m.resolvidoCbmObs})` : ' (Resolvido)') : '';
-        const resultadoTxt = (m.tipo === 'CBM' && m.resultado) ? ` — Resultado: ${m.resultado}${resolvidoTxt}` : '';
+        const resultadoTxt = (m.tipo === 'CBM' && m.resultado && !cbmSoColeta(m)) ? ` — Resultado: ${m.resultado}${resolvidoTxt}` : '';
         const idTxt = m.idFluig ? ` | ID Fluig: ${m.idFluig}` : '';
         return `[Diário ${fmtDate(m.data)}] ${m.tipo}: ${descricaoManut(m)}${m.horimetro ? ' (horímetro '+m.horimetro+'h)' : ''}${statusTxt}${resultadoTxt}${correcaoTxt}${idTxt}`;
       }).join('\n');
@@ -4418,8 +4418,14 @@ function migrarEDeduplicarServicos(){
 }
 
 function descricaoManut(m){
-  if(m.subItem) return m.subItem + (m.descricao ? ': ' + m.descricao : '');
-  return m.descricao;
+  let d = m.descricao;
+  /* laudo importado: deixa claro que é o RESULTADO do laboratório (e de qual amostra), não uma coleta feita nesse dia */
+  if(m.tipo === 'CBM' && m.origemLaudo){
+    const resto = String(d || '').replace(/^\s*amostra coletada\s*/i, '').trim();
+    d = 'Laudo de óleo' + (m.dataAmostra ? ' (amostra de ' + fmtDate(m.dataAmostra) + ')' : '') + (resto ? (resto.startsWith('(') ? ' ' : ': ') + resto : '');
+  }
+  if(m.subItem) return m.subItem + (d ? ': ' + d : '');
+  return d;
 }
 
 function distanciaLevenshtein(a, b){
@@ -4447,6 +4453,8 @@ function similaridadeTexto(a, b){
   return 1 - (distanciaLevenshtein(a, b) / maxLen);
 }
 
+/* registro só de COLETA (feito em Manutenção, não veio de laudo, sem resultado anormal): mostra só "Amostra coletada", sem "Resultado: Normal" */
+function cbmSoColeta(m){ return m && m.tipo === 'CBM' && !m.origemLaudo && !resultadoAnormal(m.resultado); }
 function manutencaoEhPendente(m){
   if(m.tipo === 'Corretiva' && (m.corrigido === false || m.statusEquip === 'nao_operacional')) return true;
   if(m.tipo === 'CBM' && (resultadoAnormal(m.resultado)) && !m.resolvidoCbm) return true;
@@ -5082,18 +5090,21 @@ function renderStatusAmostras(idDestino){
       const chave = chavePrazoColeta(eq.id, m.subItem, subTipo);
       if(!grupos[chave]) grupos[chave] = { equipId: eq.id, equipNome: eq.nome, subItem: m.subItem, subTipo };
       const g = grupos[chave];
-      if(!m.origemLaudo && (!g.ultimaColeta || m.data > g.ultimaColeta.data)) g.ultimaColeta = m;
+      /* última COLETA = a mais recente entre o que você registrou como coletado (data do registro) e a data da amostra dos laudos
+         (antes só contava o registro manual: um laudo de amostra mais nova não tirava o "vencida") */
+      const dCol = m.origemLaudo ? (m.dataAmostra || m.data) : m.data;
+      if(dCol && (!g.dataColeta || dCol > g.dataColeta || (dCol === g.dataColeta && !m.origemLaudo))){ g.ultimaColeta = m; g.dataColeta = dCol; }
       if(m.origemLaudo && (!g.ultimoLaudo || m.data >= g.ultimoLaudo.data)) g.ultimoLaudo = m;
     });
   });
-  Object.values(grupos).forEach(g => { if(!g.ultimaColeta) g.ultimaColeta = g.ultimoLaudo; });
+  Object.values(grupos).forEach(g => { if(!g.ultimaColeta){ g.ultimaColeta = g.ultimoLaudo; g.dataColeta = g.ultimoLaudo && (g.ultimoLaudo.dataAmostra || g.ultimoLaudo.data); } });
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   const itens = Object.values(grupos).map(g => {
     const chavePrazo = chavePrazoColeta(g.equipId, g.subItem, g.subTipo);
     const prazo = prazosColeta[chavePrazo];
     let diasRestantes = null;
     if(prazo){
-      const dataProxima = new Date(g.ultimaColeta.data+'T00:00:00');
+      const dataProxima = new Date(g.dataColeta+'T00:00:00');
       dataProxima.setDate(dataProxima.getDate() + prazo);
       diasRestantes = Math.round((dataProxima - hoje) / (1000*60*60*24));
     }
@@ -5197,7 +5208,7 @@ function renderStatusAmostras(idDestino){
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
           <div>
             <div style="color:#1a2332;font-size:12px;font-weight:600;">${icone} ${it.numEquip ? `<span title="Número do equipamento no laboratório" style="display:inline-block;background:#1a2332;color:#fff;border-radius:4px;padding:1px 5px;font-size:10.5px;font-weight:700;margin-right:3px;">Nº ${esc(it.numEquip)}</span>` : ''}${esc(it.nomeExib)}${it.labelAmostra && it.labelAmostra.toUpperCase().replace(/\s+/g,'') !== it.nomeExib.toUpperCase().replace(/\s+/g,'') ? ` <span style="color:#6b7688;font-weight:400;">(${esc(it.labelAmostra)})</span>` : ''}</div>
-            <div style="color:#6b7688;font-size:10px;">coletado ${fmtDate(g.ultimaColeta.data)} — ${diasTxt}</div>
+            <div style="color:#6b7688;font-size:10px;">coletado ${fmtDate(g.dataColeta)} — ${diasTxt}</div>
             <div style="color:#6b7688;font-size:10px;">${g.ultimoLaudo ? `último laudo recebido em ${fmtDate(g.ultimoLaudo.data)}` : 'nenhum laudo recebido ainda'}</div>
             ${infoExtra.length ? `<div style="color:#6b7688;font-size:10px;">${esc(infoExtra.join(' · '))}</div>` : ''}
             <span class="link-editar-prazo-status" data-chave="${escA(it.chavePrazo)}" style="font-size:9.5px;color:#3b6fd6;text-decoration:underline;cursor:pointer;">${it.situacao === 'semprazo' ? 'definir prazo' : 'editar prazo'}</span>
@@ -5274,7 +5285,7 @@ document.getElementById('btn-consultar-diario').addEventListener('click', () => 
       if(palavraBusca && !descricaoManut(m).toLowerCase().includes(palavraBusca)) return;
       let statusTxt = '';
       if(m.tipo === 'Corretiva') statusTxt = m.corrigido ? textoCorrigido(m) : ' — Não corrigido';
-      if(m.tipo === 'CBM' && m.resultado) statusTxt = ` — Resultado: ${m.resultado}`;
+      if(m.tipo === 'CBM' && m.resultado && !cbmSoColeta(m)) statusTxt = ` — Resultado: ${m.resultado}`;
       const idTxt = m.idFluig ? ` | ID Fluig: ${idFluigComNomes(m.idFluig)}` : '';
       const pendente = m.tipo === 'Corretiva' && m.corrigido === false;
       const cbmPendente = manutencaoEhPendente(m) && m.tipo === 'CBM';
@@ -5839,7 +5850,7 @@ function getItensPendentes(){
 }
 function renderItemPendenteHtml(it){
   const idTxt = it.m.idFluig ? ` | ID Fluig: ${idFluigComNomes(it.m.idFluig)}` : '';
-  const resultadoTxt = it.m.tipo === 'CBM' && it.m.resultado ? ` — Resultado: ${it.m.resultado}` : '';
+  const resultadoTxt = it.m.tipo === 'CBM' && it.m.resultado && !cbmSoColeta(it.m) ? ` — Resultado: ${it.m.resultado}` : '';
   const ehCorretivaPendente = it.m.tipo === 'Corretiva' && it.m.corrigido === false;
   const ehCbmPendente = it.m.tipo === 'CBM';
   return `<div class="pend-item" style="cursor:default;">
@@ -6110,7 +6121,7 @@ function buildReport(){
         const statusTxt = textoCorrigido(m);
         const correcaoTxt = (m.tipo === 'Corretiva' && m.corrigido === true && m.correcao) ? ` (Correção: ${m.correcao})` : '';
         const resolvidoTxt = (m.tipo === 'CBM' && m.resolvidoCbm) ? (m.resolvidoCbmObs ? ` (Resolvido: ${m.resolvidoCbmObs})` : ' (Resolvido)') : '';
-        const resultadoTxt = (m.tipo === 'CBM' && m.resultado) ? ` — Resultado: ${m.resultado}${resolvidoTxt}` : '';
+        const resultadoTxt = (m.tipo === 'CBM' && m.resultado && !cbmSoColeta(m)) ? ` — Resultado: ${m.resultado}${resolvidoTxt}` : '';
         const idTxt = m.idFluig ? ` | ID Fluig: ${m.idFluig}` : '';
         return `[Diário ${fmtDate(m.data)}] ${m.tipo}: ${descricaoManut(m)}${m.horimetro ? ' (horímetro '+m.horimetro+'h)' : ''}${statusTxt}${resultadoTxt}${correcaoTxt}${idTxt}`;
       }).join('\n');
@@ -6997,6 +7008,41 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
 });
 
 let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
+/* ===== ajusta o texto das passagens JÁ SALVAS (histórico): coleta = "Amostra coletada" sem "Resultado: Normal";
+   laudo = "Laudo de óleo (amostra de dd/mm/aaaa)". Confere cada linha com o registro de CBM do mesmo dia/equipamento.
+   Não mexe em mais nada da passagem; roda ao abrir e só grava se algo mudou (pode rodar de novo sem estragar). */
+function ajustarTextoCbmPassagens(){
+  const descAntiga = m => m.subItem ? m.subItem + (m.descricao ? ': ' + m.descricao : '') : (m.descricao || '');
+  let mudou = 0;
+  (entries || []).forEach(en => {
+    Object.keys(en.equip || {}).forEach(eqId => {
+      const eq = en.equip[eqId]; if(!eq || typeof eq.obs !== 'string' || eq.obs.indexOf('CBM: ') < 0) return;
+      const regs = (manutencoesDiarias[eqId] || []).filter(m => m.tipo === 'CBM');
+      if(!regs.length) return;
+      const novo = eq.obs.split('\n').map(linha => {
+        const mt = linha.match(/^\[Diário (\d{2})\/(\d{2})\/(\d{4})\] CBM: (.*)$/); if(!mt) return linha;
+        const data = `${mt[3]}-${mt[2]}-${mt[1]}`, resto = mt[4];
+        const r = regs.filter(m => m.data === data && descAntiga(m) && resto.startsWith(descAntiga(m)))
+          .sort((a, b) => descAntiga(b).length - descAntiga(a).length)[0];
+        if(!r) return linha;
+        let depois = resto.slice(descAntiga(r).length);
+        if(cbmSoColeta(r)) depois = depois.replace(' — Resultado: ' + r.resultado, '');
+        const nova = `[Diário ${mt[1]}/${mt[2]}/${mt[3]}] CBM: ${descricaoManut(r)}${depois}`;
+        return nova;
+      }).join('\n');
+      if(novo !== eq.obs){ eq.obs = novo; mudou++; }
+    });
+  });
+  return mudou;
+}
+initialLoadPromise.then(async () => {
+  try {
+    const n = ajustarTextoCbmPassagens(); if(!n) return;
+    await localStorageSet('passagens_ahts', JSON.stringify(entries)); salvarNuvem();
+    try { renderHistorico(); } catch(e){}
+    console.log('Histórico: texto de CBM ajustado em', n, 'equipamento(s) das passagens salvas');
+  } catch(e){ console.warn('ajuste do histórico CBM:', e); }
+}).catch(() => {});
 initialLoadPromise.then(() => setTimeout(() => { reprocessarCbmUmaVez().catch(e => console.warn(e)); }, 5000)).catch(() => {});   /* CBM: revisão única dos laudos recentes */
 /* ===== ATUALIZAÇÃO AO VIVO: o que outro computador/celular grava aparece aqui sozinho, em segundos (sem reiniciar) =====
    Escuta o documento da nuvem. Não mexe enquanto você está digitando (espera terminar) nem quando aqui tem coisa
