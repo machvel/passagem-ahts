@@ -2048,7 +2048,6 @@ const SECOES = [
     {id:'ger_3', nome:'Ar Condicionado', tipo:'gerais'},
     {id:'ger_4', nome:'Sistema Hidróforo', tipo:'gerais'},
     {id:'ger_5', nome:'Filtros CJC', tipo:'gerais'},
-    {id:'ger_6', nome:'Servo', tipo:'gerais'},
     {id:'ger_7', nome:'ETE', tipo:'gerais'},
     {id:'ger_8', nome:'OWS', tipo:'gerais'},
     {id:'ger_9', nome:'Chiller', tipo:'gerais'},
@@ -2072,6 +2071,7 @@ const SECOES = [
     {id:'ger_22', nome:'Trolley', tipo:'gerais'},
     {id:'ger_23', nome:'Anchor Windlass', tipo:'gerais'},
     {id:'ger_29', nome:'Bombas Hidráulicas', tipo:'gerais'},
+    {id:'ger_6', nome:'Servo', tipo:'gerais'},
     {id:'ger_18', nome:'Triplex', tipo:'gerais'},
     {id:'ger_19', nome:'Alars', tipo:'gerais'}
   ]}
@@ -2253,7 +2253,8 @@ const MANUSEIO_ANCORA_OLEO_ITENS = [
   {equipId:'ger_23', subItem:null, label:'WINDLESS'},
   {equipId:'ger_18', subItem:'Triplex BB', label:'TRIPLEX#1'},
   {equipId:'ger_18', subItem:'Triplex BE', label:'TRIPLEX#2'},
-  {equipId:'ger_19', subItem:null, label:"ALAR'S"}
+  {equipId:'ger_19', subItem:null, label:"ALAR'S"},
+  {equipId:'ger_6', subItem:null, label:'SERVO'}
 ];
 function chaveManuseioAncora(label){ return `ancora|${label}`; }
 const EQUIP_IDS_OLEO = Array.from(new Set(Object.keys(MAPA_AMOSTRA_EQUIP).map(k => k.split('|')[0])));
