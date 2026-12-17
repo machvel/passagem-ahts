@@ -7008,6 +7008,17 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
 });
 
 let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
+/* CBM "Triplex" sem BB/BE: esse equipamento não existe (só Triplex BB e Triplex BE). Os registros de CBM do Triplex sem sub-item
+   passam para o Triplex BE (o registro fala do BE) — pedido do CFM em 17/12/2026. Corretivas etc. do Triplex não mudam. */
+initialLoadPromise.then(async () => {
+  try {
+    const mover = (manutencoesDiarias.ger_18 || []).filter(m => m.tipo === 'CBM' && !m.subItem);
+    if(!mover.length) return;
+    mover.forEach(m => { m.subItem = 'Triplex BE'; if(!m.subTipoColeta) m.subTipoColeta = 'oleo'; });
+    await salvarManutencoesDiarias();
+    console.log('CBM do "Triplex" sem BB/BE passado para Triplex BE:', mover.length, 'registro(s)');
+  } catch(e){ console.warn('Triplex BE:', e); }
+}).catch(() => {});
 /* ===== tipo de óleo e frequência de coleta (dias) pela tabela do laboratório "Resumo de amostragem 2026" (17/12/2026).
    Nº do ponto de amostragem → [produto, frequência]. Aplica UMA vez (marca na nuvem); depois disso vale o que você editar. */
 const TABELA_LAB_2026 = {'001':['MOBILGARD ADL 40',30], '002':['MOBILGARD ADL 40',30], '003':['MOBILGARD ADL 40',30], '004':['MOBILGARD ADL 40',30], '005':['MOBILGEAR 600 XP 150',90], '006':['MOBILGEAR 600 XP 150',90], '007':['MOBIL DTE 10 EXCEL 68',90], '008':['MOBIL DTE 10 EXCEL 68',90], '009':['MOBIL DTE 10 EXCEL 46',90], '010':['MOBIL DTE 10 EXCEL 46',90], '011':['MOBILGEAR 600 XP 68',90], '012':['MOBILGEAR 600 XP 68',90], '013':['MOBILGEAR 600 XP 68',90], '014':['MOBILGEAR 600 XP 68',90], '015':['MOBILGEAR 600 XP 68',90], '016':['MOBIL DTE 10 EXCEL 32',120], '017':['MOBIL DTE 10 EXCEL 32',120], '018':['MOBIL DELVAC MODERN 15W-40 SD V3',30], '019':['MOBIL DELVAC MODERN 15W-40 SD V3',30], '020':['MOBIL DELVAC MODERN 15W-40 SD V3',30], '021':['MOBIL DELVAC MODERN 15W-40 SD V3',30], '022':['MOBIL DELVAC MODERN 15W-40 SD V3',120], '023':['MOBILGEAR 600 XP 320',120], '024':['MOBILGEAR 600 XP 320',120], '025':['MOBILGEAR 600 XP 320',120], '027':['MOBIL DTE 10 EXCEL 32',90], '028':['MOBIL DTE 10 EXCEL 100',90], '029':['MOBIL DTE 10 EXCEL 32',90], '030':['MOBIL DTE 10 EXCEL 32',120], '031':['MOBIL DTE 10 EXCEL 32',120], '032':['MOBIL DTE 10 EXCEL 32',120], '033':['MOBIL DTE 10 EXCEL 32',120], '034':['MOBIL DTE 10 EXCEL 32',90], '035':['MOBIL DTE 10 EXCEL 46',90], '036':['MOBIL DTE 10 EXCEL 46',90], '037':['MOBIL DTE 10 EXCEL 46',90], '038':['MOBIL DTE 10 EXCEL 46',90], '039':['MOBIL DTE 10 EXCEL 46',90], '040':['MOBIL DTE 10 EXCEL 46',90], '041':['MOBILGEAR 600 XP 150',120], '042':['MOBILGEAR 600 XP 150',120], '043':['MOBILGEAR 600 XP 150',120], '044':['MOBILGEAR 600 XP 150',120], '045':['MOBILGEAR 600 XP 150',120], '046':['MOBILGEAR 600 XP 150',120], '047':['MOBIL DTE 10 EXCEL 100',120], '048':['MOBIL RARUS 827',180], '049':['MOBIL RARUS 827',180], '050':['MOBIL DTE 10 EXCEL 100',120]};
