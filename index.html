@@ -3441,6 +3441,7 @@ Responda SOMENTE com um JSON válido, sem markdown, sem texto antes ou depois, e
       "resultadoLaboratorio": "Normal" | "Cuidado" | "Alerta",
       "valoresExtraidos": { "<nome do parâmetro>": <valor>, ... },
       "resumoAchados": "<resumo curto, 1 frase em português, baseado no bloco Comments>",
+      "recomendacoes": ["<cada AÇÃO recomendada pelo laboratório no bloco Comments/Recommendations, traduzida para o português, no infinitivo e curta (ex: Trocar o óleo, Verificar a fonte de contaminação por água, Coletar nova amostra em 250 horas); lista vazia se o laudo não recomendar nada>"],
       "tendencia": "piorando" | "melhorando" | "estavel",
       "tendenciaPreocupante": true | false,
       "resumoTendencia": "<se a tendência for piorando ou melhorando, explique em 1 frase em português citando o parâmetro e os valores (ex: ferro caiu de 27 para 19 ppm); se for estavel, string vazia>"
@@ -3455,6 +3456,7 @@ Regras:
 - Em "valoresExtraidos" coloque no máximo 8 parâmetros principais da última coluna (viscosidade, oxidação, água, TBN, ferro, cobre, estanho, código ISO), com os números como impressos.
 - "tendencia" compara a ÚLTIMA coluna com as colunas anteriores (e com o histórico abaixo), olhando principalmente os parâmetros citados no bloco Comments e os metais de desgaste: "piorando" se houver piora clara (valores subindo em direção ao limite ou se afastando do normal); "melhorando" se houver melhora clara (valores voltando em direção ao normal); "estavel" nos demais casos, inclusive quando a variação for pequena ou sem direção definida.
 - "tendenciaPreocupante" deve ser true somente quando "tendencia" for "piorando".
+- Em "recomendacoes" coloque SOMENTE o que o laboratório recomenda fazer (ações), uma por item, sem repetir o diagnóstico; no máximo 6 itens.
 - Seja conciso e não use aspas duplas dentro dos textos.
 
 Lista de equipamentos possíveis (use exatamente um desses nomes em "equipamentoIdentificado"):
@@ -3583,6 +3585,7 @@ function renderResultadoLaudos(){
       <div style="font-size:10px;color:var(--text-faint);margin-bottom:4px;">${esc(r.arquivo)}${r.dataAmostra ? ' · amostra de ' + esc(r.dataAmostra) : ''}</div>
       ${linhaLaudo(r)}
       <div style="font-size:10.5px;color:var(--text-dim);margin-bottom:4px;">${esc(r.resumoAchados || '')}</div>
+      ${Array.isArray(r.recomendacoes) && r.recomendacoes.length ? `<div style="font-size:10.5px;color:var(--text-dim);margin-bottom:4px;"><b>Recomendações:</b> ${esc(r.recomendacoes.join(' · '))}</div>` : ''}
       ${r.tendenciaPreocupante && !resultadoAnormal(r.resultadoLaboratorio) ? `<div style="background:var(--amber-dim);border-left:3px solid var(--amber);border-radius:0 6px 6px 0;padding:6px 9px;margin-top:4px;">
         <div style="color:var(--amber);font-size:10px;font-weight:600;">⚠ Atenção precoce</div>
         <div style="color:var(--amber);font-size:9.5px;">${esc(r.resumoTendencia || '')}</div>
@@ -3635,7 +3638,8 @@ async function confirmarLaudosProcessados(){
     const novoCbm = {
       id: uid(), data: hojeStr, dataAmostra, descricao: descricaoFinal, subItem: info.subItem, horimetro: '', tipo: 'CBM',
       corrigido: null, idFluig: '', statusEquip: null, resultado, subTipoColeta: 'oleo',
-      atencaoPrecoce: !!r.tendenciaPreocupante, notaAtencaoPrecoce: r.resumoTendencia || '', tendencia: r.tendencia || 'estavel', origemLaudo: true
+      atencaoPrecoce: !!r.tendenciaPreocupante, notaAtencaoPrecoce: r.resumoTendencia || '', tendencia: r.tendencia || 'estavel', origemLaudo: true,
+      recomendacoes: (Array.isArray(r.recomendacoes) ? r.recomendacoes : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 6)
     };
     manutencoesDiarias[info.equipId].push(novoCbm);
     const chaveHist = chaveAmostraMapa(info.equipId, info.subItem);
@@ -7510,7 +7514,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       const achado = e.reg ? String(e.reg.notaAtencaoPrecoce || e.reg.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, '').replace(/^\s*(Piorando|Atenção|Melhorando):\s*/i, '').trim() : '';
       camposSalvos = Object.assign({}, camposSalvos, {
         evento: 'Após recebimento da análise de óleo do OILXPLORER foi identificado que ' + (achado ? achado.charAt(0).toLowerCase() + achado.slice(1) : '') + (achado && !/[.!]$/.test(achado) ? '.' : ''),
-        medidas: 'Realizar a substituição do óleo do cárter do mancal, conforme janela operacional\nColetar outra amostra, para continuar monitorando o desempenho do equipamento e avaliando tendências progressivas ou regressivas.',
+        medidas: medidasDoLaudo(e.reg),
         obs: 'Relatório em anexo', status: 'Equipamento Operacional' });
       renderCampos();
       const f = box.querySelector(e.reg ? '[data-etqb="problema"]' : '[data-etqb="dataProblema"]'); f.focus();
@@ -7529,6 +7533,10 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     }
     return `Oil analysis classified as ${st}: ` + (txt ? txt + '.' : '');
   }
+  /* ações a tomar: as recomendações do laudo; sem recomendação, o texto padrão de antes */
+  const MEDIDAS_PADRAO = 'Realizar a substituição do óleo do cárter do mancal, conforme janela operacional\nColetar outra amostra, para continuar monitorando o desempenho do equipamento e avaliando tendências progressivas ou regressivas.';
+  const acoesLaudo = reg => (reg && Array.isArray(reg.recomendacoes) ? reg.recomendacoes : []).map(x => String(x).trim().replace(/\.$/, '')).filter(Boolean);
+  const medidasDoLaudo = reg => { const a = acoesLaudo(reg); return a.length ? a.join('\n') : MEDIDAS_PADRAO; };
   window.helmCriarTaskCbm = (eqId, reg) => {
     const m = Object.assign({ eqId }, reg), st = STATUS_EN[m.resultado]; if(!st) return false;
     const it = cadastroDe(m) || {}, n = numLab(m);
@@ -7536,14 +7544,14 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       fabricante: it.fabricante || '', modelo: it.modelo || '', dataProblema: dataCurta(m.dataAmostra || m.data), problema: problemaIngles(m, st), cbmId: m.id };
     const achado = String(m.notaAtencaoPrecoce || m.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, '').replace(/^\s*(Piorando|Atenção|Melhorando):\s*/i, '').trim();
     const campos = { evento: 'Após recebimento da análise de óleo do OILXPLORER foi identificado que ' + (achado ? achado.charAt(0).toLowerCase() + achado.slice(1) : '') + (achado && !/[.!]$/.test(achado) ? '.' : ''),
-      medidas: 'Realizar a substituição do óleo do cárter do mancal, conforme janela operacional\nColetar outra amostra, para continuar monitorando o desempenho do equipamento e avaliando tendências progressivas ou regressivas.',
+      medidas: medidasDoLaudo(m),
       obs: 'Relatório em anexo', status: 'Equipamento Operacional' };
     const etqTxt = [etiqueta.cabecalho, ...ETQ_CBM.map(([k, l, rot]) => `${l} ${rot}: ${etiqueta[k] || ''}`)].join('\n');
     const nota = etqTxt + '\n\n' + CAMPOS_NOTA['CBM|ABERTURA DE TASK'].montar(campos);
     /* não repete: se já há etiqueta de CBM esperando abrir no HELM para o mesmo equipamento, ela é atualizada */
     const ja = dados.tasks.find(t => t.tipo === 'CBM' && t.aguardandoHelm && t.cbmChave === m.eqId + '|' + (m.subItem || ''));
     const t = Object.assign({}, ja || { id: uid(), criadoEm: Date.now() }, { tipo: 'CBM', numero: ja ? ja.numero || '' : '', etiqueta, notaTipo: 'ABERTURA DE TASK', nota, campos,
-      aguardandoHelm: true, cbmChave: m.eqId + '|' + (m.subItem || ''), alteradoEm: Date.now(), origem: 'laudo de óleo' });
+      aguardandoHelm: true, cbmChave: m.eqId + '|' + (m.subItem || ''), cbmAmostra: m.dataAmostra || m.data || '', alteradoEm: Date.now(), origem: 'laudo de óleo' });
     dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas(); return true;
   };
   /* laudo NORMAL depois de Cuidado/Alerta: gera a nota de FECHAMENTO da task de CBM do mesmo equipamento e põe no alerta.
@@ -7568,15 +7576,22 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     let t0 = dados.tasks.find(t => t.tipo === 'CBM' && !t.fechada && !t.aguardandoHelm && t.cbmChave === chave);
     if(!t0 && !regAnt) return window.helmCriarTaskCbm(eqId, reg) ? 'etiqueta' : '';                                                       /* entrou agora em Cuidado/Alerta: ABERTURA */
     if(!t0) t0 = taskCbmLegado(eqId, regAnt); if(!t0) return '';
-    if((t0.atualizacoes || []).some(a => a.chave === 'cbm-update|' + (reg.id || ''))) return '';   /* esse laudo já gerou UPDATE */
+    /* laudo reimportado (mesma amostra): não duplica. Se a nota ainda está no alerta, ela é refeita (ex.: agora com as recomendações) */
+    const amostra = reg.dataAmostra || reg.data || '';
+    const mesmaDaAbertura = t0.cbmAmostra ? t0.cbmAmostra === amostra : (!t0.legadoCbm && (t0.etiqueta || {}).dataProblema && t0.etiqueta.dataProblema === dataCurta(amostra));
+    if(mesmaDaAbertura) return '';
+    const chaveUp = 'cbm-update|' + chave + '|' + amostra;
+    const jaUp = (t0.atualizacoes || []).findIndex(a => a.chave === chaveUp || a.chave === 'cbm-update|' + (reg.id || ''));
+    if(jaUp >= 0 && !t0.atualizacoes[jaUp].pendente) return '';   /* esse laudo já gerou UPDATE e você já copiou */
     const antes = (regAnt && regAnt.resultado) || t0.cbmStatus || '', agora = reg.resultado;
     const achado = minus(extra && extra.resumo) || minus(String(reg.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, ''));
     const mudou = antes && antes !== agora;
-    const ocorrencia = `Nova amostra de óleo coletada em ${dataBR(reg.dataAmostra || reg.data)}. Análise do OILXPLORER ${mudou ? `mudou de ${STATUS_PT[antes] || antes} para ${STATUS_PT[agora] || agora}` : `continua em ${STATUS_PT[agora] || agora}`}${achado && !/^ver laudo$/i.test(achado) ? ': ' + achado : ''}. Mantido o monitoramento do equipamento.`;
+    const ocorrencia = `Nova amostra de óleo coletada em ${dataBR(reg.dataAmostra || reg.data)}. Análise do OILXPLORER ${mudou ? `mudou de ${STATUS_PT[antes] || antes} para ${STATUS_PT[agora] || agora}` : `continua em ${STATUS_PT[agora] || agora}`}${achado && !/^ver laudo$/i.test(achado) ? ': ' + achado : ''}.` + (acoesLaudo(reg).length ? `\n\nAÇÕES RECOMENDADAS PELO LABORATÓRIO:\n${acoesLaudo(reg).map(x => '- ' + x).join('\n')}` : ' Mantido o monitoramento do equipamento.');
     const campos = { task: t0.numero || '', local: (t0.etiqueta || {}).local || 'Engine Room', data: hojeBR(), ocorrencia, status: 'Equipamento Operacional' };
-    const nova = { tipo: 'UPDATE I ATUALIZAÇÃO', nota: MODELOS_UP.UPDATE.montar(campos), campos, em: Date.now(), chave: 'cbm-update|' + (reg.id || ''), pendente: true, origem: 'laudo de óleo ' + (STATUS_PT[agora] || agora) };
+    const nova = { tipo: 'UPDATE I ATUALIZAÇÃO', nota: MODELOS_UP.UPDATE.montar(campos), campos, em: Date.now(), chave: chaveUp, pendente: true, origem: 'laudo de óleo ' + (STATUS_PT[agora] || agora) };
     const etq = Object.assign({}, t0.etiqueta || {}); if(etq.cabecalho && STATUS_EN[agora]) etq.cabecalho = etq.cabecalho.replace(/CBM-OIL \w+/, 'CBM-OIL ' + STATUS_EN[agora]);
-    const t = Object.assign({}, t0, { atualizacoes: [...(t0.atualizacoes || []), nova], cbmStatus: agora, etiqueta: etq, alteradoEm: Date.now() });
+    const lstUp = [...(t0.atualizacoes || [])]; if(jaUp >= 0) lstUp[jaUp] = nova; else lstUp.push(nova);
+    const t = Object.assign({}, t0, { atualizacoes: lstUp, cbmStatus: agora, etiqueta: etq, alteradoEm: Date.now() });
     dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas(); renderHistTasks();
     return 'update';
   };
