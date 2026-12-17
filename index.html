@@ -2746,12 +2746,29 @@ function buildOleoMultiHtml(item, idsPermitidos){
           const eqId = secaoAtual.itens[0].id, marcado = item.oleoEquips.includes(eqId) && (item.oleoSubItens[eqId] || []).includes(sub);
           return `<div class="oleo-equip-btn" data-equip-id="${escA(eqId)}" data-sub="${escA(sub)}" style="background:${marcado?'var(--accent-dim)':'var(--panel-2)'};border:1px solid ${marcado?'var(--accent)':'var(--border)'};border-radius:6px;padding:8px 10px;text-align:center;color:${marcado?'var(--accent)':'var(--text-dim)'};font-size:11px;cursor:pointer;">${esc(labelCbmOleoSubitem(eqId, sub))}</div>`;
         }).join('')
+    : secaoAtual && item.oleoAbrirSub && secaoAtual.itens.some(it => it.id === item.oleoAbrirSub)
+      /* abriu um equipamento com sub-itens (ex.: Mancais): mostra só os sub-itens dele + Voltar */
+      ? `<div class="oleo-equip-btn" data-voltar-sub="1" style="background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;text-align:center;color:var(--text-dim);font-size:11px;cursor:pointer;white-space:nowrap;">← Voltar</div>`
+        + subitensParaCbmOleo(item.oleoAbrirSub).map(sub => {
+            const it = secaoAtual.itens.find(x => x.id === item.oleoAbrirSub);
+            const marcado = item.oleoEquips.includes(it.id) && (item.oleoSubItens[it.id] || []).includes(sub);
+            const nomeBase = '';
+            return `<div class="oleo-equip-btn" data-equip-id="${escA(it.id)}" data-sub="${escA(sub)}" style="background:${marcado?'var(--accent-dim)':'var(--panel-2)'};border:1px solid ${marcado?'var(--accent)':'var(--border)'};border-radius:6px;padding:8px 10px;text-align:center;color:${marcado?'var(--accent)':'var(--text-dim)'};font-size:11px;font-weight:${marcado?'600':'400'};cursor:pointer;white-space:nowrap;">${marcado?'☑':'☐'} ${esc(labelCbmOleoSubitem(it.id, sub))}</div>`;
+          }).join('')
     : secaoAtual ? secaoAtual.itens.map(it => {
+        /* equipamento com sub-itens (ex.: Mancais): um botão só; ao tocar, os outros somem e aparecem os sub-itens dele */
+        if(subitensParaCbmOleo(it.id).length){
+          const n = item.oleoEquips.includes(it.id) ? (item.oleoSubItens[it.id] || []).length : 0, marcado = n > 0;
+          return `<div class="oleo-equip-btn" data-abrir-sub="${escA(it.id)}" style="background:${marcado?'var(--accent-dim)':'var(--panel-2)'};border:1px solid ${marcado?'var(--accent)':'var(--border)'};border-radius:6px;padding:8px 10px;text-align:center;color:${marcado?'var(--accent)':'var(--text-dim)'};font-size:11px;font-weight:${marcado?'600':'400'};cursor:pointer;white-space:nowrap;">${marcado?'☑':'☐'} ${esc(it.nome)}${n ? ' (' + n + ')' : ''} ›</div>`;
+        }
         const marcado = item.oleoEquips.includes(it.id);
         return `<div class="oleo-equip-btn" data-equip-id="${escA(it.id)}" style="background:${marcado?'var(--accent-dim)':'var(--panel-2)'};border:1px solid ${marcado?'var(--accent)':'var(--border)'};border-radius:6px;padding:8px 10px;text-align:center;color:${marcado?'var(--accent)':'var(--text-dim)'};font-size:11px;font-weight:${marcado?'600':'400'};cursor:pointer;white-space:nowrap;">${marcado?'☑':'☐'} ${esc(it.nome)}</div>`;
       }).join('') : '');
 
-  const cardsHtml = item.oleoEquips.map(equipId => {
+  /* equipamentos com sub-itens (ex.: Mancais, com a tabela de 1P…SG2) vão para o fim, para a tabela não ficar no meio dos outros */
+  const temSubOleo = id => !id.startsWith('ancora|') && (!!SUBITENS_POR_EQUIP[id] || !!SUBITENS_CBM_OLEO_EXTRA[id]);
+  const ordemOleo = [...item.oleoEquips.filter(id => !temSubOleo(id)), ...item.oleoEquips.filter(temSubOleo)];
+  const cardsHtml = ordemOleo.map(equipId => {
     if(equipId.startsWith('ancora|')){
       const label = equipId.slice('ancora|'.length);
       const info = MANUSEIO_ANCORA_OLEO_ITENS.find(it => it.label === label);
@@ -2792,7 +2809,7 @@ function buildOleoMultiHtml(item, idsPermitidos){
         return renderOleoResultCard(chave, `${equipInfo.nome}: ${labelCbmOleoSubitem(equipId, sub)}`, det, prazoInfo, oleoInfo, horimetroInfo);
       }).join('');
       const secEq = SECOES.find(sc => sc.itens.some(it => it.id === equipId));
-      if(secEq && secEq.itens.length === 1) return subCards;   /* itens já marcados nos botões de cima */
+      if(secEq) return subCards;   /* itens já marcados nos botões de cima (Mancais, Compressores…) */
       return `<div style="background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:8px;">
         <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:6px;">${esc(equipInfo.nome)} — selecione o(s) item(ns)</div>
         <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">${opcoesSub}</div>
@@ -3122,6 +3139,10 @@ SECOES.forEach(sec => sec.itens.forEach(it => {
 }));
 /* compressores de ar: um horímetro para cada um no Registro diário */
 ITENS_COM_HORIMETRO.push({id:'comp1', nome:'Compressor de Ar 1', tipo:'simples', horimetro:true}, {id:'comp2', nome:'Compressor de Ar 2', tipo:'simples', horimetro:true});
+/* geradores de eixo: SG#1 e SG#2 com horímetro no Registro diário (logo depois das redutoras) */
+(() => { const sgs = [{id:'sg1', nome:'SG#1', tipo:'simples', horimetro:true}, {id:'sg2', nome:'SG#2', tipo:'simples', horimetro:true}];
+  const iRed = ITENS_COM_HORIMETRO.map(i => i.id).lastIndexOf('red_be');
+  if(iRed >= 0) ITENS_COM_HORIMETRO.splice(iRed + 1, 0, ...sgs); else ITENS_COM_HORIMETRO.push(...sgs); })();
 
 const MOTORES_ITEMS = [];
 SECOES.forEach(sec => sec.itens.forEach(it => {
@@ -3218,6 +3239,12 @@ function idFluigComNomes(idFluigStr){
 /* horímetro próprio de um item (ex.: Compressor de Ar 1 -> comp1, lançado no Registro diário) */
 function idHorimetro(equipId, sub){
   if(equipId === 'comp' && sub){ const n = (String(sub).match(/(\d+)\s*$/) || [])[1]; if(n) return 'comp' + n; }
+  /* mancais da linha de eixo: BB (1P, 2P, 3P) usam o horímetro da Redutora BB; BE (1S, 2S, 3S) o da Redutora BE */
+  if(equipId === 'ger_12' && /^[1-3]P$/i.test(String(sub || '').trim())) return 'red_bb';
+  if(equipId === 'ger_12' && /^[1-3]S$/i.test(String(sub || '').trim())) return 'red_be';
+  /* mancais DE/NDE dos geradores de eixo: o horímetro é o do SG#1 / SG#2 */
+  if(equipId === 'ger_12' && /^(N?DE) SG1$/i.test(String(sub || '').trim())) return 'sg1';
+  if(equipId === 'ger_12' && /^(N?DE) SG2$/i.test(String(sub || '').trim())) return 'sg2';
   return equipId;
 }
 /* " — Corrigido em 06/11/2026" (sem data nas correções antigas) */
@@ -3953,10 +3980,12 @@ function renderManutencaoDraft(){
     }
     if(usaMultiOleo){
       const selOleoCategoria = row.querySelector('.sel-oleo-categoria');
-      if(selOleoCategoria) selOleoCategoria.addEventListener('change', e => { item.categoriaEquip = e.target.value; renderManutencaoDraft(); });
+      if(selOleoCategoria) selOleoCategoria.addEventListener('change', e => { item.categoriaEquip = e.target.value; item.oleoAbrirSub = null; renderManutencaoDraft(); });
       const oleoGrid = row.querySelector('.oleo-equip-grid');
       if(oleoGrid){
         oleoGrid.addEventListener('click', e => {
+          const nav = e.target.closest('[data-abrir-sub], [data-voltar-sub]');
+          if(nav){ item.oleoAbrirSub = nav.dataset.abrirSub || null; renderManutencaoDraft(); return; }
           const btn = e.target.closest('[data-equip-id]');
           if(!btn) return;
           const id = btn.dataset.equipId;
@@ -7481,7 +7510,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     return { data: m.data.split('-').reverse().join('/'), descricao: m.descricao || '', horas };
   }
   /* Current Hour = horímetro do dia em que a nota é aberta (thruster usa o horímetro do VFD dele; SG não tem horímetro) */
-  const horIdDe = e => !e.equipId || e.equipId === 'ge' ? null : (EQUIP_ITEM_MAP[e.equipId + '_vfd'] ? e.equipId + '_vfd' : e.equipId);
+  const horIdDe = e => e.equipId === 'ge' ? (/BB$/.test(e.subItem || '') ? 'sg1' : /BE$/.test(e.subItem || '') ? 'sg2' : null) : !e.equipId ? null : (EQUIP_ITEM_MAP[e.equipId + '_vfd'] ? e.equipId + '_vfd' : e.equipId);
   function horimetroDoDia(e){
     const id = horIdDe(e); if(!id || typeof leituras === 'undefined') return null;
     const d = new Date(), hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
