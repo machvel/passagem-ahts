@@ -7009,6 +7009,9 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
 /* ===================== Elaboração de tarefa do HELM (Ferramentas) =====================
    Nova task (tipo -> Etiqueta com os dados do equipamento cadastrado + Nota) · Editar tarefa · Cadastrar (Equipamento, Fabricante, Modelo, S/N).
    Guardado em passagem_ahts/helm_tarefas {itens:[...], tasks:[...], excluidas:[ids]} — junta com a nuvem por id (vale a edição mais nova). */
+/* itens das notas: cada linha vira "- item"; a linha que começar com * (material que NÃO chegou) continua "* item" */
+window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x => x && !/^[*•\-]\s*$/.test(x))
+  .map(x => /^\*/.test(x) ? '* ' + x.replace(/^\*\s*/, '') : '- ' + x.replace(/^[•\-]\s*/, '')).join('\n');
 (function(){
   const $h = id => document.getElementById(id); if(!$h('helm-painel')) return;
   const LS = 'ahts_helm_tarefas';
@@ -7476,9 +7479,9 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
     /* Pendência: modelo do Romulo — EVENTO já vem com a manutenção/equipamento e o nº da task de origem */
     'Pendência|ABERTURA DE TASK': { campos: [ { k:'evento', rot:'EVENTO', linha:true }, { k:'pendencia', rot:'PENDÊNCIA', linha:true }, { k:'material', rot:'MATERIAL' },
         { k:'status', rot:'STATUS', linha:true, padrao:'Equipamento Operacional' } ],
-      /* campo vazio não aparece na nota; MATERIAL: um item por linha (vira "* ") */
+      /* campo vazio não aparece na nota; MATERIAL: um item por linha (vira "- "; o que não chegou, escreva com * na frente) */
       montar: c => {
-        const tx = k => (c[k] || '').trim(), mat = tx('material').split('\n').map(x => x.trim().replace(/^[*•-]\s*/, '')).filter(Boolean).map(x => '* ' + x).join('\n');
+        const tx = k => (c[k] || '').trim(), mat = window.helmItensNota(tx('material'));
         return ['ABERTURA DE TASK', `EVENTO:\n\n${tx('evento')}`, tx('pendencia') ? `PENDÊNCIA:\n\n${tx('pendencia')}` : '', mat ? `MATERIAL:\n\n${mat}` : ''].filter(Boolean).join('\n\n')
           + (tx('status') ? `\n\n\n\nSTATUS: ${tx('status')}` : '');
       } },
@@ -7490,9 +7493,37 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
   const NOTA_LIVRE = { livre: true, campos: [{ k: 'texto', rot: 'Texto da nota', livre: true }] };
   const modeloAtual = () => CAMPOS_NOTA[tipoAtual + '|' + notaTipo] || (notaTipo ? NOTA_LIVRE : null);
   const defsAtuais = () => { const m = modeloAtual(); return m ? (Array.isArray(m) ? m : m.campos) : null; };
+  /* MATERIAL da abertura: digita o ID Fluig, o nome vem da lista de peças (a mesma da Manutenção), põe a quantidade e adiciona a linha.
+     Sem nada, o campo fica em branco e não entra na nota. */
+  function ligarFluigMaterial(){
+    const ta = $h('helm-campos').querySelector('textarea[data-campo="material"]'); if(!ta) return;
+    if(typeof pecasFluigMap !== 'undefined' && !Object.keys(pecasFluigMap).length && typeof carregarPecasFluig === 'function') carregarPecasFluig();
+    const box = document.createElement('div');
+    box.className = 'helm-fluig';
+    box.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-2px 0 4px;';
+    box.innerHTML = `<input type="text" data-fl-id placeholder="ID Fluig" inputmode="numeric" style="flex:1 1 110px;min-width:0;">
+      <input type="text" data-fl-qtd placeholder="Qtd" inputmode="decimal" style="flex:0 0 70px;min-width:0;">
+      <button type="button" class="save-btn secondary" data-fl-add style="flex:0 0 auto;padding:6px 10px;">+ Adicionar</button>
+      <div data-fl-hint style="flex:1 1 100%;font-size:11px;color:var(--text-faint);"></div>`;
+    ta.closest('label').after(box);
+    const id = box.querySelector('[data-fl-id]'), qt = box.querySelector('[data-fl-qtd]'), hint = box.querySelector('[data-fl-hint]');
+    const nome = v => (typeof pecasFluigMap !== 'undefined' && pecasFluigMap[(v || '').trim().toUpperCase()]) || '';
+    id.addEventListener('input', () => { const v = id.value.trim(); hint.textContent = !v ? '' : nome(v) ? 'Peça: ' + nome(v) : 'ID não encontrado na lista de peças (entra só o número).'; });
+    const add = () => {
+      const v = id.value.trim(); if(!v){ hint.textContent = 'Digite o ID Fluig.'; id.focus(); return; }
+      const q = qt.value.trim().replace('.', ','), n = nome(v);
+      const linha = [v, n, q ? (/^[\d,]+$/.test(q) ? q + ' UN' : q) : ''].filter(Boolean).join(' - ');
+      ta.value = (ta.value.replace(/\s+$/, '') ? ta.value.replace(/\s+$/, '') + '\n' : '') + linha;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      id.value = ''; qt.value = ''; hint.textContent = 'Adicionado: ' + linha; id.focus();
+    };
+    box.querySelector('[data-fl-add]').addEventListener('click', add);
+    [id, qt].forEach(i => i.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); if(i === id && !qt.value) qt.focus(); else add(); } }));
+  }
   function renderCampos(){
     const defs = defsAtuais(), tem = !!defs;
     $h('helm-campos').innerHTML = tem ? defs.map(d => `<label class="helm-campo">${d.rot}${d.linha || d.livre ? '' : ' <small>(um item por linha)</small>'}<textarea data-campo="${d.k}">${esc(camposSalvos[d.k] != null ? camposSalvos[d.k] : (d.padrao || ''))}</textarea></label>`).join('') : '';
+    ligarFluigMaterial();
     $h('helm-gerar').style.display = tem ? '' : 'none';
     $h('helm-nota-rot').style.display = tem ? '' : 'none';
     $h('helm-copiar').style.display = tem ? '' : 'none';
@@ -7501,7 +7532,7 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
   function gerarNota(){
     const defs = defsAtuais(); if(!defs) return '';
     const c = lerCampos(); camposSalvos = Object.assign({}, camposSalvos, c);
-    const itens = v => (v || '').split('\n').map(x => x.replace(/^\s*[*•\-]\s*/, '').trim()).filter(Boolean).map(x => '* ' + x).join('\n');
+    const itens = window.helmItensNota;
     /* campo em branco não entra na nota */
     const m = modeloAtual(), sep = (!Array.isArray(m) && m.sep) || null;
     if(m.livre) return notaTipo + '\n\n' + (c.texto || '').trim();
@@ -7644,13 +7675,13 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
     UPDATE: { titulo: 'UPDATE I ATUALIZAÇÃO', campos: [
       { k: 'task', rot: 'TASK' }, { k: 'local', rot: 'LOCAL' }, { k: 'data', rot: 'DATA', padrao: hojeBR }, { k: 'ocorrencia', rot: 'OCORRÊNCIA', area: true }, { k: 'status', rot: 'STATUS' } ],
       montar: c => `TASK: ${c.task}\n\nUPDATE I ATUALIZAÇÃO\n\nLOCAL: ${c.local}\nDATA: ${c.data}\n\nOCORRÊNCIA: ${c.ocorrencia}\n\n\n\nSTATUS: ${c.status}` },
-    /* modelo de fechamento do Romulo; EXECUÇÃO, MATERIAL e STATUS: um item por linha (vira "* ") */
+    /* modelo de fechamento do Romulo; EXECUÇÃO, MATERIAL e STATUS: um item por linha (vira "- "; com * na frente fica "* ") */
     FECHAMENTO: { titulo: 'FECHAMENTO DE TASK', campos: [ { k: 'task', rot: 'TASK' }, { k: 'tratamento', rot: 'TRATAMENTO TASK', padrao: () => 'Colaborador de bordo' },
         { k: 'local', rot: 'LOCAL' }, { k: 'data', rot: 'DATA', padrao: hojeBR }, { k: 'execucao', rot: 'EXECUÇÃO', area: true, itens: true },
         { k: 'material', rot: 'MATERIAL', area: true, itens: true }, { k: 'obs', rot: 'OBS', padrao: () => 'Fotos em anexo' },
         { k: 'status', rot: 'STATUS', area: true, itens: true, padrao: () => 'Equipamento Operacional' } ],
       montar: c => {
-        const it = v => (v || '').split('\n').map(x => x.replace(/^\s*[*•\-]\s*/, '').trim()).filter(Boolean).map(x => '* ' + x).join('\n');
+        const it = window.helmItensNota;
         const cab = `FECHAMENTO DE TASK\n\nTASK: ${c.task}\n\n- TRATAMENTO TASK: ${c.tratamento}\n- LOCAL: ${c.local}\n- DATA: ${c.data}`;
         const partes = [cab, it(c.execucao) ? `EXECUÇÃO:\n\n${it(c.execucao)}` : '', it(c.material) ? `MATERIAL\n\n${it(c.material)}\n` : '',
           (c.obs || '').trim() ? `OBS: ${c.obs.trim()}` : '', `STATUS:\n\n${it(c.status)}`].filter(Boolean);
@@ -8317,8 +8348,9 @@ let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
     task = (task || '').trim(); if(!task) return [];
     const d = await lerPlanilha(); if(!d) return [];
     const ids = new Set((d.requisicoes || []).filter(r => r.tipoReq === 'Pedido' && String(r.helm || '').trim() === task).map(r => String(r.id)));
-    return (d.itensStatus || []).filter(i => ids.has(String(i.requisicaoId)) && (Number(i.qtdeRecebida) || 0) > 0 && i.status !== 'Cancelado')
-      .map(i => { const b = linhaBase(d, i); return `${b.base} - ${i.qtdeRecebida}${b.un}`; });
+    const its = (d.itensStatus || []).filter(i => ids.has(String(i.requisicaoId)) && i.status !== 'Cancelado');
+    return [...its.filter(i => (Number(i.qtdeRecebida) || 0) > 0).map(i => { const b = linhaBase(d, i); return `- ${b.base} - ${i.qtdeRecebida}${b.un}`; }),
+            ...its.filter(i => !((Number(i.qtdeRecebida) || 0) > 0)).map(i => `* ${linhaBase(d, i).base}`)];
   };
   window.estoqueVerificarAgora = verificar;
   setTimeout(verificar, 3000);
