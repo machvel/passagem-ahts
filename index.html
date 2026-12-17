@@ -5377,6 +5377,38 @@ window.cbmResolverPorNormal = async (equipId, subItem, dataAmostraBR) => {
   renderPendenciasDiarioTab();
   return abertas.length;
 };
+/* ===== REPROCESSA UMA VEZ os laudos importados a partir de 17/12/2026 com a regra nova do CBM =====
+   Equipamento que JÁ estava em Cuidado/Alerta: a etiqueta de ABERTURA criada pelo laudo novo sai do alerta e no lugar entra
+   a nota de UPDATE (laudo novo em Cuidado/Alerta) ou de FECHAMENTO (laudo novo Normal). Roda uma vez só (marcado na nuvem). */
+async function reprocessarCbmUmaVez(){
+  if(typeof window.helmReprocCbmFeito !== 'function' || window.helmReprocCbmFeito()) return;
+  const limite = '2026-12-17';   /* só os laudos importados a partir de 17/12/2026 (o dia em que a regra mudou) */
+  const dt = m => m.dataAmostra || m.data || '';
+  let ups = 0, fechs = 0, tiradas = 0;
+  Object.keys(manutencoesDiarias).forEach(eqId => {
+    const grupos = {};
+    (manutencoesDiarias[eqId] || []).filter(m => m.tipo === 'CBM' && (m.subTipoColeta || 'oleo') === 'oleo' && m.resultado)
+      .forEach(m => { (grupos[m.subItem || ''] = grupos[m.subItem || ''] || []).push(m); });
+    Object.keys(grupos).forEach(sub => {
+      const recs = grupos[sub].sort((a, b) => dt(a).localeCompare(dt(b))), L = recs[recs.length - 1];
+      if(!L || !L.origemLaudo || (L.data || '') < limite) return;
+      const ant = recs.filter(m => m.id !== L.id && resultadoAnormal(m.resultado) && !m.resolvidoCbm && dt(m) < dt(L)).pop();
+      if(!ant) return;                                     /* estava normal antes: a ABERTURA está certa */
+      tiradas += window.helmTirarEtiquetaCbm(eqId + '|' + sub) || 0;
+      try {
+        if(resultadoAnormal(L.resultado)){ if(window.helmCbmAnormal(eqId, L, ant, { resumo: L.notaAtencaoPrecoce || '' }) === 'update') ups++; }
+        else {
+          const feito = (manutencoesDiarias[eqId] || []).filter(m => m.tipo !== 'CBM' && (m.subItem || '') === sub && m.data >= dt(ant) && m.data <= dt(L) && /[óo]leo|lubrific|filtro/i.test((m.descricao || '') + ' ' + (m.manutTipo || '')))
+            .sort((a, b) => a.data.localeCompare(b.data)).map(m => `${String(m.descricao || m.manutTipo).toLowerCase()} em ${fmtDate(m.data)}`);
+          const motivo = { resultado: String(ant.resultado || '').toUpperCase(), data: fmtDate(dt(ant)), achado: String(ant.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, '').trim(), feito, novo: L.notaAtencaoPrecoce || '' };
+          fechs += window.helmNotaFechamentoCbm(eqId, L, motivo, ant) || 0;
+        }
+      } catch(e){ console.warn('reprocessar CBM:', e); }
+    });
+  });
+  window.helmMarcarReprocCbm();
+  if(ups || fechs || tiradas) showToast(`CBM revisado: ${ups} UPDATE e ${fechs} FECHAMENTO no alerta da aba Tasks` + (tiradas ? ` · ${tiradas} etiqueta(s) de abertura retirada(s)` : ''));
+}
 async function marcarComoResolvidoCbm(equipId, recId, observacao){
   const arr = manutencoesDiarias[equipId] || [];
   const registro = arr.find(m => m.id === recId);
@@ -6961,6 +6993,7 @@ document.getElementById('btn-exportar-excel').addEventListener('click', () => {
 });
 
 let initialLoadPromise = acessoPronto.then(loadEntries);   /* espera o login */
+initialLoadPromise.then(() => setTimeout(() => { reprocessarCbmUmaVez().catch(e => console.warn(e)); }, 5000)).catch(() => {});   /* CBM: revisão única dos laudos recentes */
 /* ===== ATUALIZAÇÃO AO VIVO: o que outro computador/celular grava aparece aqui sozinho, em segundos (sem reiniciar) =====
    Escuta o documento da nuvem. Não mexe enquanto você está digitando (espera terminar) nem quando aqui tem coisa
    ainda não enviada (ela sobe primeiro e junta). No Registro diário, o que você já digitou e não salvou é mantido. */
@@ -7061,7 +7094,8 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     return { itens: unir(a.itens, b.itens).sort((x, y) => (x.equipamento || '').localeCompare(y.equipamento || '')),
              tasks: unir(a.tasks, b.tasks).sort((x, y) => (y.alteradoEm || 0) - (x.alteradoEm || 0)),
              preventivas: unir(a.preventivas, b.preventivas), excluidas: exc,
-             estqSnap: ((a.estqSnap || {}).em || 0) >= ((b.estqSnap || {}).em || 0) ? (a.estqSnap || null) : b.estqSnap };
+             estqSnap: ((a.estqSnap || {}).em || 0) >= ((b.estqSnap || {}).em || 0) ? (a.estqSnap || null) : b.estqSnap,
+             reprocCbm: a.reprocCbm || b.reprocCbm || null };
   };
   /* a sincronização em segundo plano NÃO redesenha a lista de tasks / o alerta enquanto você está escrevendo
      (UPDATE, FECHAMENTO, editar task, editar nota, confirmar exclusão) — senão o que foi digitado some.
@@ -7534,6 +7568,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     let t0 = dados.tasks.find(t => t.tipo === 'CBM' && !t.fechada && !t.aguardandoHelm && t.cbmChave === chave);
     if(!t0 && !regAnt) return window.helmCriarTaskCbm(eqId, reg) ? 'etiqueta' : '';                                                       /* entrou agora em Cuidado/Alerta: ABERTURA */
     if(!t0) t0 = taskCbmLegado(eqId, regAnt); if(!t0) return '';
+    if((t0.atualizacoes || []).some(a => a.chave === 'cbm-update|' + (reg.id || ''))) return '';   /* esse laudo já gerou UPDATE */
     const antes = (regAnt && regAnt.resultado) || t0.cbmStatus || '', agora = reg.resultado;
     const achado = minus(extra && extra.resumo) || minus(String(reg.descricao || '').replace(/\s*\((Piorando|Atenção|Melhorando):[^)]*\)\s*$/i, ''));
     const mudou = antes && antes !== agora;
@@ -7544,6 +7579,15 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     const t = Object.assign({}, t0, { atualizacoes: [...(t0.atualizacoes || []), nova], cbmStatus: agora, etiqueta: etq, alteradoEm: Date.now() });
     dados.tasks = [t, ...dados.tasks.filter(x => x.id !== t.id)]; salvarLocal(); sincronizar(); renderAlertas(); renderHistTasks();
     return 'update';
+  };
+  window.helmReprocCbmFeito = () => !!dados.reprocCbm;
+  window.helmMarcarReprocCbm = () => { dados.reprocCbm = Date.now(); salvarLocal(); sincronizar(); };
+  /* tira a etiqueta de ABERTURA (ainda não aberta no HELM) criada para equipamento que já estava em Cuidado/Alerta */
+  window.helmTirarEtiquetaCbm = chave => {
+    const ids = dados.tasks.filter(t => t.tipo === 'CBM' && t.aguardandoHelm && !(t.numero || '').trim() && t.cbmChave === chave).map(t => t.id);
+    if(!ids.length) return 0;
+    dados.tasks = dados.tasks.filter(t => !ids.includes(t.id)); ids.forEach(id => { if(!dados.excluidas.includes(id)) dados.excluidas.push(id); });
+    salvarLocal(); sincronizar(); renderAlertas(); return ids.length;
   };
   window.helmNotaFechamentoCbm = (eqId, reg, motivo, regAnt) => {
     const chave = eqId + '|' + (reg.subItem || '');
