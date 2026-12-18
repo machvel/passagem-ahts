@@ -2774,11 +2774,7 @@ function buildOleoMultiHtml(item, idsPermitidos){
       const info = MANUSEIO_ANCORA_OLEO_ITENS.find(it => it.label === label);
       if(!info) return '';
       const det = item.oleoResultados[equipId] || (item.oleoResultados[equipId] = {resultado:'Normal', descricao:''});
-      if(!det.horimetro){
-        const ultimaLeitura = getUltimaLeitura(info.equipId);
-        if(ultimaLeitura) det.horimetro = ultimaLeitura.valor;
-      }
-      if(!det.oilServiceInput && det.horimetro) det.oilServiceInput = calcularHorasDesdeTrocaOleo(info.equipId, det.horimetro);
+      horimetroAutoCbm(det, info.equipId, info.equipId);
       const prazoInfo = { existente: prazosColeta[chavePrazoColeta(info.equipId, info.subItem, 'oleo')] };
       const oleoInfo = { existente: tipoOleoEquip[chaveTipoOleo(info.equipId, info.subItem)] };
       const horimetroInfo = { ultima: getUltimaAmostraOleo(info.equipId, info.subItem) };
@@ -2798,11 +2794,7 @@ function buildOleoMultiHtml(item, idsPermitidos){
       const subCards = subSelecionados.map(sub => {
         const chave = `${equipId}|${sub}`;
         const det = item.oleoResultados[chave] || (item.oleoResultados[chave] = {resultado:'Normal', descricao:''});
-        if(!det.horimetro){
-          const ultimaLeitura = getUltimaLeitura(idHorimetro(equipId, sub));
-          if(ultimaLeitura) det.horimetro = ultimaLeitura.valor;
-        }
-        if(!det.oilServiceInput && det.horimetro) det.oilServiceInput = calcularHorasDesdeTrocaOleo(equipId, det.horimetro);
+        horimetroAutoCbm(det, idHorimetro(equipId, sub), equipId);
         const prazoInfo = { existente: prazosColeta[chavePrazoColeta(equipId, sub, 'oleo')] };
         const oleoInfo = { existente: tipoOleoEquip[chaveTipoOleo(equipId, sub)] };
         const horimetroInfo = { ultima: getUltimaAmostraOleo(equipId, sub) };
@@ -2817,12 +2809,8 @@ function buildOleoMultiHtml(item, idsPermitidos){
       </div>`;
     }else{
       const det = item.oleoResultados[equipId] || (item.oleoResultados[equipId] = {resultado:'Normal', descricao:''});
-      if(!det.horimetro){
-        /* thrusters (Bow/STT): o horímetro é o do VFD dele, lançado no Registro diário */
-        const ultimaLeitura = EQUIP_ITEM_MAP[equipId + '_vfd'] ? getUltimaLeitura(equipId + '_vfd') : getUltimaLeitura(equipId);
-        if(ultimaLeitura) det.horimetro = ultimaLeitura.valor;
-      }
-      if(!det.oilServiceInput && det.horimetro) det.oilServiceInput = calcularHorasDesdeTrocaOleo(equipId, det.horimetro);
+      /* thrusters (Bow/STT): o horímetro é o do VFD dele, lançado no Registro diário */
+      horimetroAutoCbm(det, EQUIP_ITEM_MAP[equipId + '_vfd'] ? equipId + '_vfd' : equipId, equipId);
       const prazoInfo = { existente: prazosColeta[chavePrazoColeta(equipId, null, 'oleo')] };
       const oleoInfo = { existente: tipoOleoEquip[chaveTipoOleo(equipId, null)] };
       const horimetroInfo = { ultima: getUltimaAmostraOleo(equipId, null) };
@@ -3286,6 +3274,16 @@ function servicoEquipPickerHtml(item){
       : sec ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;margin-bottom:6px;">${sec.itens.map(it => btn(it.id, it.nome)).join('')}</div>` : ''}
     ${caixasSub}
     ${foraDaCategoria.length ? `<div style="font-size:10.5px;color:var(--text-faint);margin:4px 0;">Também vinculado a:</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${foraDaCategoria.map(id => btn(id, nomeServicoEq({itemId: id, subItens: item.subVinc[id]}))).join('')}</div>` : ''}`;
+}
+/* horímetro na DATA da manutenção (campo Data da aba Manutenção): a leitura daquele dia ou a última antes dele */
+function leituraNaDataManut(itId){
+  const d = (document.getElementById('h-manutencao-data') || {}).value;
+  return d ? getLeituraAteAData(leituras[itId], d) : getUltimaLeitura(itId);
+}
+/* CBM: preenche horímetro (e Oil Service) pela data escolhida; o que você digitar à mão não é trocado */
+function horimetroAutoCbm(det, idHor, equipId){
+  if(!det.horimetro || det.horAuto){ const l = leituraNaDataManut(idHor); det.horimetro = l ? l.valor : ''; det.horAuto = true; }
+  if(det.horimetro && (!det.oilServiceInput || det.oilAuto)){ det.oilServiceInput = calcularHorasDesdeTrocaOleo(equipId, det.horimetro); det.oilAuto = true; }
 }
 function getUltimaLeitura(itId){
   const arr = leituras[itId] || [];
@@ -3834,10 +3832,7 @@ function renderManutencaoDraft(){
       const ehTrocaOleoFixa = item.manutTipo && item.manutTipo === INTERVALO_FIXO[item.itemId];
       let dicaHorimetroHtml = '';
       if(ehTrocaOleoFixa){
-        if(!item.horimetro){
-          const ultimaLeitura = getUltimaLeitura(item.itemId);
-          if(ultimaLeitura) item.horimetro = ultimaLeitura.valor;
-        }
+        if(!item.horimetro || item.horAuto){ const l = leituraNaDataManut(item.itemId); item.horimetro = l ? l.valor : ''; item.horAuto = true; }
         const ultimaTroca = getUltimaManutPorTipo(item.itemId, item.manutTipo, item.editandoId);
         if(ultimaTroca && item.horimetro){
           const diff = parseFloat(item.horimetro) - parseFloat(ultimaTroca.horimetro);
@@ -4054,14 +4049,14 @@ function renderManutencaoDraft(){
         inp.addEventListener('input', e => {
           const chave = inp.dataset.chave;
           if(!item.oleoResultados[chave]) item.oleoResultados[chave] = {resultado:'Normal', descricao:''};
-          item.oleoResultados[chave].horimetro = e.target.value;
+          item.oleoResultados[chave].horimetro = e.target.value; item.oleoResultados[chave].horAuto = false;
         });
       });
       row.querySelectorAll('.inp-oleo-service').forEach(inp => {
         inp.addEventListener('input', e => {
           const chave = inp.dataset.chave;
           if(!item.oleoResultados[chave]) item.oleoResultados[chave] = {resultado:'Normal', descricao:''};
-          item.oleoResultados[chave].oilServiceInput = e.target.value;
+          item.oleoResultados[chave].oilServiceInput = e.target.value; item.oleoResultados[chave].oilAuto = false;
         });
       });
       row.querySelectorAll('.link-oleo-alterar-tipo').forEach(link => {
@@ -4182,7 +4177,7 @@ function renderManutencaoDraft(){
       if(linkAlterarOleo) linkAlterarOleo.addEventListener('click', () => { item.editandoTipoOleo = true; renderManutencaoDraft(); });
     }
     if(!ehServicoGeral && !usaMultiOleo){
-      row.querySelector('.inp-horimetro').addEventListener('input', e => item.horimetro = e.target.value);
+      row.querySelector('.inp-horimetro').addEventListener('input', e => { item.horimetro = e.target.value; item.horAuto = false; });
     }
     row.querySelector('.remove-btn').addEventListener('click', () => {
       /* o × só tira a linha do formulário. Numa edição, cancela a edição e o registro fica como estava
@@ -5073,6 +5068,7 @@ document.getElementById('cabecalho-registro-diario').addEventListener('click', (
 });
 document.getElementById('h-diario-data').addEventListener('change', atualizarSubtituloRegistroDiario);
 document.getElementById('h-manutencao-data').value = (d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'))(new Date()); /* data local, não UTC */
+document.getElementById('h-manutencao-data').addEventListener('change', () => { try { renderManutencaoDraft(); } catch(e){} });   /* horímetro do CBM segue a data escolhida */
 document.getElementById('alerta-vencimentos').addEventListener('click', (e) => {
   if(e.target.id === 'alerta-vencimentos-fechar'){
     e.stopPropagation();
