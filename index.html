@@ -8457,7 +8457,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
          <button class="save-btn" type="button" data-tup-gerar style="width:100%;margin-top:10px;">Gerar nota</button>
          <div style="font-size:11.5px;font-weight:600;color:var(--text-dim);margin:10px 0 4px;">Nota pronta para colar no HELM</div>
          <textarea class="tup-nota" style="min-height:160px;width:100%;box-sizing:border-box;"></textarea>
-         <button class="save-btn secondary" type="button" data-tup-copiar style="width:100%;margin-top:6px;">Copiar nota</button>
+         <div style="display:flex;gap:6px;margin-top:6px;"><button class="save-btn" type="button" data-tup-salvar style="flex:1;margin:0;">Salvar</button><button class="save-btn secondary" type="button" data-tup-copiar style="flex:1;margin:0;">Copiar nota</button></div>
          <p class="empty-hint tup-status" style="padding:6px 0 0;"></p></div>`;
     ligarExcluirNotas(c); ligarEditarNotas(c);
     let qual = '';
@@ -8491,9 +8491,8 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       }
       return true;
     };
-    c.querySelector('[data-tup-copiar]').addEventListener('click', async () => {
-      if(!qual || !ta.value.trim()){ st.textContent = 'Toque em Gerar nota primeiro.'; return; }
-      const ok = await copiar(ta.value, ta); guardarNota();
+    /* depois de guardar a nota (pelo Salvar ou pelo Copiar) */
+    const depoisDeGuardar = (copiou, ok) => {
       if(qual === 'FECHAMENTO'){
         let f = c.querySelector('[data-tup-fechar]');
         if(!f){ f = document.createElement('button'); f.type = 'button'; f.className = 'save-btn'; f.dataset.tupFechar = ''; f.style.cssText = 'width:100%;margin-top:6px;background:#3a9d5d;'; f.textContent = 'Fechar task';
@@ -8507,10 +8506,18 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
             if(hs){ hs.textContent = '✓ Task ' + (t2.numero || '') + ' fechada — está em Histórico → Tasks fechadas.'; clearTimeout(hs._t); hs._t = setTimeout(() => { hs.textContent = ''; }, 15000); }
           }); }
         f.hidden = false;
-        st.textContent = (ok ? 'Nota de FECHAMENTO copiada e guardada na task. ' : 'Selecione o texto e copie. ') + 'Depois de colar no HELM, toque em Fechar task.';
+        st.textContent = (copiou ? (ok ? 'Nota de FECHAMENTO copiada e guardada na task. ' : 'Selecione o texto e copie — a nota já foi guardada. ') : 'Nota de FECHAMENTO salva na task. ') + 'Depois de colar no HELM, toque em Fechar task.';
       } else {
-        st.textContent = ok ? 'Nota copiada e UPDATE guardado no histórico da task.' : 'Selecione o texto e copie — o UPDATE já foi guardado na task.';
+        st.textContent = copiou ? (ok ? 'Nota copiada e UPDATE guardado no histórico da task.' : 'Selecione o texto e copie — o UPDATE já foi guardado na task.') : 'UPDATE salvo no histórico da task.';
       }
+    };
+    c.querySelector('[data-tup-salvar]').addEventListener('click', () => {
+      if(!qual || !ta.value.trim()){ st.textContent = 'Toque em Gerar nota primeiro.'; return; }
+      guardarNota(); depoisDeGuardar(false, true);
+    });
+    c.querySelector('[data-tup-copiar]').addEventListener('click', async () => {
+      if(!qual || !ta.value.trim()){ st.textContent = 'Toque em Gerar nota primeiro.'; return; }
+      const ok = await copiar(ta.value, ta); guardarNota(); depoisDeGuardar(true, ok);
     });
   }
   window.helmRenderHistTasks = renderHistTasks;
