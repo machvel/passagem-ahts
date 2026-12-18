@@ -1788,7 +1788,13 @@ function mesclarLeiturasPorData(local, remoto){
   return resultado;
 }
 
+/* enquanto uma gravação está indo para a nuvem, a atualização ao vivo não mexe nos dados (senão apagava o que acabou de ser salvo) */
+let salvandoNuvem = 0, gravacoesNuvem = 0;
 async function salvarNuvem(){
+  salvandoNuvem++; gravacoesNuvem++;
+  try { return await salvarNuvemInterno(); } finally { salvandoNuvem = Math.max(0, salvandoNuvem - 1); }
+}
+async function salvarNuvemInterno(){
   if(!firebaseDisponivel) return false;
   try{
     await dbFirestore.runTransaction(async (transacao) => {
@@ -7103,7 +7109,7 @@ initialLoadPromise.then(() => setTimeout(() => { reprocessarCbmUmaVez().catch(e 
    Escuta o documento da nuvem. Não mexe enquanto você está digitando (espera terminar) nem quando aqui tem coisa
    ainda não enviada (ela sobe primeiro e junta). No Registro diário, o que você já digitou e não salvou é mantido. */
 (function(){
-  let pendente = null;
+  let pendente = null, pendenteGrav = 0;
   const digitando = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !a.closest('#tab-novo'); };
   function redesenhar(){
     try { recomputeFiltrosInfoAll(); } catch(e){}
@@ -7123,12 +7129,18 @@ initialLoadPromise.then(() => setTimeout(() => { reprocessarCbmUmaVez().catch(e 
   }
   function aplicar(d){
     if(typeof tentativaNuvemTimer !== 'undefined' && tentativaNuvemTimer){ pendente = null; return; }   /* aqui tem coisa não enviada: o reenvio já junta tudo */
-    if(digitando()){ pendente = d; return; }
+    if(salvandoNuvem){ pendente = null; return; }   /* gravando agora: a gravação já junta o que veio da nuvem; essa foto é velha */
+    /* leituras: vale o que veio da nuvem, mas o que só existe aqui (ainda não chegou lá) é mantido */
+    const juntarLeit = (loc, rem) => { if(!rem) return rem; const r = {}; Object.keys(rem).forEach(id => { r[id] = (rem[id] || []).slice(); });
+      Object.keys(loc || {}).forEach(id => { (loc[id] || []).forEach(l => { if(!(r[id] || (r[id] = [])).some(x => x.data === l.data)) r[id].push(l); }); }); return r; };
+    d = Object.assign({}, d, { leituras: juntarLeit(leituras, d.leituras), leiturasFuel: juntarLeit(leiturasFuel, d.leiturasFuel), leiturasOleo: juntarLeit(leiturasOleo, d.leiturasOleo) });
+    if(digitando()){ pendente = d; pendenteGrav = gravacoesNuvem; return; }
     pendente = null;
     try { aplicarDadosNuvem(d); atualizarIndicadorNuvem(true); atualizarIndicadorTamanho(); } catch(e){ console.warn('ao vivo: aplicar', e); return; }
     redesenhar();
   }
-  setInterval(() => { if(pendente && !digitando()) aplicar(pendente); }, 2000);
+  /* foto guardada enquanto você digitava: se no meio tempo você salvou algo, ela ficou velha e é descartada */
+  setInterval(() => { if(pendente && pendenteGrav !== gravacoesNuvem) pendente = null; if(pendente && !digitando()) aplicar(pendente); }, 2000);
   initialLoadPromise.then(() => {
     if(typeof firebaseDisponivel === 'undefined' || !firebaseDisponivel || !dbFirestore) return;
     const ref = nuvemRef(); if(typeof ref.onSnapshot !== 'function') return;
