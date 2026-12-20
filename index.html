@@ -9609,14 +9609,35 @@ function ligarAoVivoOperacao(){
 const semAcento = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const txt = h => String(h).replace(/<[^>]+>/g, "");
 const fmtD = d => d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4);
+/* lê da nuvem os dias de ini a fim. Primeiro tenta a consulta em lote; se a nuvem recusar (as regras de acesso podem não
+   permitir consulta em lista), lê dia a dia — assim funciona com qualquer versão das regras. */
+let consultaLoteOk = true; const lidoEm = {};
+async function docsDosDias(ini, fim){
+  if (consultaLoteOk) {
+    try {
+      const id = firebase.firestore.FieldPath.documentId();
+      const sn = await Promise.race([
+        dbFirestore.collection('passagem_ahts').where(id, ">=", "operacao_" + ini).where(id, "<=", "operacao_" + fim).get(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 10000))]);
+      const out = []; sn.forEach(doc => out.push({ id: doc.id, data: () => doc.data() })); return out;
+    } catch (e) { console.warn("Condução: consulta em lote recusada, lendo dia a dia", e); if (/permission|insufficient/i.test(String(e && (e.code || e.message)))) consultaLoteOk = false; else throw e; }
+  }
+  const lista = []; for (let t = new Date(ini + "T12:00:00"); isoLocal(t) <= fim; t.setDate(t.getDate() + 1)) lista.push(isoLocal(t));
+  const out = [], agora = Date.now();
+  for (let i = 0; i < lista.length; i += 8) {
+    await Promise.all(lista.slice(i, i + 8).map(async d => {
+      if (lidoEm[d] && agora - lidoEm[d].em < 60000) { if (lidoEm[d].doc) out.push(lidoEm[d].doc); return; }
+      const sn = await docDia(d).get(); const doc = sn.exists ? { id: "operacao_" + d, data: () => sn.data() } : null;
+      lidoEm[d] = { em: Date.now(), doc }; if (doc) out.push(doc);
+    }));
+  }
+  return out;
+}
 async function buscaNuvem(ini, fim){
   await window.acessoPronto;
   if (!nuvemOk()) return null;
   try {
-    const id = firebase.firestore.FieldPath.documentId();
-    const snap = await Promise.race([
-      dbFirestore.collection('passagem_ahts').where(id, ">=", "operacao_" + ini).where(id, "<=", "operacao_" + fim).get(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 10000))]);
+    const snap = await docsDosDias(ini, fim);
     let mudouAberto = false;
     snap.forEach(doc => { const d = doc.id.replace("operacao_", ""), r = normal(doc.data());
       const loc = d === data ? state : dias[d];
@@ -9630,7 +9651,8 @@ async function buscaNuvem(ini, fim){
       if (!temAlgo(loc)) return;
       if (remotos[d] === undefined || (loc.at || 0) > remotos[d]) {
         if (!loc.at) loc.at = Date.now();
-        docDia(d).set(JSON.parse(JSON.stringify(loc))).catch(e => console.warn("subir dia " + d, e));
+        const copia = JSON.parse(JSON.stringify(loc));
+        docDia(d).set(copia).then(() => { lidoEm[d] = { em: Date.now(), doc: { id: "operacao_" + d, data: () => copia } }; }).catch(e => console.warn("subir dia " + d, e));
       } });
     if (mudouAberto) { const a = document.activeElement, digitando = a && $("tab-operacao").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
       if (!digitando) { state = normal(dias[data]); render(); } else dias[data] = state; }   /* dia aberto: a tela passa a mostrar o que veio de outro aparelho */
