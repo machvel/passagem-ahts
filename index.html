@@ -9621,6 +9621,17 @@ async function buscaNuvem(ini, fim){
     snap.forEach(doc => { const d = doc.id.replace("operacao_", ""), r = normal(doc.data());
       const loc = d === data ? state : dias[d];
       if (!loc || !loc.at || r.at > loc.at) { dias[d] = r; if (d === data) mudouAberto = true; } });
+    /* dias que só este aparelho tem (ou com versão mais nova aqui) sobem para a nuvem: assim todos os computadores ficam com os mesmos dias
+       (antes, dias salvos "só neste aparelho" nunca chegavam aos outros e o estoque de bordo dava diferente em cada um) */
+    const remotos = {}; snap.forEach(doc => { remotos[doc.id.replace("operacao_", "")] = normal(doc.data()).at || 0; });
+    const temAlgo = x => x && (Object.values(x.cons || {}).some(v => String(v || "").trim()) || ["a", "b"].some(qq => (x.ops[qq] || []).length || (x.ev[qq] || []).length || Object.keys(x.init[qq] || {}).length || (x.sit[qq] || {}).st));
+    Object.keys(dias).forEach(d => { if (d < ini || d > fim) return;
+      const loc = normal(d === data ? state : dias[d]);
+      if (!temAlgo(loc)) return;
+      if (remotos[d] === undefined || (loc.at || 0) > remotos[d]) {
+        if (!loc.at) loc.at = Date.now();
+        docDia(d).set(JSON.parse(JSON.stringify(loc))).catch(e => console.warn("subir dia " + d, e));
+      } });
     if (mudouAberto) { const a = document.activeElement, digitando = a && $("tab-operacao").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
       if (!digitando) { state = normal(dias[data]); render(); } else dias[data] = state; }   /* dia aberto: a tela passa a mostrar o que veio de outro aparelho */
     try { localStorage.setItem(LS, JSON.stringify(dias)); } catch (e) {}
