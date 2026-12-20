@@ -3937,6 +3937,14 @@ function renderManutencaoDraft(){
       }
     }
 
+    /* Filtros CJC: o horímetro é o do equipamento do filtro (BTT 1 → Bow#1, STT1 → STT#1, RED. BB → Redutora BB…) na DATA da manutenção.
+       Só preenche quando há 1 filtro marcado (com vários, cada um teria um horímetro diferente). */
+    if(!ehServicoGeral && item.itemId === 'ger_5'){
+      const HOR_CJC = { 'BTT 1':'bow1_vfd', 'BTT 2':'bow2_vfd', 'BTT 3':'bow3_vfd', 'STT1':'stt1_vfd', 'STT 2':'stt2_vfd', 'RED. BB':'red_bb', 'RED. BE':'red_be' };
+      const subs = item.subItens || [], idH = subs.length === 1 ? HOR_CJC[subs[0]] : null;
+      if(idH && (!item.horimetro || item.horAuto)){ const l = leituraNaDataManut(idH); item.horimetro = l ? l.valor : ''; item.horAuto = true; }
+      else if(!idH && item.horAuto){ item.horimetro = ''; item.horAuto = false; }
+    }
     const horimetroHtml = ehServicoGeral ? '' : `<input type="text" class="inp-horimetro" placeholder="Horímetro (opcional)" value="${escA(item.horimetro)}" style="flex:0 0 130px;">`;
 
     row.innerHTML = `
@@ -4113,6 +4121,7 @@ function renderManutencaoDraft(){
           }else{
             item.subItens = item.subItens.filter(s => s !== e.target.value);
           }
+          if(item.itemId === 'ger_5') renderManutencaoDraft();   /* CJC: atualiza o horímetro do equipamento do filtro */
         });
       });
       const gridPrevSub = row.querySelector('.grid-preventiva');
@@ -8466,6 +8475,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       qual = b.dataset.tup; const m = MODELOS_UP[qual];
       c.querySelectorAll('[data-tup]').forEach(x => x.classList.toggle('ativo', x === b));
       c.querySelector('.tup-campos').innerHTML = m.campos.map(d => `<label class="helm-campo">${d.rot}${d.itens ? ' <small>(um item por linha)</small>' : ''}${d.area ? `<textarea data-up2="${d.k}">${esc(d.padrao ? d.padrao() : '')}</textarea>`
+        : d.k === 'data' ? `<input type="date" data-up2="data" value="${(() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })()}" style="max-width:180px;">`
         : `<input type="text" data-up2="${d.k}" value="${escA(d.k === 'task' ? (t.numero || '') : d.k === 'local' ? ((t.etiqueta || {}).local || '') : d.padrao ? d.padrao() : '')}">`}</label>`).join('');
       ta.value = ''; st.textContent = ''; c.querySelector('.tup-form').hidden = false;
       /* MATERIAL: já vem com o material recebido das requisições ligadas a esta task (Nº HELM) */
@@ -8477,6 +8487,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
     c.querySelector('[data-tup-gerar]').addEventListener('click', () => {
       if(!qual) return;
       const v = {}; c.querySelectorAll('[data-up2]').forEach(i => { v[i.dataset.up2] = i.value.trim(); });
+      if(/^\d{4}-\d{2}-\d{2}$/.test(v.data || '')) v.data = v.data.split('-').reverse().join('/');   /* calendário → dd/mm/aaaa na nota */
       ta.value = MODELOS_UP[qual].montar(v); ta.dataset.campos = JSON.stringify(v);
       const f = c.querySelector('[data-tup-fechar]'); if(f) f.hidden = true;
       st.textContent = 'Nota gerada. Confira e toque em Copiar nota.';
