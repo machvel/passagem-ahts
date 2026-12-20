@@ -8788,7 +8788,8 @@ async function carregarDia(d){
     const snap = await Promise.race([docDia(d).get(), new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 10000))]);
     if (snap.exists) {
       const r = normal(snap.data());
-      if (!dias[d] || !dias[d].at || r.at > dias[d].at) {
+      const loc = d === data ? state : dias[d];   /* o dia aberto na tela compara com o que está na tela (o "dias" pode já ter sido atualizado por outra busca) */
+      if (!loc || !loc.at || r.at > loc.at) {
         dias[d] = r;
         try { localStorage.setItem(LS, JSON.stringify(dias)); } catch (e) {}
         if (d === data) { state = r; $("o-toast").hidden = true; render(); }
@@ -9572,8 +9573,38 @@ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", (
   const eu = tab.dataset.tab === "operacao";
   $("tab-operacao").style.display = eu ? "block" : "none";
   if (!eu) { toast.hidden = true; return; }
-  if (!pronto) { pronto = true; irPara(data); carregarEstoqueRef().then(renderEstoque); } else { render(); autoHerdar(); }
+  if (!pronto) { pronto = true; irPara(data); carregarEstoqueRef().then(renderEstoque); ligarAoVivoOperacao(); }
+  else { render(); autoHerdar(); Promise.all([carregarDia(data), carregarEstoqueRef()]).then(() => renderEstoque()); }   /* ao voltar para a aba, busca de novo o que os outros aparelhos lançaram */
 }));
+/* ---------- ao vivo (Condução + estoque de bordo): o que outro computador lança aparece aqui sozinho ----------
+   Antes cada aparelho só lia a sondagem e os dias quando abria a aba; um podia ficar com consumo/recebimento velho e o estoque não batia. */
+let aoVivoOp = false;
+function ligarAoVivoOperacao(){
+  if (aoVivoOp || !nuvemOk()) return; aoVivoOp = true;
+  Promise.resolve(window.acessoPronto).then(() => {
+    try {
+      const refE = docEstoque();
+      if (typeof refE.onSnapshot === "function") refE.onSnapshot(sn => {
+        if (!sn.exists) return; const r = sn.data() || {}; let mud = false;
+        ["agua", "diesel"].forEach(k => { if (r[k] && (!estoqueRef[k] || (r[k].at || 0) > (estoqueRef[k].at || 0))) { estoqueRef[k] = r[k]; mud = true; } });
+        if (mud) { try { localStorage.setItem(LS_EST, JSON.stringify(estoqueRef)); } catch (e) {} renderEstoque(); }
+      }, e => console.warn("estoque ao vivo:", e));
+      const id = firebase.firestore.FieldPath.documentId(), ini = isoLocal(new Date(Date.now() - 120 * 86400000));
+      const qd = dbFirestore.collection("passagem_ahts").where(id, ">=", "operacao_" + ini).where(id, "<=", "operacao_9999");
+      if (typeof qd.onSnapshot === "function") qd.onSnapshot(snap => {
+        let mud = false, atual = false;
+        snap.docChanges().forEach(ch => { if (ch.type === "removed") return;
+          const d = ch.doc.id.replace("operacao_", ""), r = normal(ch.doc.data()), loc = d === data ? state : dias[d];
+          if (!loc || !loc.at || r.at > loc.at) { dias[d] = r; mud = true; if (d === data) atual = true; } });
+        if (!mud) return;
+        try { localStorage.setItem(LS, JSON.stringify(dias)); } catch (e) {}
+        if (atual) { const a = document.activeElement, digitando = a && $("tab-operacao").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+          if (!digitando) { state = normal(dias[data]); render(); } else dias[data] = state; }
+        renderEstoque();
+      }, e => console.warn("condução ao vivo:", e));
+    } catch (e) { console.warn("ao vivo condução/estoque:", e); }
+  });
+}
 /* ---------- busca no bandalho (aba Histórico), só leitura ---------- */
 const semAcento = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const txt = h => String(h).replace(/<[^>]+>/g, "");
@@ -9586,8 +9617,12 @@ async function buscaNuvem(ini, fim){
     const snap = await Promise.race([
       dbFirestore.collection('passagem_ahts').where(id, ">=", "operacao_" + ini).where(id, "<=", "operacao_" + fim).get(),
       new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 10000))]);
+    let mudouAberto = false;
     snap.forEach(doc => { const d = doc.id.replace("operacao_", ""), r = normal(doc.data());
-      if (!dias[d] || !dias[d].at || r.at > dias[d].at) dias[d] = r; });
+      const loc = d === data ? state : dias[d];
+      if (!loc || !loc.at || r.at > loc.at) { dias[d] = r; if (d === data) mudouAberto = true; } });
+    if (mudouAberto) { const a = document.activeElement, digitando = a && $("tab-operacao").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      if (!digitando) { state = normal(dias[data]); render(); } else dias[data] = state; }   /* dia aberto: a tela passa a mostrar o que veio de outro aparelho */
     try { localStorage.setItem(LS, JSON.stringify(dias)); } catch (e) {}
     return true;
   } catch (e) { console.error("Busca no bandalho: erro ao consultar a nuvem", e); return false; }
