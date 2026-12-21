@@ -9740,6 +9740,12 @@ function itensDoDia(d){
   const br = iso => iso ? iso.split('-').reverse().join('/') : '';
   const quartoAgora = () => new Date().getHours() < 12 ? 'a' : 'b';
   const NOME_Q = { a: '00:00 às 12:00', b: '12:00 às 00:00' };
+  /* altura do que fica preso no alto da tela (barra das abas Dashboard, Condução, Manutenção…): a faixa de aviso fica logo abaixo */
+  const alturaTopo = () => { let t = 0;
+    const abas = document.querySelector('.tabs'); if(abas){ const cs = getComputedStyle(abas); if(cs.position === 'sticky' || cs.position === 'fixed') t = (parseFloat(cs.top) || 0) + abas.offsetHeight; }
+    [...document.body.children].forEach(el => { if(el === abas || el.id === 'aviso-quarto' || el.id === 'aviso-data-manutencao') return; const cs = getComputedStyle(el);
+      if((cs.position === 'fixed' || cs.position === 'sticky') && el.offsetHeight > 0 && el.offsetHeight < 200 && (parseFloat(cs.top) || 0) < 5) t = Math.max(t, (parseFloat(cs.top) || 0) + el.offsetHeight + (abas ? abas.offsetHeight : 0)); });
+    return t; };
   const faixa = id => { let el = document.getElementById(id); if(!el){ el = document.createElement('div'); el.id = id; el.hidden = true;
     el.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border-radius:6px;border:1px solid #e0b100;background:rgba(255,200,0,.14);color:var(--text);font-size:12.5px;line-height:1.4;'; } return el; };
   const ondeDepois = (alvoId, faixaId) => { const alvo = document.getElementById(alvoId); if(!alvo) return null;
@@ -9753,21 +9759,21 @@ function itensDoDia(d){
     if(tabM && dd && dm){
       let fm = document.getElementById('aviso-data-manutencao');
       if(!fm){ fm = document.createElement('div'); fm.id = 'aviso-data-manutencao'; fm.hidden = true;
-        fm.style.cssText = 'grid-column:1/-1;position:sticky;top:0;z-index:60;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
-        tabM.prepend(fm);
+        fm.style.cssText = 'grid-column:1/-1;position:sticky;top:0;z-index:4;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+        tabM.before(fm);   /* fora da grade da aba (senão empurrava o Registrar manutenção para baixo) */
         fm.addEventListener('click', e => { if(!e.target.closest('[data-ir-hoje]')) return; const h = hojeIso();
           [dd, dm].forEach(inp => { if(inp.value !== h){ inp.value = h; inp.dispatchEvent(new Event('change', { bubbles: true })); } }); setTimeout(atualizar, 50); }); }
       const foraD = dd.value && dd.value !== hoje, foraM = dm.value && dm.value !== hoje, partes = [];
       if(foraD) partes.push(`o <b>Registro diário</b> está em <b>${br(dd.value)}</b>`);
       if(foraM) partes.push(`a <b>Manutenção</b> está em <b>${br(dm.value)}</b>`);
-      const mostrarM = partes.length > 0; fm.hidden = !mostrarM; fm.style.display = mostrarM ? 'flex' : 'none';
+      const mostrarM = partes.length > 0 && getComputedStyle(tabM).display !== 'none'; fm.hidden = !mostrarM; fm.style.display = mostrarM ? 'flex' : 'none';
       if(mostrarM){
         fm.innerHTML = `<div style="flex:1 1 260px;">⚠ <b>ATENÇÃO:</b> ${partes.join(' e ')}, mas hoje é <b>${br(hoje)}</b>. O que você salvar fica lançado nessa data.</div>`
           + `<button type="button" data-ir-hoje style="margin-left:auto;appearance:none;border:2px solid #1a1300;background:#1a1300;color:#ffb300;border-radius:6px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;">Ir para hoje</button>`;
-        let topoM = 0; [...document.body.children].forEach(el => { if(el.contains(fm)) return; const cs = getComputedStyle(el);
-          if((cs.position === 'fixed' || cs.position === 'sticky') && el.offsetHeight > 0 && el.offsetHeight < 200 && (parseFloat(cs.top) || 0) < 5){ const b = (parseFloat(cs.top) || 0) + el.offsetHeight; if(b > topoM) topoM = b; } });
-        fm.style.top = topoM + 'px';
+        fm.style.top = alturaTopo() + 'px';
       }
+      /* o painel "Registrar manutenção" também fica preso na tela: desce para ficar abaixo da faixa, sem ficar escondido atrás dela */
+      const pr = document.querySelector('.painel-registrar'); if(pr) pr.style.top = mostrarM ? (alturaTopo() + fm.offsetHeight + 10) + 'px' : '';
       ['aviso-data-diario', 'aviso-data-manut'].forEach(id => { const x = document.getElementById(id); if(x) x.remove(); });   /* as faixas pequenas de antes saem */
     }
     const od = document.getElementById('o-data'), tabOp = document.getElementById('tab-operacao');
@@ -9775,7 +9781,7 @@ function itensDoDia(d){
       /* Condução: faixa grande, presa no alto da tela (acompanha a rolagem), para o operador não deixar de ver */
       let f = document.getElementById('aviso-quarto');
       if(!f){ f = document.createElement('div'); f.id = 'aviso-quarto'; f.hidden = true;
-        f.style.cssText = 'grid-column:1/-1;position:sticky;top:0;z-index:60;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+        f.style.cssText = 'grid-column:1/-1;position:sticky;top:0;z-index:4;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
         tabOp.prepend(f);
         f.addEventListener('click', e => { if(!e.target.closest('[data-ir-agora]')) return;
           const hoje = hojeIso(); if(od.value !== hoje){ od.value = hoje; od.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -9784,9 +9790,7 @@ function itensDoDia(d){
       const dataFora = od.value && od.value !== hoje, quartoFora = qSel && qSel !== qNow && !dataFora;
       const mostrar = dataFora || quartoFora; f.hidden = !mostrar; f.style.display = mostrar ? 'flex' : 'none';
       /* se houver outra barra presa no alto da tela, a faixa fica logo abaixo dela */
-      let topo = 0; [...document.body.children].forEach(el => { if(el === f || el.contains(f)) return; const cs = getComputedStyle(el);
-        if((cs.position === 'fixed' || cs.position === 'sticky') && el.offsetHeight > 0 && el.offsetHeight < 200 && (parseFloat(cs.top) || 0) < 5){ const b = (parseFloat(cs.top) || 0) + el.offsetHeight; if(b > topo) topo = b; } });
-      f.style.top = topo + 'px';
+      f.style.top = alturaTopo() + 'px';
       const botao = `<button type="button" data-ir-agora style="margin-left:auto;appearance:none;border:2px solid #1a1300;background:#1a1300;color:#ffb300;border-radius:6px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;">Ir para o quarto de agora</button>`;
       if(dataFora) f.innerHTML = `<div style="flex:1 1 260px;">⚠ <b>ATENÇÃO:</b> você está na Condução de <b>${br(od.value)}</b>${qSel ? ' (quarto ' + NOME_Q[qSel] + ')' : ''}, mas hoje é <b>${br(hoje)}</b>, quarto <b>${NOME_Q[qNow]}</b>. O que você tocar fica lançado nesse dia.</div>` + botao;
       else if(quartoFora) f.innerHTML = `<div style="flex:1 1 260px;">⚠ <b>ATENÇÃO:</b> você está no quarto <b>${NOME_Q[qSel]}</b>, mas agora é o quarto <b>${NOME_Q[qNow]}</b>. O que você tocar fica lançado no outro quarto.</div>` + botao;
