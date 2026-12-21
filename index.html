@@ -9753,7 +9753,7 @@ function itensDoDia(d){
     if(tabM && dd && dm){
       let fm = document.getElementById('aviso-data-manutencao');
       if(!fm){ fm = document.createElement('div'); fm.id = 'aviso-data-manutencao'; fm.hidden = true;
-        fm.style.cssText = 'grid-column:1/-1;position:relative;z-index:1;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+        fm.style.cssText = 'grid-column:1/-1;position:sticky;top:0;z-index:60;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
         tabM.prepend(fm);
         fm.addEventListener('click', e => { if(!e.target.closest('[data-ir-hoje]')) return; const h = hojeIso();
           [dd, dm].forEach(inp => { if(inp.value !== h){ inp.value = h; inp.dispatchEvent(new Event('change', { bubbles: true })); } }); setTimeout(atualizar, 50); }); }
@@ -9766,6 +9766,7 @@ function itensDoDia(d){
           + `<button type="button" data-ir-hoje style="margin-left:auto;appearance:none;border:2px solid #1a1300;background:#1a1300;color:#ffb300;border-radius:6px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;">Ir para hoje</button>`;
         let topoM = 0; [...document.body.children].forEach(el => { if(el.contains(fm)) return; const cs = getComputedStyle(el);
           if((cs.position === 'fixed' || cs.position === 'sticky') && el.offsetHeight > 0 && el.offsetHeight < 200 && (parseFloat(cs.top) || 0) < 5){ const b = (parseFloat(cs.top) || 0) + el.offsetHeight; if(b > topoM) topoM = b; } });
+        fm.style.top = topoM + 'px';
       }
       ['aviso-data-diario', 'aviso-data-manut'].forEach(id => { const x = document.getElementById(id); if(x) x.remove(); });   /* as faixas pequenas de antes saem */
     }
