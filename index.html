@@ -671,6 +671,24 @@
   .plan-par > label input{width:100%;}
   .plan-radio input{width:auto !important;min-height:0 !important;margin:0;flex:none;}
   .plan-radio{font-size:12.5px !important;line-height:1.2;justify-content:flex-start;text-align:left;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:8px 10px;min-height:40px;}
+  .anx-foco{outline:2px solid #2f6fd6 !important;background:#eef4ff !important;}
+  [data-xr]:hover,[data-dp]:hover{background:#f3f7ff;}
+  .anx-pdf{display:grid;grid-template-columns:300px 1fr;gap:10px;align-items:start;}
+  .anx-pdf-campos{max-height:78vh;overflow:auto;padding-right:4px;}
+  .anx-pdf-campo{display:block;font-size:11.5px;margin-bottom:6px;color:var(--text);}
+  .anx-pdf-campo input[type=text],.anx-pdf-campo select{display:block;width:100%;box-sizing:border-box;margin-top:2px;padding:6px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg);color:var(--text);font-size:12.5px;}
+  .anx-pdf-cx{display:flex;gap:6px;align-items:center;}
+  .anx-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-top:6px;font-size:12.5px;}
+  .anx-item > div{flex:1;min-width:0;} .anx-item b{word-break:break-word;} .anx-item small{display:block;color:var(--text-dim);font-size:11px;margin-top:2px;}
+  .anx-item .save-btn{width:auto;margin:0;padding:6px 12px;}
+  .anx-cheia{background:#e7f6ec;border:1px solid #3a9d5d;color:#1e5c34;border-radius:6px;padding:8px 10px;font-size:12.5px;margin-bottom:8px;}
+  .anx-item mark{background:#fff3b0;color:inherit;padding:0 2px;border-radius:2px;}
+  .anx-ov{position:fixed;inset:0;z-index:10001;background:rgba(10,18,30,.88);display:flex;flex-direction:column;padding:12px;}
+  .anx-ov-topo{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:#fff;font-size:13px;}
+  .anx-ov-topo b{flex:1 1 auto;}
+  .anx-ov-corpo{flex:1;overflow:auto;background:#fff;border-radius:6px;padding:12px;}
+  .anx-ov-corpo .anx-caixa{padding:0 !important;overflow:visible !important;}
+  .anx-ov-corpo .anx-pdf iframe{height:calc(100vh - 110px) !important;}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
@@ -899,16 +917,26 @@
   <div class="panel" style="margin-top:12px;">
     <div class="section-title" style="margin-bottom:8px;">Controle mensal (planilhas)</div>
     <div class="plan-bloco">
-      <div class="plan-sub">Planilha do mês</div>
-      <label>Mês (26 a 25)<select id="plan-mes" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:8px 6px;font-size:12.5px;min-height:38px;"></select></label>
-      <div class="plan-par plan-marc">
+      <div class="plan-sub">Planilha</div>
+      <label>Qual planilha<select id="plan-sel" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:8px 6px;font-size:12.5px;min-height:38px;"></select></label>
+      <label id="plan-mes-lbl" style="display:block;margin-top:8px;">Mês (26 a 25)<select id="plan-mes" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:8px 6px;font-size:12.5px;min-height:38px;"></select></label>
+      <div class="plan-par plan-marc" style="display:none;">
         <label class="plan-radio"><input type="radio" name="plan-qual" value="agua" checked> 1 - Planilha de Água</label>
         <label class="plan-radio"><input type="radio" name="plan-qual" value="diesel"> 2 - Planilha de Óleo</label>
       </div>
-      <div class="plan-par">
+      <div class="plan-par" id="plan-bts-mensal">
         <button class="save-btn" type="button" id="plan-ver">Ver planilha</button>
         <button class="save-btn" type="button" data-plan="agua" id="plan-gerar">Gerar planilha</button>
       </div>
+      <div id="plan-bts-anexo" style="display:none;">
+        <p class="empty-hint" id="plan-anx-info" style="padding:8px 0 0;"></p>
+        <div class="plan-par">
+          <button class="save-btn" type="button" id="plan-abrir">Abrir e preencher</button>
+          <button class="save-btn" type="button" id="plan-baixar">Baixar preenchida</button>
+        </div>
+        <div class="plan-par" style="grid-template-columns:1fr;"><button class="save-btn secondary" type="button" id="plan-concluir">Concluir folha e começar nova</button></div>
+      </div>
+
     </div>
     <div class="plan-bloco">
       <div class="plan-sub">Consumo do período</div>
@@ -1289,6 +1317,18 @@
       <button class="save-btn secondary" id="nt-cancelar" type="button">Cancelar</button></div>
       <p class="empty-hint" id="nt-form-status" role="status" style="padding:6px 0 0;"></p>
     </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px;" id="anx-painel">
+    <div class="section-title" style="margin-bottom:8px;">Planilhas anexadas</div>
+    <p class="empty-hint" style="padding:0 0 8px;">Anexe um Excel (.xlsx), Word (.docx) ou PDF com campos. Ela aparece na Condução → Controle mensal, em <b>Qual planilha</b>, para ir preenchendo aos poucos e baixar preenchida. Até 700 KB por arquivo.</p>
+    <button class="save-btn" type="button" id="anx-anexar">📎 Anexar planilha</button>
+    <input type="file" id="anx-arquivo" accept=".xlsx,.docx,.pdf,.doc,.xls" hidden>
+    <p class="empty-hint" id="anx-status" role="status" style="padding:6px 0 0;"></p>
+    <div id="anx-lista" style="margin-top:6px;"></div>
+    <div class="plan-sub" style="margin-top:14px;">Buscar nas folhas preenchidas</div>
+    <input type="search" id="anx-busca" placeholder="Ex.: 08/01/2027, CCM, Lucas, folha 2..." style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:12.5px;border:1px solid var(--border-strong);border-radius:6px;background:var(--bg);color:var(--text);">
+    <div id="anx-res" style="margin-top:4px;"></div>
   </div>
 </div>
 
@@ -9394,8 +9434,9 @@ const PLAN_TPL = {"agua": "UEsDBBQAAAAIAK6YUV1Gx01IlQAAAM0AAAAQAAAAZG9jUHJvcHMvY
 const PLAN_HIST = {"agua": {"2026-01-26": {"c": 7.0}, "2026-01-27": {"c": 3.0, "r": ["Imbetiba Macaé", 298.0, "03:45"]}, "2026-01-28": {"c": 15.0}, "2026-01-29": {"c": 16.0}, "2026-01-30": {"c": 9.0}, "2026-01-31": {"c": 9.0}, "2026-02-01": {"c": 4.0}, "2026-02-02": {"c": 14.0}, "2026-02-03": {"c": 11.0}, "2026-02-04": {"c": 10.0}, "2026-02-05": {"c": 3.0}, "2026-02-06": {"c": 5.0}, "2026-02-07": {"c": 6.0}, "2026-02-08": {"c": 6.0}, "2026-02-09": {"c": 7.0}, "2026-02-10": {"c": 6.0}, "2026-02-11": {"c": 5.0}, "2026-02-12": {"c": 10.0}, "2026-02-13": {"c": 10.0}, "2026-02-14": {"c": 8.0}, "2026-02-15": {"c": 5.0}, "2026-02-16": {"c": 11.0}, "2026-02-17": {"c": 6.0}, "2026-02-18": {"c": 10.0}, "2026-02-19": {"c": 4.0}, "2026-02-20": {"c": 4.0}, "2026-02-21": {"c": 5.0}, "2026-02-22": {"c": 5.0}, "2026-02-23": {"c": 7.0}, "2026-02-24": {"c": 5.0}, "2026-02-25": {"c": 6.0}, "2026-02-26": {"c": 4.0}, "2026-02-27": {"c": 6.0}, "2026-02-28": {"c": 7.0}, "2026-03-01": {"c": 5.0}, "2026-03-02": {"c": 11.0}, "2026-03-03": {"c": 10.0}, "2026-03-04": {"c": 8.0}, "2026-03-05": {"c": 9.0}, "2026-03-06": {"c": 6.0}, "2026-03-07": {"c": 6.0}, "2026-03-08": {"c": 6.0}, "2026-03-09": {"c": 8.0}, "2026-03-10": {"c": 6.0}, "2026-03-11": {"c": 20.0}, "2026-03-12": {"c": 5.0}, "2026-03-13": {"c": 7.0}, "2026-03-14": {"c": 5.0}, "2026-03-15": {"c": 6.0}, "2026-03-16": {"c": 8.0}, "2026-03-17": {"c": 7.0}, "2026-03-18": {"c": 7.0, "r": ["PMAC", 500.0, "15:45"]}, "2026-03-19": {"c": 3.0}, "2026-03-20": {"c": 3.0}, "2026-03-21": {"c": 3.0}, "2026-03-22": {"c": 3.0}, "2026-03-23": {"c": 3.0}, "2026-03-24": {"c": 2.0}, "2026-03-25": {"c": 3.0}, "2026-03-26": {"c": 6.0}, "2026-03-27": {"c": 9.0}, "2026-03-28": {"c": 8.0}, "2026-03-29": {"c": 6.0}, "2026-03-30": {"c": 9.0}, "2026-03-31": {"c": 20.0}, "2026-04-01": {"c": 10.0}, "2026-04-02": {"c": 10.0}, "2026-04-03": {"c": 11.0}, "2026-04-04": {"c": 8.0}, "2026-04-05": {"c": 7.0}, "2026-04-06": {"c": 10.0}, "2026-04-07": {"c": 4.0}, "2026-04-08": {"c": 3.0}, "2026-04-09": {"c": 9.0}, "2026-04-10": {"c": 10.0}, "2026-04-11": {"c": 10.0}, "2026-04-12": {"c": 9.0}, "2026-04-13": {"c": 10.0}, "2026-04-14": {"c": 5.0}, "2026-04-15": {"c": 8.0}, "2026-04-16": {"c": 7.0}, "2026-04-17": {"c": 6.0}, "2026-04-18": {"c": 7.0}, "2026-04-19": {"c": 8.0}, "2026-04-20": {"c": 7.0}, "2026-04-21": {"c": 7.0}, "2026-04-22": {"c": 5.0}, "2026-04-23": {"c": 9.0}, "2026-04-24": {"c": 7.0}, "2026-04-25": {"c": 10.0}, "2026-04-26": {"c": 4.0}, "2026-04-27": {"c": 16.0}, "2026-04-28": {"c": 17.0}, "2026-04-29": {"c": 9.0}, "2026-04-30": {"c": 9.0}, "2026-05-01": {"c": 6.0}, "2026-05-02": {"c": 6.0, "r": ["B. GUANABARA - CAMORIM XXX", 200.0, "11:30"]}, "2026-05-03": {"c": 5.0}, "2026-05-04": {"c": 5.0}, "2026-05-05": {"c": 5.0}, "2026-05-06": {"c": 5.0}, "2026-05-07": {"c": 5.0}, "2026-05-08": {"c": 7.0}, "2026-05-09": {"c": 7.0}, "2026-05-10": {"c": 7.0}, "2026-05-11": {"c": 7.0}, "2026-05-12": {"c": 7.0}, "2026-05-13": {"c": 7.0}, "2026-05-14": {"c": 7.0}, "2026-05-15": {"c": 10.0}, "2026-05-16": {"c": 10.0}, "2026-05-17": {"c": 10.0}, "2026-05-18": {"c": 10.0}, "2026-05-19": {"c": 10.0}, "2026-05-20": {"c": 10.0}, "2026-05-21": {"c": 10.0}, "2026-05-22": {"c": 10.0}, "2026-05-23": {"c": 10.0}, "2026-05-24": {"c": 10.0}, "2026-05-25": {"c": 10.0}, "2026-05-26": {"c": 10.0}, "2026-05-27": {"c": 10.0, "r": ["B-PORT", 105.0, "00:45"]}, "2026-05-28": {"c": 3.0}, "2026-05-29": {"c": 6.0}, "2026-05-30": {"c": 6.0}, "2026-05-31": {"c": 6.0}, "2026-06-01": {"c": 4.0}, "2026-06-02": {"c": 4.0}, "2026-06-03": {"c": 4.0}, "2026-06-04": {"c": 4.0}, "2026-06-05": {"c": 8.0}, "2026-06-06": {"c": 6.0}, "2026-06-07": {"c": 8.0}, "2026-06-08": {"c": 8.0}, "2026-06-09": {"c": 8.0}, "2026-06-10": {"c": 6.0}, "2026-06-11": {"c": 8.0}, "2026-06-12": {"c": 7.0}, "2026-06-13": {"c": 7.0}, "2026-06-14": {"c": 10.0}, "2026-06-15": {"c": 10.0}, "2026-06-16": {"c": 10.0}, "2026-06-17": {"c": 9.0}, "2026-06-18": {"c": 9.0}, "2026-06-19": {"c": 7.0}, "2026-06-20": {"c": 8.0}, "2026-06-21": {"c": 7.0}, "2026-06-22": {"c": 18.0}, "2026-06-23": {"c": 8.0}, "2026-06-24": {"c": 1.0, "r": ["P. MAC", 151.0, "18:05"]}, "2026-06-25": {"c": 5.0}, "2026-06-26": {"c": 7.0}, "2026-06-27": {"c": 15.0}, "2026-06-28": {"c": 10.0}, "2026-06-29": {"c": 10.0}, "2026-06-30": {"c": 10.0}, "2026-07-01": {"c": 15.0}, "2026-07-02": {"c": 10.0}, "2026-07-03": {"c": 4.0}, "2026-07-04": {"c": 9.0}, "2026-07-05": {"c": 8.0}, "2026-07-06": {"c": 6.0}, "2026-07-07": {"c": 7.0}, "2026-07-08": {"c": 3.0}, "2026-07-09": {"c": 3.0}, "2026-07-10": {"c": 3.0}, "2026-07-11": {"c": 3.0}, "2026-07-12": {"c": 6.0}, "2026-07-13": {"c": 8.0}, "2026-07-14": {"c": 12.0}, "2026-07-15": {"c": 7.0}, "2026-07-16": {"c": 7.0}, "2026-07-17": {"c": 14.0}, "2026-07-18": {"c": 7.0}, "2026-07-19": {"c": 7.0}, "2026-07-20": {"c": 20.0}, "2026-07-21": {"c": 12.0}, "2026-07-22": {"c": 6.0}, "2026-07-23": {"c": 6.0, "r": ["PMAC", 500.0, "07:28"]}, "2026-07-24": {"c": 6.0}, "2026-07-25": {"c": 4.0}, "2026-07-26": {"c": 5.0}, "2026-07-27": {"c": 4.0}, "2026-07-28": {"c": 6.0}, "2026-07-29": {"c": 19.0}, "2026-07-30": {"c": 6.0}, "2026-07-31": {"c": 7.0}, "2026-08-01": {"c": 7.0}, "2026-08-02": {"c": 6.0}, "2026-08-03": {"c": 9.0}, "2026-08-04": {"c": 11.0}, "2026-08-05": {"c": 4.0}, "2026-08-06": {"c": 7.0}, "2026-08-07": {"c": 5.0}, "2026-08-08": {"c": 5.0}, "2026-08-09": {"c": 7.0}, "2026-08-10": {"c": 10.0}, "2026-08-11": {"c": 7.0}, "2026-08-12": {"c": 15.0}, "2026-08-13": {"c": 6.0}, "2026-08-14": {"c": 7.0}, "2026-08-15": {"c": 14.0}, "2026-08-16": {"c": 11.0}, "2026-08-17": {"c": 11.0}, "2026-08-18": {"c": 5.0}, "2026-08-19": {"c": 8.0}, "2026-08-20": {"c": 5.0}, "2026-08-21": {"c": 7.0}, "2026-08-22": {"c": 16.0}, "2026-08-23": {"c": 5.0}, "2026-08-24": {"c": 6.0}, "2026-08-25": {"c": 6.0}, "2026-08-26": {"c": 7.0}, "2026-08-27": {"c": 6.0}, "2026-08-28": {"c": 7.0}, "2026-08-29": {"c": 6.0}, "2026-08-30": {"c": 5.0}, "2026-08-31": {"c": 6.0}, "2026-09-01": {"c": 6.0}, "2026-09-02": {"c": 6.0}, "2026-09-03": {"c": 6.0}, "2026-09-04": {"c": 6.0}, "2026-09-05": {"c": 8.0}, "2026-09-06": {"c": 7.0}, "2026-09-07": {"c": 7.0}, "2026-09-08": {"c": 7.0}, "2026-09-09": {"c": 6.0}, "2026-09-10": {"c": 6.0}, "2026-09-11": {"c": 7.0}, "2026-09-12": {"c": 6.0}, "2026-09-13": {"c": 7.0}, "2026-09-14": {"c": 8.0}, "2026-09-15": {"c": 8.0}, "2026-09-16": {"c": 9.0}, "2026-09-17": {"c": 9.0}, "2026-09-18": {"c": 10.0}, "2026-09-19": {"c": 8.0}, "2026-09-20": {"c": 8.0}, "2026-09-21": {"c": 6.0}, "2026-09-22": {"c": 5.0}, "2026-09-23": {"c": 6.0}, "2026-09-24": {"c": 7.0}, "2026-09-25": {"c": 7.0}, "2026-09-26": {"c": 8.0}, "2026-09-27": {"c": 13.0}, "2026-09-28": {"c": 18.0}, "2026-09-29": {"c": 15.0}, "2026-09-30": {"c": 12.0}, "2026-10-01": {"c": 10.0}, "2026-10-02": {"c": 7.35}, "2026-10-03": {"c": 10.0, "r": ["Bport", 400.0, ""]}, "2026-10-04": {"c": 9.0}, "2026-10-05": {"c": 6.0}, "2026-10-06": {"c": 10.0}, "2026-10-07": {"c": 11.0}, "2026-10-08": {"c": 8.0}, "2026-10-09": {"c": 12.0}, "2026-10-10": {"c": 11.0}, "2026-10-11": {"c": 11.0}, "2026-10-12": {"c": 6.0, "r": ["Bport", 450.0, ""]}, "2026-10-13": {"c": 8.0}, "2026-10-14": {"c": 15.0}, "2026-10-15": {"c": 11.0}}, "diesel": {"2025-12-26": {"c": 11.959}, "2025-12-27": {"c": 18.439}, "2025-12-28": {"c": 12.16}, "2025-12-29": {"c": 11.566}, "2025-12-30": {"c": 11.3}, "2025-12-31": {"c": 12.225}, "2026-01-01": {"c": 15.971}, "2026-01-02": {"c": 28.061}, "2026-01-03": {"c": 30.026}, "2026-01-04": {"c": 30.234}, "2026-01-05": {"c": 30.724}, "2026-01-06": {"c": 31.386}, "2026-01-07": {"c": 39.62}, "2026-01-08": {"c": 3.319}, "2026-01-09": {"c": 3.771}, "2026-01-10": {"c": 21.537}, "2026-01-11": {"c": 29.573}, "2026-01-12": {"c": 3.42}, "2026-01-13": {"c": 3.745}, "2026-01-14": {"c": 37.701}, "2026-01-15": {"c": 31.827}, "2026-01-16": {"c": 36.495}, "2026-01-17": {"c": 30.345}, "2026-01-18": {"c": 26.401}, "2026-01-19": {"c": 18.897}, "2026-01-20": {"c": 26.674}, "2026-01-21": {"c": 24.307}, "2026-01-22": {"c": 14.247}, "2026-01-23": {"c": 16.048}, "2026-01-24": {"c": 2.31}, "2026-01-25": {"c": 14.202}, "2026-01-26": {"c": 39.549}, "2026-01-27": {"c": 10.081, "r": ["Imbetiba Macaé", 700.182, "04:15"]}, "2026-01-28": {"c": 35.372}, "2026-01-29": {"c": 19.995}, "2026-01-30": {"c": 26.238}, "2026-01-31": {"c": 20.829}, "2026-02-01": {"c": 15.611}, "2026-02-02": {"c": 9.826}, "2026-02-03": {"c": 22.302}, "2026-02-04": {"c": 12.977}, "2026-02-05": {"c": 9.201, "r": ["CD  São Miguel III", 300.048, "04:50"]}, "2026-02-06": {"c": 23.108}, "2026-02-07": {"c": 9.858}, "2026-02-08": {"c": 17.4}, "2026-02-09": {"c": 22.932}, "2026-02-10": {"c": 43.566}, "2026-02-11": {"c": 42.679}, "2026-02-12": {"c": 52.045}, "2026-02-13": {"c": 48.416}, "2026-02-14": {"c": 38.491}, "2026-02-15": {"c": 35.792}, "2026-02-16": {"c": 30.066}, "2026-02-17": {"c": 21.653}, "2026-02-18": {"c": 23.38}, "2026-02-19": {"c": 8.204}, "2026-02-20": {"c": 8.062}, "2026-02-21": {"c": 7.556}, "2026-02-22": {"c": 11.454}, "2026-02-23": {"c": 24.927}, "2026-02-24": {"c": 23.044}, "2026-02-25": {"c": 12.63}, "2026-02-26": {"c": 14.539}, "2026-02-27": {"c": 21.092}, "2026-02-28": {"c": 28.644}, "2026-03-01": {"c": 12.671}, "2026-03-02": {"c": 14.233}, "2026-03-03": {"c": 32.3}, "2026-03-04": {"c": 31.953}, "2026-03-05": {"c": 11.956, "r": ["B.GUA", 809.532, "03:10"]}, "2026-03-06": {"c": 18.798}, "2026-03-07": {"c": 11.554}, "2026-03-08": {"c": 13.194}, "2026-03-09": {"c": 28.718}, "2026-03-10": {"c": 28.707}, "2026-03-11": {"c": 28.657}, "2026-03-12": {"c": 25.03}, "2026-03-13": {"c": 13.502}, "2026-03-14": {"c": 13.814}, "2026-03-15": {"c": 12.511}, "2026-03-16": {"c": 17.562}, "2026-03-17": {"c": 15.997}, "2026-03-18": {"c": 28.365}, "2026-03-19": {"c": 37.226}, "2026-03-20": {"c": 30.169}, "2026-03-21": {"c": 29.747}, "2026-03-22": {"c": 20.781}, "2026-03-23": {"c": 20.431}, "2026-03-24": {"c": 25.975}, "2026-03-25": {"c": 24.945}, "2026-03-26": {"c": 24.942}, "2026-03-27": {"c": 25.828}, "2026-03-28": {"c": 25.865}, "2026-03-29": {"c": 12.974}, "2026-03-30": {"c": 38.918}, "2026-03-31": {"c": 8.385}, "2026-04-01": {"c": 6.819}, "2026-04-02": {"c": 3.291, "r": ["Baia de Guanabara", 505.4, "20:15"]}, "2026-04-03": {"c": 43.344}, "2026-04-04": {"c": 13.502}, "2026-04-05": {"c": 12.969}, "2026-04-06": {"c": 14.737}, "2026-04-07": {"c": 21.416}, "2026-04-08": {"c": 13.228}, "2026-04-09": {"c": 28.036}, "2026-04-10": {"c": 32.394}, "2026-04-11": {"c": 35.049}, "2026-04-12": {"c": 34.707}, "2026-04-13": {"c": 30.827}, "2026-04-14": {"c": 29.798}, "2026-04-15": {"c": 44.719}, "2026-04-16": {"c": 34.174}, "2026-04-17": {"c": 28.479}, "2026-04-18": {"c": 29.388}, "2026-04-19": {"c": 19.065}, "2026-04-20": {"c": 29.001}, "2026-04-21": {"c": 26.659}, "2026-04-22": {"c": 28.724}, "2026-04-23": {"c": 29.783}, "2026-04-24": {"c": 30.616}, "2026-04-25": {"c": 27.863}, "2026-04-26": {"c": 13.438}, "2026-04-27": {"c": 13.285}, "2026-04-28": {"c": 28.797}, "2026-04-29": {"c": 40.453}, "2026-04-30": {"c": 31.016}, "2026-05-01": {"c": 22.844}, "2026-05-02": {"c": 2.0}, "2026-05-03": {"c": 6.308, "r": ["B. GUANABARA/ CNA-151", 705.836, "03:45"]}, "2026-05-04": {"c": 10.0}, "2026-05-05": {"c": 7.0}, "2026-05-06": {"c": 12.0}, "2026-05-07": {"c": 10.0}, "2026-05-08": {"c": 15.0}, "2026-05-09": {"c": 11.0}, "2026-05-10": {"c": 15.0}, "2026-05-11": {"c": 13.0}, "2026-05-12": {"c": 19.0}, "2026-05-13": {"c": 8.0}, "2026-05-14": {"c": 18.465}, "2026-05-15": {"c": 20.535}, "2026-05-16": {"c": 21.0}, "2026-05-17": {"c": 15.0}, "2026-05-18": {"c": 15.0}, "2026-05-19": {"c": 13.0}, "2026-05-20": {"c": 17.0}, "2026-05-21": {"c": 20.0}, "2026-05-22": {"c": 24.0}, "2026-05-23": {"c": 22.0}, "2026-05-24": {"c": 24.0}, "2026-05-25": {"c": 38.0}, "2026-05-26": {"c": 30.0}, "2026-05-27": {"c": 5.072, "r": ["B-PORT", 800.001, "02:30"]}, "2026-05-28": {"c": 34.762}, "2026-05-29": {"c": 21.952}, "2026-05-30": {"c": 23.074}, "2026-05-31": {"c": 15.566}, "2026-06-01": {"c": 10.371}, "2026-06-02": {"c": 10.615}, "2026-06-03": {"c": 10.06}, "2026-06-04": {"c": 21.291}, "2026-06-05": {"c": 35.672}, "2026-06-06": {"c": 27.196}, "2026-06-07": {"c": 36.941}, "2026-06-08": {"c": 30.001}, "2026-06-09": {"c": 31.808}, "2026-06-10": {"c": 15.045}, "2026-06-11": {"c": 19.918}, "2026-06-12": {"c": 32.966}, "2026-06-13": {"c": 35.124}, "2026-06-14": {"c": 31.45}, "2026-06-15": {"c": 30.842}, "2026-06-16": {"c": 33.449}, "2026-06-17": {"c": 31.074}, "2026-06-18": {"c": 31.706}, "2026-06-19": {"c": 30.598}, "2026-06-20": {"c": 30.843}, "2026-06-21": {"c": 30.646}, "2026-06-22": {"c": 28.848}, "2026-06-23": {"c": 13.041}, "2026-06-24": {"c": 5.104}, "2026-06-25": {"c": 26.675, "r": ["P.MAC", 400.0, "04:30"]}, "2026-06-26": {"c": 10.653}, "2026-06-27": {"c": 23.156}, "2026-06-28": {"c": 17.981}, "2026-06-29": {"c": 19.668}, "2026-06-30": {"c": 11.737}, "2026-07-01": {"c": 12.003}, "2026-07-02": {"c": 16.401}, "2026-07-03": {"c": 18.0}, "2026-07-04": {"c": 10.692}, "2026-07-05": {"c": 8.512}, "2026-07-06": {"c": 14.536}, "2026-07-07": {"c": 14.5}, "2026-07-08": {"c": 34.518}, "2026-07-09": {"c": 16.659}, "2026-07-10": {"c": 11.275}, "2026-07-11": {"c": 11.369}, "2026-07-12": {"c": 17.35}, "2026-07-13": {"c": 21.15}, "2026-07-14": {"c": 14.25}, "2026-07-15": {"c": 22.581}, "2026-07-16": {"c": 19.918}, "2026-07-17": {"c": 16.382}, "2026-07-18": {"c": 22.15}, "2026-07-19": {"c": 21.35}, "2026-07-20": {"c": 25.35}, "2026-07-21": {"c": 18.0}, "2026-07-22": {"c": 7.567}, "2026-07-23": {"c": 29.037, "r": ["PMAC", 400.183, "01:40"]}, "2026-07-24": {"c": 33.844}, "2026-07-25": {"c": 28.917}, "2026-07-26": {"c": 25.814}, "2026-07-27": {"c": 26.252}, "2026-07-28": {"c": 27.915}, "2026-07-29": {"c": 34.227}, "2026-07-30": {"c": 28.526}, "2026-07-31": {"c": 25.343}, "2026-08-01": {"c": 27.018}, "2026-08-02": {"c": 33.084}, "2026-08-03": {"c": 35.612}, "2026-08-04": {"c": 24.692}, "2026-08-05": {"c": 32.317}, "2026-08-06": {"c": 34.019}, "2026-08-07": {"c": 34.157}, "2026-08-08": {"c": 31.726}, "2026-08-09": {"c": 31.888}, "2026-08-10": {"c": 30.794}, "2026-08-11": {"c": 31.546}, "2026-08-12": {"c": 28.228}, "2026-08-13": {"c": 30.089}, "2026-08-14": {"c": 30.283}, "2026-08-15": {"c": 29.166}, "2026-08-16": {"c": 19.617}, "2026-08-17": {"c": 13.976, "r": ["B-port", 300.0, "00:20"]}, "2026-08-18": {"c": 10.073}, "2026-08-19": {"c": 8.706}, "2026-08-20": {"c": 17.5}, "2026-08-21": {"c": 24.955}, "2026-08-22": {"c": 19.545}, "2026-08-23": {"c": 15.5}, "2026-08-24": {"c": 37.725}, "2026-08-25": {"c": 5.4}, "2026-08-26": {"c": 3.888}, "2026-08-27": {"c": 2.793}, "2026-08-28": {"c": 2.951}, "2026-08-29": {"c": 2.898}, "2026-08-30": {"c": 2.903}, "2026-08-31": {"c": 2.657}, "2026-09-01": {"c": 2.25}, "2026-09-02": {"c": 2.291}, "2026-09-03": {"c": 2.138}, "2026-09-04": {"c": 2.408}, "2026-09-05": {"c": 2.41}, "2026-09-06": {"c": 1.755}, "2026-09-07": {"c": 1.945}, "2026-09-08": {"c": 2.09}, "2026-09-09": {"c": 2.573}, "2026-09-10": {"c": 2.033}, "2026-09-11": {"c": 1.888}, "2026-09-12": {"c": 1.99}, "2026-09-13": {"c": 2.011}, "2026-09-14": {"c": 2.014}, "2026-09-15": {"c": 2.21}, "2026-09-16": {"c": 2.762}, "2026-09-17": {"c": 2.201}, "2026-09-18": {"c": 2.03}, "2026-09-19": {"c": 1.415}, "2026-09-20": {"c": 2.524}, "2026-09-21": {"c": 2.285}, "2026-09-22": {"c": 3.338}, "2026-09-23": {"c": 2.367}, "2026-09-24": {"c": 3.798}, "2026-09-25": {"c": 0.0}, "2026-09-26": {"c": 0.0}, "2026-09-27": {"c": 0.0}, "2026-09-28": {"c": 0.0}, "2026-09-29": {"c": 0.564}, "2026-09-30": {"c": 0.942}, "2026-10-01": {"c": 0.463}}, "ini": {"agua": {"2026-02": 262.0, "2026-03": 328.0, "2026-04": 651.0, "2026-05": 396.0, "2026-06": 345.0, "2026-07": 376.0, "2026-08": 631.0, "2026-09": 384.0, "2026-10": 171.0}, "diesel": {"2026-01": 1071.448, "2026-02": 442.958, "2026-03": 715.944, "2026-04": 912.405, "2026-05": 632.305, "2026-06": 812.0, "2026-07": 1240.291, "2026-08": 1090.968, "2026-09": 585.275, "2026-10": 512.459}}};
 const MES_NOME = ["JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 const MES3 = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
-async function abrirXlsx(b64){
-  const u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), dv = new DataView(u8.buffer), dec = new TextDecoder();
+/* binario = true: só .xml/.rels viram texto; imagens e outros arquivos ficam como bytes (para devolver o arquivo inteiro) */
+async function abrirXlsx(b64, binario){
+  const u8 = typeof b64 === "string" ? Uint8Array.from(atob(b64), c => c.charCodeAt(0)) : b64, dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), dec = new TextDecoder();
   let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
   const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const arq = {};
   for (let i = 0; i < n; i++) {
@@ -9403,7 +9444,7 @@ async function abrirXlsx(b64){
     const nome = dec.decode(u8.subarray(p + 46, p + 46 + nl)), ini = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
     const bruto = u8.subarray(ini, ini + tam);
     const conteudo = met === 0 ? bruto : new Uint8Array(await new Response(new Blob([bruto]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-    arq[nome] = dec.decode(conteudo); p += 46 + nl + xl + cl;
+    arq[nome] = !binario || /\.(xml|rels|vml)$/i.test(nome) ? dec.decode(conteudo) : conteudo.slice(); p += 46 + nl + xl + cl;
   }
   return arq;
 }
@@ -9413,7 +9454,7 @@ function fecharXlsx(arq){
   const enc = new TextEncoder(), partes = [], central = []; let off = 0, n = 0;
   const ordem = Object.keys(arq).sort((a, b) => (b === "[Content_Types].xml") - (a === "[Content_Types].xml"));
   ordem.forEach(nome => {
-    const nm = enc.encode(nome), dado = enc.encode(arq[nome]), crc = crc32(dado);
+    const nm = enc.encode(nome), dado = typeof arq[nome] === "string" ? enc.encode(arq[nome]) : arq[nome], crc = crc32(dado);
     const h = new DataView(new ArrayBuffer(30));
     h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
     h.setUint32(14, crc, true); h.setUint32(18, dado.length, true); h.setUint32(22, dado.length, true); h.setUint16(26, nm.length, true);
@@ -9428,6 +9469,7 @@ function fecharXlsx(arq){
   f.setUint32(0, 0x06054b50, true); f.setUint16(8, n, true); f.setUint16(10, n, true); f.setUint32(12, tc, true); f.setUint32(16, off, true);
   return new Blob([...partes, ...central, new Uint8Array(f.buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
+
 const escX = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 /* escreve numa célula da aba, mantendo o estilo e a fórmula que já estiverem lá */
 function celula(xml, ref, val){
@@ -9499,9 +9541,18 @@ async function linhasControleMensal(k, ano, mes){
   return { est, linhas, tot, final: saldo, nDias: ds.length, lancados: linhas.filter(l => l.pl.cons !== null).length };
 }
 /* ===== mostra na tela a planilha .xlsx do jeito que ela é gerada (células, mesclas, cores, bordas, formatos e fórmulas) ===== */
-function xlsxParaHtml(arq){
+/* caminho da 1ª aba do .xlsx (Excel de verdade nem sempre chama de sheet1.xml) */
+function primeiraAbaXlsx(arq){
+  try { const wb = arq["xl/workbook.xml"], rid = (/<sheet\b[^>]*\br:id="([^"]+)"/.exec(wb) || [])[1], rels = arq["xl/_rels/workbook.xml.rels"] || "";
+    const re = new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*>`), m = re.exec(rels), alvo = m && (/Target="([^"]+)"/.exec(m[0]) || [])[1];
+    if (alvo) { const c = alvo.replace(/^\/?xl\//, "").replace(/^\//, ""); if (arq["xl/" + c]) return "xl/" + c; } } catch (e) {}
+  return Object.keys(arq).filter(k => /^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0] || "xl/worksheets/sheet1.xml";
+}
+/* opc: { aba: caminho, editavel: true (células sem fórmula viram campos), valores: { A1: valor digitado } } */
+function xlsxParaHtml(arq, opc){
+  opc = opc || {};
   const P = new DOMParser(), NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-  const sh = P.parseFromString(arq["xl/worksheets/sheet1.xml"], "application/xml"), stx = P.parseFromString(arq["xl/styles.xml"], "application/xml");
+  const sh = P.parseFromString(arq[opc.aba || "xl/worksheets/sheet1.xml"], "application/xml"), stx = P.parseFromString(arq["xl/styles.xml"], "application/xml");
   const q = (el, tag) => Array.from(el.getElementsByTagNameNS(NS, tag)), q1 = (el, tag) => el.getElementsByTagNameNS(NS, tag)[0];
   const colN = s => s.split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0), colL = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
   const parteRef = r => { const m = /^([A-Z]+)(\d+)$/.exec(r); return [colN(m[1]), +m[2]]; };
@@ -9535,14 +9586,23 @@ function xlsxParaHtml(arq){
     return { fmt: x.getAttribute("numFmtId") || "0", font: +(x.getAttribute("fontId") || 0), fill: +(x.getAttribute("fillId") || 0), bord: +(x.getAttribute("borderId") || 0),
       h: a && a.getAttribute("horizontal"), v: a && a.getAttribute("vertical"), wrap: a && a.getAttribute("wrapText") === "1", rot: a && a.getAttribute("textRotation") }; });
   /* células */
+  const sst = arq["xl/sharedStrings.xml"] ? q(P.parseFromString(arq["xl/sharedStrings.xml"], "application/xml"), "si").map(si => q(si, "t").map(x => x.textContent).join("")) : [];
   const cel = {}; q(sh, "c").forEach(c => { const r = c.getAttribute("r"), t = c.getAttribute("t"), f = q1(c, "f"), v = q1(c, "v");
-    let val = null; if (t === "inlineStr") val = q(c, "t").map(x => x.textContent).join(""); else if (v && v.textContent !== "") val = (t === "s" || t === "str") ? v.textContent : (t === "b" ? v.textContent === "1" : +v.textContent);
-    cel[r] = { s: +(c.getAttribute("s") || 0), f: f ? f.textContent : null, val }; });
+    let val = null; if (t === "inlineStr") val = q(c, "t").map(x => x.textContent).join(""); else if (v && v.textContent !== "") val = t === "s" ? (sst[+v.textContent] ?? "") : t === "str" ? v.textContent : t === "e" ? { e: v.textContent } : (t === "b" ? v.textContent === "1" : +v.textContent);
+    /* fórmula compartilhada (sem texto) ou que o programa não sabe calcular: mostra o valor que o Excel guardou */
+    cel[r] = { s: +(c.getAttribute("s") || 0), f: f && f.textContent ? f.textContent : null, val }; });
+  const vals = opc.valores || {};
+  const paraValor = t => { t = String(t ?? "").trim(); if (t === "") return null;
+    if (/^-?\d+(,\d+)?$/.test(t) || /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return +t.replace(/\./g, "").replace(",", ".");
+    if (/^-?\d+\.\d+$/.test(t)) return +t; return t; };
+  Object.keys(vals).forEach(r => { const c = cel[r] || (cel[r] = { s: 0, f: null, val: null }); if (!c.f) c.val = paraValor(vals[r]); });
   /* fórmulas (as que a planilha usa: + - * / & comparações, IF, AND, OR, SUM, MAX, MAXA, MIN) */
   const ERR = { e: "#VALOR!" }, isErr = v => v && v.e;
   const cache = {}, pilha = {};
   const valor = r => { const c = cel[r]; if (!c) return null; if (!c.f) return c.val;
-    if (r in cache) return cache[r]; if (pilha[r]) return 0; pilha[r] = 1; let v; try { v = avaliar(c.f); } catch (e) { v = ERR; } pilha[r] = 0; cache[r] = v; return v; };
+    if (r in cache) return cache[r]; if (pilha[r]) return 0; pilha[r] = 1; let v; try { v = avaliar(c.f); } catch (e) { v = ERR; } pilha[r] = 0;
+    if (isErr(v) && c.val !== null && !opc.semCache) v = c.val;   /* função que o programa não conhece: fica o valor do Excel */
+    cache[r] = v; return v; };
   function avaliar(fx){
     const tk = []; const re = /\s*(?:("(?:[^"]|"")*")|(\d+(?:\.\d+)?)|([A-Z]+\$?\d+:\$?[A-Z]+\$?\d+|\$?[A-Z]+\$?\d+)|([A-Z]+)\(|(<>|<=|>=|[-+*/&=<>(),:]))/gy;
     let m; re.lastIndex = 0; while (re.lastIndex < fx.length && (m = re.exec(fx))) { if (m[1]) tk.push({ t: "s", v: m[1].slice(1, -1).replace(/""/g, '"') }); else if (m[2]) tk.push({ t: "n", v: +m[2] });
@@ -9572,6 +9632,11 @@ function xlsxParaHtml(arq){
         if (nome === "AND") return vs.every(v => { if (isErr(v)) throw v; return typeof v === "string" ? true : !!num(v); });
         if (nome === "OR") return vs.some(v => { if (isErr(v)) throw v; return typeof v === "string" ? false : !!num(v); });
         if (nome === "SUM") return vs.reduce((s, v) => { if (isErr(v)) throw v; return s + (typeof v === "number" ? v : 0); }, 0);
+        if (nome === "AVERAGE") { const ns = vs.filter(v => { if (isErr(v)) throw v; return typeof v === "number"; }); if (!ns.length) throw { e: "#DIV/0!" }; return ns.reduce((s, v) => s + v, 0) / ns.length; }
+        if (nome === "COUNT") return vs.filter(v => typeof v === "number").length;
+        if (nome === "COUNTA") return vs.filter(v => v !== null && v !== "").length;
+        if (nome === "ROUND") { const n = num(a[0].v), d = a[1] ? num(a[1].v) : 0, f = Math.pow(10, d); return Math.round(n * f) / f; }
+        if (nome === "ABS") return Math.abs(num(a[0].v));
         if (nome === "MAX" || nome === "MAXA" || nome === "MIN") { const ns = vs.filter(v => v !== null && v !== "" ).map(v => { if (isErr(v)) throw v; return typeof v === "number" ? v : (nome === "MAXA" ? (typeof v === "boolean" ? +v : 0) : null); }).filter(v => v !== null);
           return ns.length ? (nome === "MIN" ? Math.min(...ns) : Math.max(...ns)) : 0; }
         throw ERR; }
@@ -9593,7 +9658,11 @@ function xlsxParaHtml(arq){
     return v.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: /,/.test(code) });
   };
   /* área, colunas, linhas, mesclas */
-  const dim = (q1(sh, "dimension") || { getAttribute: () => "A1:P60" }).getAttribute("ref").split(":"), [cMin0, rMin] = parteRef(dim[0]), [cMax, rMax] = parteRef(dim[1] || dim[0]);
+  const dim = (q1(sh, "dimension") || { getAttribute: () => "A1:P60" }).getAttribute("ref").split(":"), [cMin0, rMin0] = parteRef(dim[0]); let [cMax, rMax] = parteRef(dim[1] || dim[0]), rMin = rMin0;
+  /* planilha de verdade às vezes diz que vai até XFD1048576: corta na última célula usada */
+  { let cU = 1, rU = 1; Object.keys(cel).forEach(r => { const [c, l] = parteRef(r); if (c > cU) cU = c; if (l > rU) rU = l; });
+    q(sh, "mergeCell").forEach(m => { const [c, l] = parteRef(m.getAttribute("ref").split(":").pop()); if (c > cU) cU = c; if (l > rU) rU = l; });
+    cMax = Math.min(cMax, cU, 60); rMax = Math.min(rMax, rU, 400); if (opc.editavel) rMin = 1; }
   const largCol = {}, ocultaCol = {}; q(sh, "col").forEach(c => { for (let n = +c.getAttribute("min"); n <= +c.getAttribute("max"); n++) { largCol[n] = +c.getAttribute("width"); if (c.getAttribute("hidden") === "1") ocultaCol[n] = 1; } });
   const defW = +((q1(sh, "sheetFormatPr") || { getAttribute: () => 8.43 }).getAttribute("defaultColWidth") || 8.43), defH = +((q1(sh, "sheetFormatPr") || { getAttribute: () => 12.75 }).getAttribute("defaultRowHeight") || 12.75);
   const linhas = {}; q(sh, "row").forEach(r => linhas[+r.getAttribute("r")] = { ht: r.getAttribute("ht") ? +r.getAttribute("ht") : null, oculta: r.getAttribute("hidden") === "1" });
@@ -9613,9 +9682,14 @@ function xlsxParaHtml(arq){
         fi ? `background:${fi}` : "", bo.left ? `border-left:${bo.left}` : "", bo.right ? `border-right:${bo.right}` : "", bo.top ? `border-top:${bo.top}` : "", bo.bottom ? `border-bottom:${bo.bottom}` : "",
         `text-align:${x.h === "centerContinuous" ? "center" : (x.h && x.h !== "general" ? x.h : (ehNum ? "right" : "left"))}`, `vertical-align:${x.v === "center" ? "middle" : (x.v || "bottom")}`,
         x.wrap ? "white-space:normal;word-break:break-word" : "white-space:nowrap", "overflow:hidden", "padding:0 2px", "line-height:1.15"].filter(Boolean).join(";");
-      html += `<td${mg ? ` colspan="${mg.cs}" rowspan="${mg.rs}"` : ""} style="${st}">${txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</td>`; }
+      const edita = opc.editavel && !(ce && ce.f), marca = opc.editavel ? (ce && ce.f ? ` data-xf="${ref}"` : ` data-xr="${ref}" contenteditable="true"`) : "";
+      html += `<td${mg ? ` colspan="${mg.cs}" rowspan="${mg.rs}"` : ""}${marca} style="${st}${edita ? ";cursor:text;outline-offset:-2px" : ""}">${txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</td>`; }
     html += `</tr>`; }
-  return { html: html + `</table>`, largura: largTotal };
+  /* refaz as contas depois de digitar: devolve o texto de cada célula com fórmula */
+  const recalcular = novos => { Object.keys(cache).forEach(k => delete cache[k]);
+    Object.keys(novos || {}).forEach(r => { const c = cel[r] || (cel[r] = { s: 0, f: null, val: null }); if (!c.f) c.val = paraValor(novos[r]); });
+    const out = {}; Object.keys(cel).forEach(r => { if (cel[r].f) { const x = xfs[cel[r].s] || xfs[0]; out[r] = mostra(valor(r), x.fmt); } }); return out; };
+  return { html: html + `</table>`, largura: largTotal, recalcular, textoCelula: r => { const c = cel[r]; if (!c) return ""; const x = xfs[c.s] || xfs[0]; return mostra(valor(r), x.fmt); } };
 }
 
 async function gerarControleMensal(k, ano, mes, opc){
@@ -9696,6 +9770,12 @@ async function gerarControleMensal(k, ano, mes, opc){
     if (band) band.style.maxHeight = z < 1 ? Math.round((window.innerHeight - 76) / z) + "px" : "";
     tab.dataset.zoomPlan = liga ? "1" : ""; };
   window.addEventListener("resize", () => { const tab = $("tab-operacao"); if (tab && tab.dataset.zoomPlan === "1") zoomPlanilha(true); });
+  /* o visor da direita também serve às planilhas anexadas */
+  window.planVisor = { abrir: largura => { const cols = document.querySelector("#tab-operacao .op-cols");
+      if (cols) { cols.style.setProperty("--pl-w", (largura + 50) + "px"); cols.classList.add("com-planilha"); } zoomPlanilha(true);
+      $("band-normal").hidden = true; $("plan-preview").hidden = false;
+      const band = $("plan-preview").closest(".op-band"); if (band) { band.scrollTop = 0; if (window.innerWidth < 1000) band.scrollIntoView({ behavior: "smooth", block: "start" }); } },
+    fechar: () => fecharPrev() };
   $("plan-ver").addEventListener("click", async () => {
     const k = qual(), [aa, mm] = sel.value.split("-").map(Number), pv = $("plan-preview"), b = $("plan-ver");
     b.disabled = true; st.textContent = "Montando a planilha...";
@@ -9738,6 +9818,479 @@ async function gerarControleMensal(k, ano, mes, opc){
   }));
 })();
 
+
+/* ===== Planilhas anexadas (Controle mensal): anexa um .xlsx, .docx ou PDF com campos, preenche aos poucos na tela e baixa preenchido =====
+   Lista:    passagem_ahts/planilhas_anexadas  { lista:[{id,nome,tipo,tam,em,por}], excluidas:[ids] }
+   Arquivo:  passagem_ahts/anx_<id>_arq        { b64 }               (o original, nunca muda)
+   Valores:  passagem_ahts/anx_<id>_val        { valores:{ chave:{v,em} } }  (o que foi digitado; junta por chave, vale o mais novo) */
+(function(){
+  const selP = $("plan-sel"); if (!selP) return;
+  const LS = "ahts_planilhas_anexadas", LIM = 700 * 1024, W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  let st = $("plan-status"); const pv = $("plan-preview");
+  let idx = (() => { try { return JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { return {}; } })();
+  idx.lista = idx.lista || []; idx.excluidas = idx.excluidas || [];
+  const cacheArq = {};          /* id -> b64 */
+  let aberto = null;            /* { id, tipo, nome, arq|pdf, valores, ... } */
+  const col = () => dbFirestore.collection("passagem_ahts");
+  const temNuvem = () => typeof firebaseDisponivel !== "undefined" && firebaseDisponivel && dbFirestore;
+  const salvarIdx = () => { try { localStorage.setItem(LS, JSON.stringify(idx)); } catch (e) {} };
+  const juntarIdx = (a, b) => { const exc = [...new Set([...(a.excluidas || []), ...(b.excluidas || [])])], m = {};
+    [...(a.lista || []), ...(b.lista || [])].forEach(x => { if (x && !exc.includes(x.id) && (!m[x.id] || (x.em || 0) > (m[x.id].em || 0))) m[x.id] = x; });
+    return { lista: Object.values(m).sort((x, y) => (x.nome || "").localeCompare(y.nome || "")), excluidas: exc }; };
+  const juntarVal = (a, b) => { const o = Object.assign({}, a || {}); Object.entries(b || {}).forEach(([k, v]) => { if (!o[k] || (v.em || 0) > (o[k].em || 0)) o[k] = v; }); return o; };
+  async function syncIdx(){
+    if (!temNuvem()) return;
+    try { if (window.acessoPronto) await window.acessoPronto;
+      const ref = col().doc("planilhas_anexadas");
+      await dbFirestore.runTransaction(async tx => { const s = await tx.get(ref); idx = juntarIdx(s.exists ? (s.data() || {}) : {}, idx); tx.set(ref, idx); });
+      salvarIdx(); montarSelect();
+    } catch (e) { console.warn("planilhas anexadas: sem nuvem agora", e); }
+  }
+  const tipoDe = nome => /\.xlsx$/i.test(nome) ? "xlsx" : /\.docx$/i.test(nome) ? "docx" : /\.pdf$/i.test(nome) ? "pdf" : null;
+  const ICONE = { xlsx: "📗", docx: "📘", pdf: "📕" };
+  /* cada planilha anexada é um MODELO; o preenchimento vai em FOLHAS (nº 1, 2, 3...). Concluiu uma, começa outra em branco. */
+  const dataBR = t => t ? new Date(t).toLocaleDateString("pt-BR") : "";
+  const folhasDe = it => { if (!it.folhas || !it.folhas.length) it.folhas = [{ id: "1", n: 1, ini: it.em, fim: null }]; return it.folhas; };
+  const folhaAtual = it => { const fs = folhasDe(it); return fs.find(f => !f.fim) || fs[fs.length - 1]; };
+  const vkey = (id, fid) => `${id}_f${fid}`;
+  const nomeFolha = (it, f) => `${it.nome.replace(/\.[^.]+$/, "")} - folha ${f.n}`;
+  /* datas escritas na folha (dd/mm/aaaa ou dd/mm/aa): a primeira e a última dão o nome do arquivo, como "091226 até 060127" */
+  const datasDaFolha = valores => { const ds = [];
+    Object.values(valores || {}).forEach(o => { const t = String(o && o.v != null ? o.v : ""); for (const m of t.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/g)) {
+      const d = +m[1], me = +m[2], a = m[3].length === 2 ? 2000 + +m[3] : +m[3]; if (d >= 1 && d <= 31 && me >= 1 && me <= 12 && a > 2000 && a < 2100) ds.push(a * 10000 + me * 100 + d); } });
+    if (!ds.length) return null; ds.sort((x, y) => x - y); const f6 = n => String(n % 100).padStart(2, "0") + String(Math.floor(n / 100) % 100).padStart(2, "0") + String(Math.floor(n / 10000) % 100).padStart(2, "0");
+    const br = n => String(n % 100).padStart(2, "0") + "/" + String(Math.floor(n / 100) % 100).padStart(2, "0") + "/" + Math.floor(n / 10000);
+    return { de: f6(ds[0]), ate: f6(ds[ds.length - 1]), deBR: br(ds[0]), ateBR: br(ds[ds.length - 1]) }; };
+  function montarSelect(){
+    const v = selP.value;
+    selP.innerHTML = `<option value="agua">1 - Planilha de Água (mensal)</option><option value="diesel">2 - Planilha de Óleo (mensal)</option>`
+      + (idx.lista.length ? `<optgroup label="Planilhas anexadas">${idx.lista.map(x => `<option value="anx:${escA(x.id)}">${ICONE[x.tipo] || "📎"} ${esc(x.nome)}</option>`).join("")}</optgroup>` : "");
+    selP.value = [...selP.options].some(o => o.value === v) ? v : "agua"; trocou(false); infoFolha();
+    const kb = n => n >= 1024 * 1024 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+    $("anx-lista").innerHTML = idx.lista.length ? idx.lista.map(x => `<div class="anx-item"><div><b>${ICONE[x.tipo] || "📎"} ${esc(x.nome)}</b>
+        <small>${kb(x.tam || 0)} · folha nº ${folhaAtual(x).n} em preenchimento${folhasDe(x).filter(f => f.fim).length ? ` · ${folhasDe(x).filter(f => f.fim).length} concluída(s)` : ""}</small></div>
+        <button type="button" class="save-btn secondary" data-anx-x="${escA(x.id)}">Excluir</button></div>`).join("")
+      : '<p class="empty-hint" style="padding:4px 0 0;">Nenhuma planilha anexada.</p>';
+  }
+  const ehAnexo = () => selP.value.startsWith("anx:"), idSel = () => selP.value.slice(4);
+  function infoFolha(){
+    const el = $("plan-anx-info"); if (!el) return; const it = ehAnexo() && idx.lista.find(x => x.id === idSel());
+    if (!it) { el.textContent = ""; return; } const f = folhaAtual(it), conc = folhasDe(it).filter(x => x.fim).length;
+    el.innerHTML = `Folha <b>nº ${f.n}</b> em preenchimento (desde ${dataBR(f.ini)})${conc ? ` · ${conc} concluída(s), ache em Ferramentas → Buscar` : ""}`; }
+  function trocou(doUsuario){
+    const anx = ehAnexo();
+    $("plan-mes-lbl").style.display = anx ? "none" : ""; $("plan-bts-mensal").style.display = anx ? "none" : ""; $("plan-bts-anexo").style.display = anx ? "" : "none";
+    if (!anx) { const r = document.querySelector(`input[name="plan-qual"][value="${selP.value}"]`); if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change")); } }
+    infoFolha(); if (doUsuario && !pv.hidden && anx) abrir();
+  }
+  selP.addEventListener("change", () => trocou(true));
+
+  /* ---------- anexar ---------- */
+  const stA = $("anx-status");
+  $("anx-anexar").addEventListener("click", () => $("anx-arquivo").click());
+  $("anx-arquivo").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (/\.doc$/i.test(f.name) || /\.xls$/i.test(f.name)) { stA.textContent = `"${f.name}" está no formato antigo do Office. Abra no Word/Excel e use Salvar como → ${/\.doc$/i.test(f.name) ? "Documento do Word (.docx)" : "Pasta de Trabalho do Excel (.xlsx)"}, depois anexe de novo.`; return; }
+    const tipo = tipoDe(f.name); if (!tipo) { stA.textContent = "Anexe um arquivo .xlsx (Excel), .docx (Word) ou .pdf com campos."; return; }
+    if (f.size > LIM) { stA.textContent = `O arquivo tem ${Math.round(f.size / 1024)} KB. O limite é 700 KB.`; return; }
+    stA.textContent = "Lendo o arquivo...";
+    try {
+      const u8 = new Uint8Array(await f.arrayBuffer());
+      if (tipo === "pdf") { if (typeof PDFLib === "undefined") throw new Error("sem internet para ler PDF agora");
+        const d = await PDFLib.PDFDocument.load(u8, { ignoreEncryption: true }); if (!d.getForm().getFields().length) { stA.textContent = "Esse PDF não tem campos para preencher. Use um PDF com formulário, ou o Excel/Word."; return; } }
+      else { const a = await abrirXlsx(u8, true); if (tipo === "xlsx" && !a["xl/workbook.xml"]) throw new Error("não é um Excel válido"); if (tipo === "docx" && !a["word/document.xml"]) throw new Error("não é um Word válido"); }
+      let bin = ""; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+      const b64 = btoa(bin), id = uid(), item = { id, nome: f.name, tipo, tam: f.size, em: Date.now(), folhas: [{ id: uid(), n: 1, ini: Date.now(), fim: null }], por: (typeof usuarioAtual !== "undefined" && usuarioAtual && usuarioAtual.email) || "" };
+      cacheArq[id] = b64; try { localStorage.setItem("ahts_anx_arq_" + id, b64); } catch (e2) {}
+      if (temNuvem()) { if (window.acessoPronto) await window.acessoPronto; await col().doc(`anx_${id}_arq`).set({ b64, nome: f.name }); }
+      idx.lista.push(item); salvarIdx(); montarSelect(); await syncIdx();
+      stA.textContent = `Anexada: ${f.name}. Ela já aparece na Condução → Controle mensal → Qual planilha.`;
+    } catch (err) { console.error(err); stA.textContent = "Não consegui anexar: " + (err.message || err); }
+  });
+
+  /* ---------- excluir ---------- */
+  $("anx-lista").addEventListener("click", async e => {
+    const bx = e.target.closest("[data-anx-x]"); if (!bx) return; const id = bx.dataset.anxX, it = idx.lista.find(x => x.id === id); if (!it) return;
+    if (!confirm(`Excluir a planilha anexada "${it.nome}" e TODAS as folhas preenchidas nela (${folhasDe(it).length})?\n\nDepois de excluída, não dá para recuperar.`)) return;
+    idx.lista = idx.lista.filter(x => x.id !== id); if (!idx.excluidas.includes(id)) idx.excluidas.push(id); salvarIdx();
+    const fls = folhasDe(it).map(f => vkey(id, f.id));
+    try { localStorage.removeItem("ahts_anx_arq_" + id); fls.forEach(k => localStorage.removeItem("ahts_anx_val_" + k)); } catch (e) {}
+    if (aberto && aberto.id === id) { aberto = null; window.planVisor.fechar(); }
+    if (selP.value === "anx:" + id) selP.value = "agua"; montarSelect(); await syncIdx();
+    if (temNuvem()) { try { await col().doc(`anx_${id}_arq`).delete(); for (const k of fls) await col().doc(`anx_${k}_val`).delete(); } catch (e) { console.warn(e); } }
+    stA.textContent = `Excluída: ${it.nome}.`;
+  });
+
+  /* ---------- carregar arquivo e valores ---------- */
+  async function lerArquivo(id){
+    if (cacheArq[id]) return cacheArq[id];
+    try { const l = localStorage.getItem("ahts_anx_arq_" + id); if (l) return cacheArq[id] = l; } catch (e) {}
+    if (!temNuvem()) throw new Error("sem internet para baixar o arquivo");
+    if (window.acessoPronto) await window.acessoPronto;
+    const s = await col().doc(`anx_${id}_arq`).get(); if (!s.exists) throw new Error("arquivo não encontrado na nuvem");
+    cacheArq[id] = s.data().b64; try { localStorage.setItem("ahts_anx_arq_" + id, cacheArq[id]); } catch (e) {} return cacheArq[id];
+  }
+  const valLocal = id => { try { return JSON.parse(localStorage.getItem("ahts_anx_val_" + id) || "{}") || {}; } catch (e) { return {}; } };
+  async function lerValores(vk){
+    let v = valLocal(vk);
+    if (temNuvem()) { try { if (window.acessoPronto) await window.acessoPronto; const s = await col().doc(`anx_${vk}_val`).get(); if (s.exists) v = juntarVal(v, (s.data() || {}).valores); } catch (e) {} }
+    return v;
+  }
+  /* gravação: junta com a nuvem por chave (dois computadores preenchendo ao mesmo tempo não se atropelam) */
+  let tGrav = null;
+  function gravar(){
+    if (!aberto) return; const vk = aberto.vk; try { localStorage.setItem("ahts_anx_val_" + vk, JSON.stringify(aberto.valores)); } catch (e) {}
+    marcaSt("Salvando..."); clearTimeout(tGrav);
+    tGrav = setTimeout(async () => {
+      if (!temNuvem()) { marcaSt("Salvo neste computador"); return; }
+      try { const ref = col().doc(`anx_${vk}_val`);
+        await dbFirestore.runTransaction(async tx => { const s = await tx.get(ref); const v = juntarVal((s.exists && s.data().valores) || {}, aberto && aberto.vk === vk ? aberto.valores : valLocal(vk)); if (aberto && aberto.vk === vk) aberto.valores = v; tx.set(ref, { valores: v }); });
+        cacheVal[vk] = aberto && aberto.vk === vk ? aberto.valores : cacheVal[vk];
+        marcaSt("Salvo ✓");
+      } catch (e) { console.warn(e); marcaSt("Salvo neste computador (sem nuvem agora)"); }
+    }, 700);
+  }
+  const marcaSt = t => document.querySelectorAll("[data-anx-st]").forEach(el => { el.textContent = t; });
+  const valorDe = k => aberto.valores[k] ? aberto.valores[k].v : undefined;
+  const mudar = (k, v) => { aberto.valores[k] = { v, em: Date.now() }; gravar(); setTimeout(verCheia, 50); };
+  const cacheVal = {};
+
+  /* ---------- Word: desenha o documento e marca o que dá para preencher ---------- */
+  const wq = (el, tag) => Array.from(el.getElementsByTagNameNS(W, tag)), wf = (el, tag) => Array.from(el.children).filter(c => c.localName === tag), wa = (el, at) => el ? el.getAttributeNS(W, at) || el.getAttribute("w:" + at) : null;
+  const tw = v => Math.round((+v || 0) / 15);
+  function percorrerDocx(raiz, aoParagrafo){   /* ordem fixa: cada parágrafo e cada caixinha ganham um número */
+    let np = 0, nk = 0;
+    const p = (el, naTabela) => { const caixas = wq(el, "checkBox").map(() => "k" + (nk++)); aoParagrafo(el, "p" + (np++), naTabela, caixas); };
+    const bloco = (el, naTabela) => Array.from(el.children).forEach(c => {
+      if (c.localName === "p") p(c, naTabela);
+      else if (c.localName === "tbl") wf(c, "tr").forEach(tr => wf(tr, "tc").forEach(tc => bloco(tc, true)));
+      else if (c.localName === "sdt") { const ct = wf(c, "sdtContent")[0]; if (ct) bloco(ct, naTabela); } });
+    bloco(raiz, false);
+  }
+  /* texto que aparece num parágrafo (campo de formulário: só o resultado do campo) */
+  function textoPar(p){ let t = "", dentro = 0; Array.from(p.getElementsByTagNameNS(W, "*")).forEach(n => {
+      if (n.localName === "fldChar") { const ty = wa(n, "fldCharType"); if (ty === "begin") dentro = 1; else if (ty === "separate") dentro = 2; else if (ty === "end") dentro = 0; }
+      else if (n.localName === "t" && dentro !== 1) t += n.textContent; else if ((n.localName === "tab") && dentro !== 1) t += "\t"; else if (n.localName === "br" && dentro !== 1) t += "\n"; });
+    return t.replace(/[\u2002\u2003]/g, " ").replace(/^\s+$/, ""); }
+  function docxParaHtml(arq, valores){
+    const P = new DOMParser(), doc = P.parseFromString(arq["word/document.xml"], "application/xml"), body = wq(doc, "body")[0];
+    const sect = wq(body, "sectPr").pop(), pg = sect && wq(sect, "pgSz")[0], mar = sect && wq(sect, "pgMar")[0];
+    const largPag = pg ? tw(wa(pg, "w")) : 794, margem = mar ? tw(wa(mar, "left")) + tw(wa(mar, "right")) : 120;
+    const info = new Map(); percorrerDocx(body, (el, k, naTabela, caixas) => info.set(el, { k, naTabela, caixas }));
+    const fonte = r => { const rp = r && wf(r, "rPr")[0]; if (!rp) return ""; const g = t => wf(rp, t)[0], o = [];
+      if (g("b") && wa(g("b"), "val") !== "0" && wa(g("b"), "val") !== "false") o.push("font-weight:700"); if (g("i") && wa(g("i"), "val") !== "0") o.push("font-style:italic");
+      if (g("sz")) o.push(`font-size:${+wa(g("sz"), "val") / 2}pt`); const c = g("color") && wa(g("color"), "val"); if (c && c !== "auto") o.push(`color:#${c}`);
+      if (g("u") && wa(g("u"), "val") !== "none") o.push("text-decoration:underline"); return o.join(";"); };
+    const par = el => { const i = info.get(el) || { k: null, naTabela: false, caixas: [] }, pp = wf(el, "pPr")[0], jc = pp && wf(pp, "jc")[0] && wa(wf(pp, "jc")[0], "val");
+      const al = jc === "center" ? "center" : (jc === "right" || jc === "end") ? "right" : jc === "both" ? "justify" : "left";
+      const runs = wq(el, "r"), r0 = runs.find(r => wq(r, "t").length) || runs[0] || (pp && wf(pp, "rPr")[0] ? { children: [wf(pp, "rPr")[0]] } : null);
+      const est = `text-align:${al};margin:0;min-height:1.15em;line-height:1.2;` + (r0 && r0.children ? fonte(r0) : "");
+      if (i.caixas.length) {   /* parágrafo com caixinha: a caixinha é clicável, o texto fica como está */
+        let html = "", dentro = 0, kc = 0;
+        Array.from(el.getElementsByTagNameNS(W, "*")).forEach(n => {
+          if (n.localName === "fldChar") { const ty = wa(n, "fldCharType"); if (ty === "begin") { const cb = wq(n, "checkBox")[0];
+              if (cb) { const k = i.caixas[kc++], v = valorDe(k), ch = v !== undefined ? !!v : (wq(cb, "checked")[0] ? wa(wq(cb, "checked")[0], "val") !== "0" : !!(wq(cb, "default")[0] && wa(wq(cb, "default")[0], "val") === "1"));
+                html += `<span data-dk="${k}" role="checkbox" aria-checked="${ch}" style="cursor:pointer;font-size:1.25em;line-height:1;">${ch ? "☒" : "☐"}</span>`; }
+              dentro = 1; } else if (ty === "separate") dentro = 2; else if (ty === "end") dentro = 0; }
+          else if (n.localName === "t" && dentro === 0) { const r = n.parentNode; html += `<span style="${fonte(r)}">${esc(n.textContent)}</span>`; } });
+        return `<div style="${est}">${html}</div>`; }
+      const v = valorDe(i.k), txt = v !== undefined ? v : textoPar(el);
+      const editavel = i.k && (i.naTabela || wq(el, "fldChar").length);
+      if (!editavel) return `<div style="${est}">${esc(txt) || "&nbsp;"}</div>`;
+      return `<div data-dp="${i.k}" contenteditable="true" style="${est};cursor:text;white-space:pre-wrap;">${esc(txt)}</div>`; };
+    const tabela = tbl => {
+      const grid = wq(wf(tbl, "tblGrid")[0] || tbl, "gridCol").map(g => tw(wa(g, "w"))), linhas = wf(tbl, "tr");
+      const mapa = linhas.map(tr => { let c = 0; return wf(tr, "tc").map(tc => { const pr = wf(tc, "tcPr")[0], gs = pr && wf(pr, "gridSpan")[0] ? +wa(wf(pr, "gridSpan")[0], "val") : 1, vm = pr && wf(pr, "vMerge")[0];
+        const o = { tc, pr, c, gs, vm: vm ? (wa(vm, "val") === "restart" ? "ini" : "cont") : null }; c += gs; return o; }); });
+      let h = `<table style="border-collapse:collapse;table-layout:fixed;width:${grid.reduce((s, x) => s + x, 0)}px;margin:0 0 4px;"><colgroup>${grid.map(w => `<col style="width:${w}px">`).join("")}</colgroup>`;
+      mapa.forEach((cels, li) => { const trp = wf(linhas[li], "trPr")[0], ht = trp && wf(trp, "trHeight")[0];
+        h += `<tr${ht ? ` style="height:${tw(wa(ht, "val"))}px"` : ""}>`;
+        cels.forEach(o => { if (o.vm === "cont") return;
+          let rs = 1; if (o.vm === "ini") for (let j = li + 1; j < mapa.length; j++) { const x = mapa[j].find(y => y.c === o.c); if (x && x.vm === "cont") rs++; else break; }
+          const shd = o.pr && wf(o.pr, "shd")[0], fill = shd && wa(shd, "fill"), va = o.pr && wf(o.pr, "vAlign")[0] && wa(wf(o.pr, "vAlign")[0], "val");
+          const conteudo = Array.from(o.tc.children).map(c => c.localName === "p" ? par(c) : c.localName === "tbl" ? tabela(c) : "").join("");
+          h += `<td${o.gs > 1 ? ` colspan="${o.gs}"` : ""}${rs > 1 ? ` rowspan="${rs}"` : ""} style="border:1px solid #000;padding:1px 4px;vertical-align:${va === "center" ? "middle" : va === "bottom" ? "bottom" : "top"};${fill && fill !== "auto" ? `background:#${fill};` : ""}">${conteudo}</td>`; });
+        h += `</tr>`; });
+      return h + `</table>`; };
+    let cab = "";   /* cabeçalho da página (só para ver) */
+    const rid = sect && wq(sect, "headerReference").map(x => x.getAttribute("r:id") || x.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"))[0];
+    const rel = rid && (new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`).exec(arq["word/_rels/document.xml.rels"] || "") || new RegExp(`Target="([^"]+)"[^>]*Id="${rid}"`).exec(arq["word/_rels/document.xml.rels"] || ""));
+    if (rel && arq["word/" + rel[1]]) { const hd = P.parseFromString(arq["word/" + rel[1]], "application/xml").documentElement;
+      cab = `<div style="opacity:.85;margin-bottom:6px;">${Array.from(hd.children).map(c => c.localName === "tbl" ? tabela(c).replace(/contenteditable="true"/g, "") : c.localName === "p" ? `<div style="margin:0;">${esc(textoPar(c)) || ""}</div>` : "").join("")}</div>`; }
+    info.forEach(() => {});
+    const corpo = Array.from(body.children).map(c => c.localName === "p" ? par(c) : c.localName === "tbl" ? tabela(c) : "").join("");
+    const larg = Math.max(largPag - margem, 300);
+    return { html: `<div style="width:${larg}px;background:#fff;color:#000;font-family:'Times New Roman',serif;font-size:10pt;">${cab.replace(/data-dp="[^"]*"/g, "")}${corpo}</div>`, largura: larg };
+  }
+  /* põe os valores dentro do document.xml */
+  function aplicarDocx(xml, valores){
+    const doc = new DOMParser().parseFromString(xml, "application/xml"), body = wq(doc, "body")[0];
+    const novoT = (texto, modeloRun, p) => { const r = doc.createElementNS(W, "w:r"); const rp = modeloRun && wf(modeloRun, "rPr")[0] || (wf(p, "pPr")[0] && wf(wf(p, "pPr")[0], "rPr")[0]);
+      if (rp) r.appendChild(rp.cloneNode(true)); String(texto).split("\n").forEach((l, i) => { if (i) r.appendChild(doc.createElementNS(W, "w:br")); const t = doc.createElementNS(W, "w:t"); t.setAttribute("xml:space", "preserve"); t.textContent = l; r.appendChild(t); }); return r; };
+    percorrerDocx(body, (p, k, naTabela, caixas) => {
+      caixas.forEach((kc, i) => { if (!valores[kc]) return; const cb = wq(p, "checkBox")[i]; if (!cb) return;
+        wq(cb, "checked").forEach(x => x.remove()); const c = doc.createElementNS(W, "w:checked"); c.setAttributeNS(W, "w:val", valores[kc].v ? "1" : "0"); cb.appendChild(c);
+        const d = wq(cb, "default")[0]; if (d) d.setAttributeNS(W, "w:val", valores[kc].v ? "1" : "0"); });
+      if (!valores[k] || caixas.length) return; const v = valores[k].v;
+      const nos = Array.from(p.getElementsByTagNameNS(W, "*")); let ini = -1, fim = -1;
+      nos.forEach((n, i) => { if (n.localName === "fldChar") { const ty = wa(n, "fldCharType"); if (ty === "separate" && ini < 0) ini = i; if (ty === "end" && ini >= 0 && fim < 0) fim = i; } });
+      const runsT = nos.filter((n, i) => n.localName === "r" && wq(n, "t").length && (ini < 0 || (i > ini && i < fim)));
+      if (runsT.length) { const r0 = runsT[0], nr = novoT(v, r0, p); r0.parentNode.insertBefore(nr, r0); runsT.forEach(r => r.remove()); }
+      else if (ini >= 0) { const sep = nos[ini].parentNode; sep.parentNode.insertBefore(novoT(v, sep, p), sep.nextSibling); }
+      else p.appendChild(novoT(v, null, p)); });
+    return new XMLSerializer().serializeToString(doc);
+  }
+  /* ---------- Excel: grava os valores nas células ---------- */
+  function aplicarXlsx(arq, aba, valores){
+    let xml = arq[aba];
+    Object.entries(valores).forEach(([ref, o]) => {
+      const lin = ref.replace(/^[A-Z]+/, "");
+      if (!new RegExp(`<row r="${lin}"[\\s>/]`).test(xml)) {   /* linha vazia que o Excel não gravou: cria */
+        const rows = [...xml.matchAll(/<row r="(\d+)"/g)], depois = rows.find(m => +m[1] > +lin), nova = `<row r="${lin}"></row>`;
+        xml = depois ? xml.slice(0, depois.index) + nova + xml.slice(depois.index) : xml.replace(/<\/sheetData>|<sheetData\/>/, m => m === "<sheetData/>" ? `<sheetData>${nova}</sheetData>` : nova + m); }
+      const t = String(o.v ?? "").trim(), n = /^-?\d+(,\d+)?$/.test(t) ? +t.replace(",", ".") : null;
+      xml = celula(xml, ref, n !== null ? n : t);
+    });
+    arq[aba] = xml;
+    if (arq["xl/workbook.xml"] && !/fullCalcOnLoad/.test(arq["xl/workbook.xml"])) arq["xl/workbook.xml"] = /<calcPr\b/.test(arq["xl/workbook.xml"]) ? arq["xl/workbook.xml"].replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"') : arq["xl/workbook.xml"].replace(/<\/workbook>/, '<calcPr fullCalcOnLoad="1"/></workbook>');
+    delete arq["xl/calcChain.xml"]; if (arq["[Content_Types].xml"]) arq["[Content_Types].xml"] = arq["[Content_Types].xml"].replace(/<Override[^>]*calcChain[^>]*\/>/, "");
+    if (arq["xl/_rels/workbook.xml.rels"]) arq["xl/_rels/workbook.xml.rels"] = arq["xl/_rels/workbook.xml.rels"].replace(/<Relationship[^>]*calcChain[^>]*\/>/, "");
+  }
+  /* ---------- PDF ---------- */
+  /* o nome da classe some na versão minificada do pdf-lib: pergunta com instanceof */
+  const tipoCampoPdf = f => { const L = PDFLib; return f instanceof L.PDFTextField ? "PDFTextField" : f instanceof L.PDFCheckBox ? "PDFCheckBox" : f instanceof L.PDFDropdown ? "PDFDropdown"
+    : f instanceof L.PDFOptionList ? "PDFOptionList" : f instanceof L.PDFRadioGroup ? "PDFRadioGroup" : "outro"; };
+  async function pdfPreenchido(b64, valores){
+    const d = await PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { ignoreEncryption: true }), form = d.getForm();
+    form.getFields().forEach(f => { const o = valores[f.getName()]; if (!o) return; const v = o.v;
+      try { const ty = tipoCampoPdf(f);
+        if (ty === "PDFTextField") f.setText(String(v ?? "")); else if (ty === "PDFCheckBox") (v ? f.check() : f.uncheck());
+        else if (ty === "PDFDropdown" || ty === "PDFOptionList") { if (v) f.select(String(v)); } else if (ty === "PDFRadioGroup") { if (v) f.select(String(v)); } } catch (e) { console.warn("campo", f.getName(), e); } });
+    try { form.updateFieldAppearances(); } catch (e) {}
+    return d.save();
+  }
+  const baixarBlob = (blob, nome) => { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000); };
+  async function baixar(id, fid, stEl){
+    id = id || idSel(); const it = idx.lista.find(x => x.id === id); if (!it) return; const f = folhasDe(it).find(x => x.id === fid) || folhaAtual(it), vk = vkey(id, f.id); st = stEl || $("plan-status");
+    st.textContent = "Montando o arquivo preenchido...";
+    try { const b64 = await lerArquivo(id), valores = aberto && aberto.vk === vk ? aberto.valores : await lerValores(vk);
+      const dt = datasDaFolha(valores), base = it.nome.replace(/\.[^.]+$/, "");
+      const nome = (dt ? `${base} - ${dt.de} até ${dt.ate}` : `${nomeFolha(it, f)} ${f.fim ? `(${dataBR(f.ini)} a ${dataBR(f.fim)})` : `(desde ${dataBR(f.ini)})`}`).replace(/\//g, "-") + (it.nome.match(/\.[^.]+$/) || [""])[0];
+      if (it.tipo === "pdf") baixarBlob(new Blob([await pdfPreenchido(b64, valores)], { type: "application/pdf" }), nome);
+      else { const arq = await abrirXlsx(b64, true);
+        if (it.tipo === "xlsx") { aplicarXlsx(arq, primeiraAbaXlsx(arq), valores); baixarBlob(new Blob([fecharXlsx(arq)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), nome); }
+        else { arq["word/document.xml"] = aplicarDocx(arq["word/document.xml"], valores); baixarBlob(new Blob([fecharXlsx(arq)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), nome); } }
+      st.textContent = `Pronto: ${nome}`;
+    } catch (e) { console.error(e); st.textContent = "Não consegui montar o arquivo: " + (e.message || e); }
+  }
+  $("plan-baixar").addEventListener("click", () => baixar());
+
+  /* ---------- abrir no visor da direita ---------- */
+  async function abrir(idArg, fidArg){
+    const id = idArg || idSel(), it = idx.lista.find(x => x.id === id); if (!it) return;
+    const f = folhasDe(it).find(x => x.id === fidArg) || folhaAtual(it), vk = vkey(id, f.id); st = $("plan-status");
+    const b = $("plan-abrir"); b.disabled = true; st.textContent = "Abrindo...";
+    try {
+      const b64 = await lerArquivo(id), valores = await lerValores(vk);
+      aberto = { id, fid: f.id, vk, tipo: it.tipo, nome: it.nome, valores };
+      const topo = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+          <div class="section-title" style="margin:0;flex:1 1 auto;">${ICONE[it.tipo] || "📎"} ${esc(it.nome)} — folha nº ${f.n}${f.fim ? ` <span style="color:#a3271c;">(concluída em ${dataBR(f.fim)})</span>` : ""}</div>
+          <span data-anx-st class="empty-hint" style="padding:0;">Salvo ✓</span>
+          ${f.fim ? "" : `<button class="save-btn secondary" type="button" data-anx-concluir style="width:auto;margin:0;padding:6px 10px;">Concluir folha</button>`}
+          <button class="save-btn secondary" type="button" data-anx-ampliar style="width:auto;margin:0;padding:6px 10px;">Ampliar</button>
+          <button class="save-btn secondary" type="button" data-anx-zoom="-1" title="Diminuir" style="width:auto;margin:0;padding:6px 12px;">A−</button>
+          <button class="save-btn secondary" type="button" data-anx-zoom="1" title="Aumentar" style="width:auto;margin:0;padding:6px 12px;">A+</button>
+          <button class="save-btn" type="button" data-anx-baixar style="width:auto;margin:0;padding:6px 10px;">Baixar preenchida</button>
+          <button class="save-btn secondary" type="button" data-pv-voltar style="width:auto;margin:0;padding:6px 10px;">Voltar ao bandalho</button></div>`;
+      let largura = 700;
+      if (it.tipo === "pdf") {
+        const d = await PDFLib.PDFDocument.load(Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { ignoreEncryption: true }), campos = d.getForm().getFields();
+        const linha = f => { const n = f.getName(), ty = tipoCampoPdf(f), v = valorDe(n);
+          if (ty === "PDFCheckBox") { const ch = v !== undefined ? !!v : f.isChecked(); return `<label class="anx-pdf-campo anx-pdf-cx"><input type="checkbox" data-pf="${escA(n)}"${ch ? " checked" : ""}> ${esc(n)}</label>`; }
+          if (ty === "PDFDropdown" || ty === "PDFOptionList" || ty === "PDFRadioGroup") { const ops = f.getOptions(), atual = v !== undefined ? v : ((ty === "PDFRadioGroup" ? f.getSelected() : (f.getSelected() || [])[0]) || "");
+            return `<label class="anx-pdf-campo">${esc(n)}<select data-pf="${escA(n)}"><option value=""></option>${ops.map(o => `<option${o === atual ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; }
+          if (ty === "PDFTextField") { const atual = v !== undefined ? v : (f.getText() || ""); return `<label class="anx-pdf-campo">${esc(n)}<input type="text" data-pf="${escA(n)}" value="${escA(atual)}"></label>`; }
+          return ""; };
+        pv.innerHTML = topo + `<p class="empty-hint" style="padding:0 0 6px;">Preencha os campos. O PDF ao lado mostra como vai sair (toque em <b>Atualizar PDF</b> para ver o que digitou).</p>
+          <div class="anx-pdf"><div class="anx-pdf-campos">${campos.map(linha).join("")}<button class="save-btn secondary" type="button" data-anx-atualizar style="margin-top:8px;">Atualizar PDF</button></div>
+          <iframe data-anx-pdf title="PDF" style="width:100%;height:78vh;border:1px solid var(--border);border-radius:6px;background:#fff;"></iframe></div>`;
+        largura = 1100;
+        const mostrarPdf = async () => { const bytes = await pdfPreenchido(b64, aberto.valores), fr = pv.querySelector("[data-anx-pdf]"); if (!fr) return;
+          if (fr.dataset.url) URL.revokeObjectURL(fr.dataset.url); const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })); fr.dataset.url = url; fr.src = url; };
+        pv.querySelectorAll("[data-pf]").forEach(el => el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => mudar(el.dataset.pf, el.type === "checkbox" ? el.checked : el.value)));
+        pv.querySelector("[data-anx-atualizar]").addEventListener("click", mostrarPdf); mostrarPdf();
+      } else {
+        const arq = await abrirXlsx(b64, true);
+        if (it.tipo === "xlsx") {
+          const aba = primeiraAbaXlsx(arq), vs = {}; Object.entries(aberto.valores).forEach(([k, o]) => vs[k] = o.v);
+          const t = xlsxParaHtml(arq, { aba, editavel: true, valores: vs }); largura = t.largura; aberto.xlsx = t;
+          pv.innerHTML = topo + `<p class="empty-hint" style="padding:0 0 6px;">Toque numa célula e digite. As contas da planilha são refeitas na hora. Salva sozinho.</p>
+            <div class="anx-caixa" style="background:#fff;border-radius:6px;padding:6px;overflow:auto;"><div style="width:max-content;">${t.html}</div></div>`;
+        } else {
+          const t = docxParaHtml(arq, aberto.valores); largura = t.largura;
+          pv.innerHTML = topo + `<p class="empty-hint" style="padding:0 0 6px;">Toque num campo da tabela e digite; toque nas caixinhas para marcar. Salva sozinho.</p>
+            <div class="anx-caixa" style="background:#fff;border-radius:6px;padding:10px;overflow:auto;"><div style="width:max-content;">${t.html}</div></div>`;
+        }
+        ligarEdicao();
+      }
+      const cheia = document.createElement("div"); cheia.className = "anx-cheia"; cheia.hidden = true;
+      cheia.innerHTML = `✅ <b>Folha cheia.</b> Quer concluir esta folha e começar a próxima em branco? <button class="save-btn" type="button" data-anx-nova style="width:auto;margin:0 0 0 8px;padding:5px 10px;">Concluir e começar nova</button>`;
+      pv.children[0].after(cheia);
+      pv.querySelector("[data-anx-baixar]").addEventListener("click", () => baixar(id, f.id));
+      pv.querySelector("[data-anx-ampliar]").addEventListener("click", () => ampliar(it, f));
+      /* A− / A+: muda o tamanho da planilha no próprio visor (fica guardado neste computador) */
+      const alvoZ = pv.querySelector(".anx-caixa > div");
+      const zoomAtual = () => { try { return +localStorage.getItem("ahts_anx_zoom") || 1; } catch (e) { return 1; } };
+      const aplicaZ = z => { if (alvoZ) alvoZ.style.zoom = z === 1 ? "" : String(z); try { localStorage.setItem("ahts_anx_zoom", String(z)); } catch (e) {} };
+      if (alvoZ) aplicaZ(zoomAtual()); else pv.querySelectorAll("[data-anx-zoom]").forEach(x => x.hidden = true);
+      pv.querySelectorAll("[data-anx-zoom]").forEach(bz => bz.addEventListener("click", () => {
+        const z = Math.round(Math.min(2.5, Math.max(0.5, zoomAtual() + 0.1 * +bz.dataset.anxZoom)) * 10) / 10; aplicaZ(z); }));
+      const cc = pv.querySelector("[data-anx-concluir]"); if (cc) cc.addEventListener("click", () => concluir(id, f.id));
+      cheia.querySelector("[data-anx-nova]").addEventListener("click", () => concluir(id, f.id));
+      if (!f.fim) setTimeout(verCheia, 100);
+      pv.querySelector("[data-pv-voltar]").addEventListener("click", () => { aberto = null; window.planVisor.fechar(); });
+      window.planVisor.abrir(largura); st.textContent = "";
+      escutar(vk);
+    } catch (e) { console.error(e); st.textContent = "Não consegui abrir: " + (e.message || e); }
+    b.disabled = false;
+  }
+  $("plan-abrir").addEventListener("click", () => abrir());
+  /* digitação nas células (Excel) e nos campos (Word) */
+  function ligarEdicao(){
+    const caixa = pv.querySelector(".anx-caixa"); if (!caixa) return;
+    const chaveDe = el => el.dataset.xr || el.dataset.dp;
+    caixa.addEventListener("focusin", e => { const el = e.target.closest("[data-xr],[data-dp]"); if (el) { el.dataset.antes = el.innerText; el.classList.add("anx-foco"); } });
+    caixa.addEventListener("focusout", e => { const el = e.target.closest("[data-xr],[data-dp]"); if (!el) return; el.classList.remove("anx-foco");
+      const v = el.innerText.replace(/\n$/, ""); if (v === el.dataset.antes) return; mudar(chaveDe(el), v);
+      if (el.dataset.xr && aberto.xlsx) { const vs = {}; vs[el.dataset.xr] = v; const novos = aberto.xlsx.recalcular(vs);
+        caixa.querySelectorAll("[data-xf]").forEach(td => { const tx = novos[td.dataset.xf]; if (tx !== undefined && td.innerText !== tx) td.textContent = tx; });
+        el.textContent = aberto.xlsx.textoCelula(el.dataset.xr) || v; } });
+    caixa.addEventListener("keydown", e => { const el = e.target.closest("[data-xr]"); if (!el) return;
+      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); const todos = [...caixa.querySelectorAll("[data-xr]")];
+        let alvo; if (e.key === "Tab") alvo = todos[todos.indexOf(el) + (e.shiftKey ? -1 : 1)];
+        else { const r = el.dataset.xr, c = r.replace(/\d+$/, ""), l = +r.replace(/^[A-Z]+/, ""); alvo = todos.find(x => x.dataset.xr.replace(/\d+$/, "") === c && +x.dataset.xr.replace(/^[A-Z]+/, "") > l); }
+        el.blur(); if (alvo) alvo.focus(); }
+      if (e.key === "Escape") { el.innerText = el.dataset.antes || ""; el.blur(); } });
+    caixa.addEventListener("click", e => { const k = e.target.closest("[data-dk]"); if (!k) return; const ch = k.getAttribute("aria-checked") !== "true";
+      k.setAttribute("aria-checked", ch); k.textContent = ch ? "☒" : "☐"; mudar(k.dataset.dk, ch); });
+    caixa.addEventListener("paste", e => { if (!e.target.closest("[data-xr],[data-dp]")) return; e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); });
+  }
+  /* outro computador preencheu: atualiza o que não estiver sendo digitado aqui */
+  let parar = null;
+  function escutar(vk){
+    if (parar) { try { parar(); } catch (e) {} parar = null; }
+    if (!temNuvem()) return; const ref = col().doc(`anx_${vk}_val`); if (typeof ref.onSnapshot !== "function") return;
+    parar = ref.onSnapshot(s => { if (!aberto || aberto.vk !== vk || !s.exists || (s.metadata && s.metadata.hasPendingWrites)) return;
+      const rem = (s.data() || {}).valores || {}, mud = Object.keys(rem).filter(k => !aberto.valores[k] || (rem[k].em || 0) > (aberto.valores[k].em || 0)); if (!mud.length) return;
+      aberto.valores = juntarVal(aberto.valores, rem); try { localStorage.setItem("ahts_anx_val_" + vk, JSON.stringify(aberto.valores)); } catch (e) {}
+      mud.forEach(k => { const v = rem[k].v;
+        const el = pv.querySelector(`[data-xr="${k}"],[data-dp="${k}"]`); if (el && document.activeElement !== el) el.textContent = v;
+        const cx = pv.querySelector(`[data-dk="${k}"]`); if (cx) { cx.setAttribute("aria-checked", !!v); cx.textContent = v ? "☒" : "☐"; }
+        const pf = pv.querySelector(`[data-pf="${CSS.escape(k)}"]`); if (pf && document.activeElement !== pf) { if (pf.type === "checkbox") pf.checked = !!v; else pf.value = v; } });
+      if (aberto.xlsx) { const vs = {}; mud.forEach(k => vs[k] = rem[k].v); const novos = aberto.xlsx.recalcular(vs);
+        pv.querySelectorAll("[data-xf]").forEach(td => { const tx = novos[td.dataset.xf]; if (tx !== undefined) td.textContent = tx; }); }
+      marcaSt("Atualizado de outro computador ✓");
+    }, e => console.warn("anexo ao vivo:", e));
+  }
+  /* Ampliar: a planilha em tela cheia, continuando a preencher (a mesma planilha muda de lugar e volta ao fechar) */
+  function ampliar(it, f){
+    const caixa = pv.querySelector(".anx-caixa, .anx-pdf"); if (!caixa) return;
+    const marca = document.createComment("anx"), ov = document.createElement("div");
+    caixa.parentNode.insertBefore(marca, caixa);
+    ov.className = "anx-ov";
+    ov.innerHTML = `<div class="anx-ov-topo"><b>${ICONE[it.tipo] || "📎"} ${esc(it.nome)} — folha nº ${f.n}</b><span data-anx-st class="empty-hint" style="padding:0;color:#dfe6f2;"></span>
+      <button type="button" class="save-btn secondary" data-ov-menos style="width:auto;margin:0;padding:6px 12px;">A−</button>
+      <button type="button" class="save-btn secondary" data-ov-mais style="width:auto;margin:0;padding:6px 12px;">A+</button>
+      <button type="button" class="save-btn" data-ov-fechar style="width:auto;margin:0;padding:6px 16px;">Fechar</button></div><div class="anx-ov-corpo"></div>`;
+    const corpo = ov.querySelector(".anx-ov-corpo"); corpo.appendChild(caixa);
+    const alvo = caixa.querySelector(":scope > div") || caixa, zAntes = alvo.style.zoom; let z = 1;
+    const ajusta = () => { if (caixa.classList.contains("anx-pdf")) return; alvo.style.zoom = ""; const w = alvo.scrollWidth || 1; z = Math.max(0.5, Math.min(2.5, (corpo.clientWidth - 40) / w)); alvo.style.zoom = z; };
+    ov.querySelector("[data-ov-mais]").addEventListener("click", () => { z = Math.min(3, z + 0.15); alvo.style.zoom = z; });
+    ov.querySelector("[data-ov-menos]").addEventListener("click", () => { z = Math.max(0.4, z - 0.15); alvo.style.zoom = z; });
+    const fechar = () => { if (document.activeElement && ov.contains(document.activeElement)) document.activeElement.blur();
+      alvo.style.zoom = zAntes; marca.parentNode.insertBefore(caixa, marca); marca.remove(); ov.remove(); document.removeEventListener("keydown", teclaEsc); };
+    const teclaEsc = e => { if (e.key === "Escape" && !(document.activeElement && document.activeElement.isContentEditable)) fechar(); };
+    ov.querySelector("[data-ov-fechar]").addEventListener("click", fechar); document.addEventListener("keydown", teclaEsc);
+    document.body.appendChild(ov); requestAnimationFrame(ajusta);
+  }
+  /* folha cheia? (a última linha da tabela de lançamentos já tem alguma coisa escrita) */
+  function verCheia(){
+    const aviso = pv.querySelector(".anx-cheia"); if (!aviso || !aberto) return;
+    const it = idx.lista.find(x => x.id === aberto.id), f = it && folhasDe(it).find(x => x.id === aberto.fid); if (!f || f.fim) { aviso.hidden = true; return; }
+    let linhas = [];
+    if (aberto.tipo === "docx") linhas = [...pv.querySelectorAll(".anx-caixa tr")].filter(tr => tr.querySelectorAll(":scope > td [data-dp]").length >= 4);
+    else if (aberto.tipo === "xlsx") linhas = [...pv.querySelectorAll(".anx-caixa tr")].filter(tr => [...tr.querySelectorAll(":scope > td[data-xr]")].filter(td => /border-bottom/.test(td.getAttribute("style") || "")).length >= 3);
+    /* fica só a tabela que tem mais linhas de lançamento (o rodapé com nome/assinatura não conta) */
+    const porTab = new Map(); linhas.forEach(tr => { const t = tr.closest("table"); porTab.set(t, (porTab.get(t) || []).concat([tr])); });
+    linhas = [...porTab.values()].sort((a, b) => b.length - a.length)[0] || [];
+    const ult = linhas[linhas.length - 1], escrito = el => { const o = aberto.valores[el.dataset.dp || el.dataset.xr]; return !!o && String(o.v ?? "").replace(/[\s\-–]/g, "") !== ""; };   /* só conta o que foi digitado aqui */
+    aviso.hidden = !(linhas.length >= 3 && ult && [...ult.querySelectorAll("[data-dp],[data-xr]")].some(escrito));
+  }
+  async function concluir(id, fid){
+    const it = idx.lista.find(x => x.id === id); if (!it) return; const f = folhasDe(it).find(x => x.id === fid); if (!f || f.fim) return;
+    if (!confirm(`Concluir a folha nº ${f.n} de "${it.nome}" e começar a folha nº ${folhasDe(it).length + 1} em branco?\n\nA folha concluída fica guardada: dá para achar em Ferramentas → Planilhas anexadas → Buscar, abrir e baixar.`)) return;
+    clearTimeout(tGrav); if (aberto && aberto.vk === vkey(id, fid)) { await new Promise(r => { tGrav = setTimeout(r, 0); }); gravar(); }
+    f.fim = Date.now(); folhasDe(it).push({ id: uid(), n: Math.max(...folhasDe(it).map(x => x.n)) + 1, ini: Date.now(), fim: null }); it.em = Date.now();
+    salvarIdx(); montarSelect(); await syncIdx();
+    if (typeof showToast === "function") showToast(`Folha nº ${f.n} concluída. Começou a folha nº ${folhaAtual(it).n}.`);
+    if (aberto && aberto.id === id) abrir(id);
+  }
+  $("plan-concluir").addEventListener("click", () => { if (ehAnexo()) { const it = idx.lista.find(x => x.id === idSel()); if (it) concluir(it.id, folhaAtual(it).id); } });
+
+  /* ---------- busca nas folhas (Ferramentas) ---------- */
+  const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  async function valoresDaFolha(vk){ if (aberto && aberto.vk === vk) return aberto.valores; if (cacheVal[vk]) return cacheVal[vk]; return cacheVal[vk] = await lerValores(vk); }
+  let tBusca = null, nBusca = 0;
+  async function buscar(){
+    const q = norm($("anx-busca").value).split(/\s+/).filter(Boolean), res = $("anx-res"), meu = ++nBusca;
+    const todas = []; idx.lista.forEach(it => folhasDe(it).forEach(f => todas.push({ it, f })));
+    if (!todas.length) { res.innerHTML = '<p class="empty-hint" style="padding:4px 0 0;">Nenhuma planilha anexada.</p>'; return; }
+    res.innerHTML = '<p class="empty-hint" style="padding:4px 0 0;">Procurando...</p>';
+    const achados = [];
+    for (const { it, f } of todas) {
+      const vs = await valoresDaFolha(vkey(it.id, f.id)), textos = Object.values(vs).map(o => typeof o.v === "boolean" ? "" : String(o.v ?? "")).filter(t => t.trim());
+      const base = norm([it.nome, "folha " + f.n, dataBR(f.ini), dataBR(f.fim), f.fim ? "concluida" : "em preenchimento"].join(" ") + " " + textos.join(" "));
+      if (q.every(t => base.includes(t))) {
+        const hit = q.length ? textos.filter(t => q.some(x => norm(t).includes(x))).slice(0, 4) : [];
+        achados.push({ it, f, hit, n: textos.length, dt: datasDaFolha(vs) }); }
+    }
+    if (meu !== nBusca) return;
+    achados.sort((a, b) => (b.f.fim || 9e15) - (a.f.fim || 9e15) || (b.f.ini || 0) - (a.f.ini || 0));
+    res.innerHTML = achados.length ? achados.map(({ it, f, hit, n, dt }) => `<div class="anx-item"><div><b>${ICONE[it.tipo] || "📎"} ${esc(it.nome.replace(/\.[^.]+$/, ""))}${dt ? ` — ${dt.de} até ${dt.ate}` : ""} · folha nº ${f.n}</b>
+        <small>${dt ? `lançamentos de ${dt.deBR} a ${dt.ateBR}` : `${dataBR(f.ini)} a ${f.fim ? dataBR(f.fim) : "hoje"}`}${f.fim ? " (concluída)" : " (em preenchimento)"} · ${n} campo(s) preenchido(s)${hit.length ? ` · achou: ${hit.map(h => `<mark>${esc(h.length > 40 ? h.slice(0, 40) + "…" : h)}</mark>`).join(", ")}` : ""}</small></div>
+        <button type="button" class="save-btn secondary" data-anx-ver="${escA(it.id)}|${escA(f.id)}">Abrir</button>
+        <button type="button" class="save-btn secondary" data-anx-dl="${escA(it.id)}|${escA(f.id)}">Baixar</button></div>`).join("")
+      : '<p class="empty-hint" style="padding:4px 0 0;">Nada encontrado.</p>';
+  }
+  $("anx-busca").addEventListener("input", () => { clearTimeout(tBusca); tBusca = setTimeout(buscar, 350); });
+  $("anx-res").addEventListener("click", e => {
+    const v = e.target.closest("[data-anx-ver]"), d = e.target.closest("[data-anx-dl]");
+    if (d) { const [id, fid] = d.dataset.anxDl.split("|"); baixar(id, fid, $("anx-status")); }
+    if (v) { const [id, fid] = v.dataset.anxVer.split("|"); const ab = document.querySelector('.tab[data-tab="operacao"]'); if (ab) ab.click();
+      selP.value = "anx:" + id; trocou(false); infoFolha(); setTimeout(() => abrir(id, fid), 150); }
+  });
+  document.querySelectorAll('.tab[data-tab="ferramentas"]').forEach(t => t.addEventListener("click", () => setTimeout(buscar, 100)));
+  /* já vem anexada: Planilha de Controle de Abastecimento e Tratamento de Água Potável (BRAM/MSFORM/QHSEI/1198), em branco.
+     Id fixo: dois computadores abrindo ao mesmo tempo não criam duas. Se alguém excluir, não volta. */
+  const SEMENTE = { id: "agua-potavel-1198", nome: "PLANILHA DE CONTROLE DE ABASTECIMENTO E TRATAMENTO DE AGUA POTAVEL.docx", tipo: "docx", b64: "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" };
+  async function plantarSemente(){
+    if (idx.lista.some(x => x.id === SEMENTE.id) || idx.excluidas.includes(SEMENTE.id)) return;
+    try {
+      if (temNuvem()) { if (window.acessoPronto) await window.acessoPronto;
+        const s = await col().doc("planilhas_anexadas").get(), d = s.exists ? (s.data() || {}) : {};
+        if ((d.lista || []).some(x => x.id === SEMENTE.id) || (d.excluidas || []).includes(SEMENTE.id)) { idx = juntarIdx(d, idx); salvarIdx(); montarSelect(); return; }
+        await col().doc(`anx_${SEMENTE.id}_arq`).set({ b64: SEMENTE.b64, nome: SEMENTE.nome }); }
+      cacheArq[SEMENTE.id] = SEMENTE.b64;
+      idx.lista.push({ id: SEMENTE.id, nome: SEMENTE.nome, tipo: "docx", tam: Math.round(SEMENTE.b64.length * 3 / 4), em: 1, folhas: [{ id: "1", n: 1, ini: Date.now(), fim: null }], por: "" });
+      salvarIdx(); montarSelect(); await syncIdx();
+    } catch (e) { console.warn("planilha de água potável:", e); }
+  }
+  /* o arquivo dela já está aqui dentro: abre mesmo sem baixar da nuvem */
+  cacheArq[SEMENTE.id] = SEMENTE.b64;
+  montarSelect(); syncIdx().then(plantarSemente);
+  if (temNuvem()) (async () => { try { if (window.acessoPronto) await window.acessoPronto; const ref = col().doc("planilhas_anexadas"); if (typeof ref.onSnapshot !== "function") return;
+    ref.onSnapshot(s => { if (!s.exists || (s.metadata && s.metadata.hasPendingWrites)) return; const n = juntarIdx(s.data() || {}, idx); if (JSON.stringify(n) === JSON.stringify(idx)) return; idx = n; salvarIdx(); montarSelect(); }); } catch (e) {} })();
+})();
 
 /* consumo de água e diesel num período livre (Condução + o que veio das planilhas de bordo) */
 (function(){
