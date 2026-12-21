@@ -788,10 +788,10 @@
     <div class="section-title" style="margin-bottom:10px;">Registrar manutenção / serviço</div>
     <p class="empty-hint" style="padding:0 0 10px;">Registre a qualquer dia, sem precisar preencher horímetro junto. Escolha o tipo — se for Preventiva ou Corretiva, busque o equipamento pelo nome; se for Serviço Geral, não precisa escolher equipamento.</p>
     <datalist id="dl-equip"></datalist>
-    <div id="aviso-bandalho" style="display:none;background:var(--panel-2);border:1px solid var(--accent);border-radius:6px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:var(--text);"></div>
     <div id="lista-manutencao-draft" style="margin-bottom:8px;"></div>
     <button class="add-btn" id="add-manutencao-diaria" type="button" style="margin-bottom:10px;">+ adicionar item</button>
     <div class="field" style="margin-bottom:10px;"><label>Data</label><input type="date" id="h-manutencao-data"></div>
+    <div id="aviso-bandalho" style="display:none;background:var(--panel-2);border:1px solid var(--accent);border-radius:6px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;color:var(--text);"></div>
     <button class="add-btn" id="btn-gerar-etiquetas" type="button" style="margin-bottom:8px;display:none;">🏷️ Gerar etiquetas das amostras</button>
     <button class="save-btn" id="btn-salvar-manutencao" type="button">Salvar</button>
     <p class="empty-hint" id="manutencao-status" style="padding:6px 0 0;"></p>
@@ -9730,6 +9730,61 @@ function itensDoDia(d){
   $("b-txt").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 })();
 
+})();
+
+/* ===== AVISO DE DATA/QUARTO FORA DO RELÓGIO =====
+   Manutenção (registro diário e manutenções): faixa amarela quando a data escolhida não é hoje + confirmação ao salvar.
+   Condução: faixa amarela quando a data ou o quarto escolhido não é o de agora (sem confirmação: lá cada toque já salva). */
+(function(){
+  const hojeIso = () => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); };
+  const br = iso => iso ? iso.split('-').reverse().join('/') : '';
+  const quartoAgora = () => new Date().getHours() < 12 ? 'a' : 'b';
+  const NOME_Q = { a: '00:00 às 12:00', b: '12:00 às 00:00' };
+  const faixa = id => { let el = document.getElementById(id); if(!el){ el = document.createElement('div'); el.id = id; el.hidden = true;
+    el.style.cssText = 'margin:6px 0 10px;padding:8px 10px;border-radius:6px;border:1px solid #e0b100;background:rgba(255,200,0,.14);color:var(--text);font-size:12.5px;line-height:1.4;'; } return el; };
+  const ondeDepois = (alvoId, faixaId) => { const alvo = document.getElementById(alvoId); if(!alvo) return null;
+    const f = faixa(faixaId); let pai = alvo.closest('.field') || alvo.parentElement;
+    if(alvoId === 'h-manutencao-data' && document.getElementById('aviso-bandalho')) pai = document.getElementById('aviso-bandalho');   /* junto da nota do quarto de serviço */
+    if(!f.isConnected) pai.after(f); return f; };
+  function atualizar(){
+    const hoje = hojeIso();
+    [['h-diario-data', 'aviso-data-diario', 'o registro diário'], ['h-manutencao-data', 'aviso-data-manut', 'a manutenção']].forEach(([id, fid, oque]) => {
+      const inp = document.getElementById(id), f = ondeDepois(id, fid); if(!inp || !f) return;
+      const v = inp.value, fora = v && v !== hoje;
+      f.hidden = !fora; if(fora) f.innerHTML = `⚠ <b>Atenção:</b> você está lançando ${oque} em <b>${br(v)}</b>, mas hoje é <b>${br(hoje)}</b>.`;
+    });
+    const od = document.getElementById('o-data'), tabOp = document.getElementById('tab-operacao');
+    if(od && tabOp){
+      /* Condução: faixa grande, presa no alto da tela (acompanha a rolagem), para o operador não deixar de ver */
+      let f = document.getElementById('aviso-quarto');
+      if(!f){ f = document.createElement('div'); f.id = 'aviso-quarto'; f.hidden = true;
+        f.style.cssText = 'position:sticky;top:0;z-index:60;margin:0 0 10px;padding:12px 14px;border-radius:8px;background:#ffb300;color:#1a1300;border:2px solid #b37400;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+        tabOp.prepend(f);
+        f.addEventListener('click', e => { if(!e.target.closest('[data-ir-agora]')) return;
+          const hoje = hojeIso(); if(od.value !== hoje){ od.value = hoje; od.dispatchEvent(new Event('change', { bubbles: true })); }
+          setTimeout(() => { const b = document.querySelector(`#tab-operacao .o-seg button[data-q="${quartoAgora()}"]`); if(b && b.getAttribute('aria-pressed') !== 'true') b.click(); setTimeout(atualizar, 50); }, 50); }); }
+      const bq = document.querySelector('#tab-operacao .o-seg button[aria-pressed="true"]'), qSel = bq ? bq.dataset.q : null, qNow = quartoAgora();
+      const dataFora = od.value && od.value !== hoje, quartoFora = qSel && qSel !== qNow && !dataFora;
+      const mostrar = dataFora || quartoFora; f.hidden = !mostrar; f.style.display = mostrar ? 'flex' : 'none';
+      /* se houver outra barra presa no alto da tela, a faixa fica logo abaixo dela */
+      let topo = 0; [...document.body.children].forEach(el => { if(el === f || el.contains(f)) return; const cs = getComputedStyle(el);
+        if((cs.position === 'fixed' || cs.position === 'sticky') && el.offsetHeight > 0 && el.offsetHeight < 200 && (parseFloat(cs.top) || 0) < 5){ const b = (parseFloat(cs.top) || 0) + el.offsetHeight; if(b > topo) topo = b; } });
+      f.style.top = topo + 'px';
+      const botao = `<button type="button" data-ir-agora style="margin-left:auto;appearance:none;border:2px solid #1a1300;background:#1a1300;color:#ffb300;border-radius:6px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;">Ir para o quarto de agora</button>`;
+      if(dataFora) f.innerHTML = `<div style="flex:1 1 260px;">⚠ <b>ATENÇÃO:</b> você está na Condução de <b>${br(od.value)}</b>${qSel ? ' (quarto ' + NOME_Q[qSel] + ')' : ''}, mas hoje é <b>${br(hoje)}</b>, quarto <b>${NOME_Q[qNow]}</b>. O que você tocar fica lançado nesse dia.</div>` + botao;
+      else if(quartoFora) f.innerHTML = `<div style="flex:1 1 260px;">⚠ <b>ATENÇÃO:</b> você está no quarto <b>${NOME_Q[qSel]}</b>, mas agora é o quarto <b>${NOME_Q[qNow]}</b>. O que você tocar fica lançado no outro quarto.</div>` + botao;
+    }
+  }
+  setInterval(atualizar, 1000); document.addEventListener('change', atualizar); document.addEventListener('click', () => setTimeout(atualizar, 50));
+  /* confirmação ao salvar com data diferente de hoje (roda antes do salvar) */
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#btn-salvar-diario, #btn-salvar-manutencao'); if(!b) return;
+    const inp = document.getElementById(b.id === 'btn-salvar-diario' ? 'h-diario-data' : 'h-manutencao-data'), hoje = hojeIso();
+    if(inp && inp.value && inp.value !== hoje){
+      const oque = b.id === 'btn-salvar-diario' ? 'As leituras' : 'A manutenção';
+      if(!confirm(`${oque} ${b.id === 'btn-salvar-diario' ? 'vão ser salvas' : 'vai ser salva'} em ${br(inp.value)}, e hoje é ${br(hoje)}.\n\nSalvar nessa data mesmo assim?`)){ e.preventDefault(); e.stopImmediatePropagation(); }
+    }
+  }, true);
 })();
 </script>
 </body>
