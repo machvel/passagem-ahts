@@ -5180,12 +5180,19 @@ function renderStatusAmostras(idDestino){
     return { g, chavePrazo, diasRestantes, situacao, nomeExib, labelAmostra, numEquip, oleoLabel, resultadoTxt, textoBusca };
   });
   if(itens.length === 0){
-    resultEl.innerHTML = '<div class="busca-resultado-wrap"><p class="empty-hint">Nenhuma coleta (Vibração ou Amostra de Óleo) registrada ainda.</p></div>';
+    resultEl.innerHTML = '<div class="busca-resultado-wrap">' + (idDestino === 'dash-conteudo' ? '<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" data-cbm-cfg style="font-size:11.5px;padding:7px 12px;border-radius:6px;cursor:pointer;border:1px solid #1a2332;background:#fff;color:#1a2332;font-weight:600;">⚙ Prazos e tipo de óleo</button></div>' : '') + '<p class="empty-hint">Nenhuma coleta (Vibração ou Amostra de Óleo) registrada ainda.</p></div>';
     return;
   }
   // Ordem por urgência: vencidas (mais atrasada primeiro), vence em breve, em dia, sem prazo
   const pesoSituacao = { vencida: 0, perto: 1, emdia: 2, semprazo: 3 };
   itens.sort((x, y) => {
+    /* no Dashboard: ordem pelo nº do laboratório (001, 002…); sem nº (vibração) vai para o fim. Vencidas/vencendo: pelas placas do topo */
+    if(idDestino === 'dash-conteudo'){
+      const nx = x.numEquip || '999', ny = y.numEquip || '999';
+      if(nx !== ny) return nx.localeCompare(ny);
+      if(x.g.subTipo !== y.g.subTipo) return x.g.subTipo === 'oleo' ? -1 : 1;
+      return x.nomeExib.localeCompare(y.nomeExib);
+    }
     if(pesoSituacao[x.situacao] !== pesoSituacao[y.situacao]) return pesoSituacao[x.situacao] - pesoSituacao[y.situacao];
     if(x.diasRestantes !== null && y.diasRestantes !== null && x.diasRestantes !== y.diasRestantes) return x.diasRestantes - y.diasRestantes;
     return x.nomeExib.localeCompare(y.nomeExib);
@@ -5218,6 +5225,7 @@ function renderStatusAmostras(idDestino){
     return `<button type="button" class="btn-resultado-status-amostra" data-resultado="${id}" style="font-size:10.5px;padding:5px 10px;border-radius:6px;cursor:pointer;border:1px solid ${ativo ? '#1a2332' : '#c3cad6'};background:${ativo ? '#1a2332' : '#fff'};color:${ativo ? '#fff' : '#1a2332'};">${corPonto ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${corPonto};margin-right:5px;"></span>` : ''}${rotulo}${qtd === null ? '' : ` (${qtd})`}</button>`;
   };
   resultEl.innerHTML = `<div class="busca-resultado-wrap">
+    ${idDestino === 'dash-conteudo' ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" data-cbm-cfg style="font-size:11.5px;padding:7px 12px;border-radius:6px;cursor:pointer;border:1px solid #1a2332;background:#fff;color:#1a2332;font-weight:600;">⚙ Prazos e tipo de óleo</button></div>` : ''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
       ${cartaoResumo('todas', 'Todas', itens.length, '#dfe6f2', '#1a2332')}
       ${cartaoResumo('vencida', 'Vencidas', cont.vencida, '#fbe3e1', '#a3271c')}
@@ -5935,7 +5943,86 @@ function renderPendenciasDiarioTab(){
   }
 }
 
+/* ===== Dashboard CBM: tela própria para mudar o prazo de coleta e o tipo de óleo de cada ponto (sem passar pelo registro de manutenção) ===== */
+function linhasCfgCbm(){
+  const nomeEq = id => { const eq = ALL_EQUIP_ITEMS.find(e => e.id === id); return eq ? eq.nome : id; };
+  const linhas = [], vistos = new Set();
+  Object.keys(MAPA_AMOSTRA_EQUIP).forEach(k => {
+    const [equipId, sub] = k.split('|'), subItem = sub || null;
+    const chave = chavePrazoColeta(equipId, subItem, 'oleo'); if(vistos.has(chave)) return; vistos.add(chave);
+    linhas.push({ tipo: 'oleo', equipId, subItem, chave, num: MAPA_ETIQUETA_LAB[k] || '', nome: subItem ? `${nomeEq(equipId)}: ${subItem}` : nomeEq(equipId), label: MAPA_AMOSTRA_EQUIP[k] });
+  });
+  ALL_EQUIP_ITEMS.forEach(eq => (manutencoesDiarias[eq.id] || []).filter(m => m.tipo === 'CBM' && m.subTipoColeta === 'vibracao').forEach(m => {
+    const chave = chavePrazoColeta(eq.id, m.subItem, 'vibracao'); if(vistos.has(chave)) return; vistos.add(chave);
+    linhas.push({ tipo: 'vibracao', equipId: eq.id, subItem: m.subItem || null, chave, num: '', nome: m.subItem ? `${eq.nome}: ${m.subItem}` : eq.nome, label: '' });
+  }));
+  linhas.sort((a, b) => (a.tipo === b.tipo ? 0 : a.tipo === 'oleo' ? -1 : 1) || (a.num || '999').localeCompare(b.num || '999') || a.nome.localeCompare(b.nome));
+  return linhas;
+}
+function renderCfgCbm(){
+  const el = document.getElementById('dash-conteudo'); if(!el) return;
+  const linhas = linhasCfgCbm();
+  const oleos = Array.from(new Set(Object.values(tipoOleoEquip).filter(Boolean).concat(Object.values(TABELA_LAB_2026).map(x => x[0])))).sort();
+  const inp = 'box-sizing:border-box;padding:6px 8px;font-size:12px;border:1px solid #c3cad6;border-radius:6px;background:#fff;color:#1a2332;';
+  el.innerHTML = `<div class="busca-resultado-wrap">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+      <div style="flex:1 1 auto;font-weight:700;font-size:14px;color:#1a2332;">Prazos de coleta e tipo de óleo</div>
+      <button type="button" data-cfg-voltar style="font-size:11.5px;padding:7px 12px;border-radius:6px;cursor:pointer;border:1px solid #c3cad6;background:#fff;color:#1a2332;">← Voltar ao status</button>
+      <button type="button" data-cfg-salvar style="font-size:11.5px;padding:7px 14px;border-radius:6px;cursor:pointer;border:1px solid #1a6b3a;background:#1f8a4c;color:#fff;font-weight:700;">Salvar alterações</button>
+    </div>
+    <p class="empty-hint" style="padding:0 0 8px;">Mude o que precisar e toque em <b>Salvar alterações</b>. O prazo é em dias, contado da última coleta. Linhas alteradas ficam amarelas.</p>
+    <input type="search" data-cfg-busca placeholder="Buscar (ex: DG#2, mancal, 15W-40)" style="width:100%;${inp}margin-bottom:8px;">
+    <datalist id="cfg-oleos">${oleos.map(o => `<option value="${escA(o)}">`).join('')}</datalist>
+    <div style="overflow:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;color:#1a2332;">
+      <thead><tr style="background:#dfe6f2;text-align:left;">
+        <th style="padding:6px;width:44px;">Nº</th><th style="padding:6px;">Equipamento</th><th style="padding:6px;">Tipo de óleo</th><th style="padding:6px;width:96px;">Prazo (dias)</th></tr></thead>
+      <tbody>${linhas.map((l, i) => {
+        const oleo = l.tipo === 'oleo' ? (tipoOleoEquip[chaveTipoOleo(l.equipId, l.subItem)] || '') : '';
+        const prazo = prazosColeta[l.chave] || '';
+        const busca = [l.num, l.nome, l.label, oleo, l.tipo === 'vibracao' ? 'vibração vibracao' : 'óleo oleo'].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return `<tr data-cfg-i="${i}" data-busca="${escA(busca)}" style="border-bottom:1px solid #e3e7ee;">
+          <td style="padding:5px 6px;font-weight:700;">${l.num || (l.tipo === 'vibracao' ? '📳' : '')}</td>
+          <td style="padding:5px 6px;">${escA(l.nome)}${l.label ? `<div style="font-size:10.5px;color:#6a7486;">${escA(l.label)}</div>` : ''}</td>
+          <td style="padding:5px 6px;">${l.tipo === 'oleo' ? `<input type="text" list="cfg-oleos" data-cfg-oleo value="${escA(oleo)}" data-orig="${escA(oleo)}" style="width:100%;${inp}">` : '<span style="color:#6a7486;">vibração</span>'}</td>
+          <td style="padding:5px 6px;"><input type="number" min="1" step="1" inputmode="numeric" data-cfg-prazo value="${escA(prazo)}" data-orig="${escA(prazo)}" style="width:100%;${inp}"></td></tr>`;
+      }).join('')}</tbody></table></div>
+  </div>`;
+  const marcar = tr => { const mud = [...tr.querySelectorAll('input')].some(x => x.value.trim() !== x.dataset.orig); tr.style.background = mud ? '#fff6d6' : ''; };
+  el.querySelectorAll('tbody input').forEach(x => x.addEventListener('input', () => marcar(x.closest('tr'))));
+  el.querySelector('[data-cfg-busca]').addEventListener('input', ev => {
+    const termos = ev.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean);
+    el.querySelectorAll('tbody tr').forEach(tr => { tr.style.display = termos.every(t => tr.dataset.busca.includes(t)) ? '' : 'none'; });
+  });
+  el.querySelector('[data-cfg-voltar]').addEventListener('click', () => {
+    const mud = [...el.querySelectorAll('tbody input')].some(x => x.value.trim() !== x.dataset.orig);
+    if(mud && !confirm('Há alterações não salvas. Voltar mesmo assim?')) return;
+    renderStatusAmostras('dash-conteudo');
+  });
+  el.querySelector('[data-cfg-salvar]').addEventListener('click', async () => {
+    let nPrazo = 0, nOleo = 0, erro = '';
+    el.querySelectorAll('tbody tr').forEach(tr => {
+      const l = linhas[+tr.dataset.cfgI], ip = tr.querySelector('[data-cfg-prazo]'), io = tr.querySelector('[data-cfg-oleo]');
+      if(ip && ip.value.trim() !== ip.dataset.orig){
+        const v = ip.value.trim();
+        if(v === ''){ delete prazosColeta[l.chave]; nPrazo++; }
+        else { const d = parseInt(v, 10); if(!d || d <= 0){ erro = erro || l.nome; return; } prazosColeta[l.chave] = d; nPrazo++; }
+      }
+      if(io && io.value.trim() !== io.dataset.orig){
+        const v = io.value.trim(), k = chaveTipoOleo(l.equipId, l.subItem);
+        if(v) tipoOleoEquip[k] = v; else delete tipoOleoEquip[k]; nOleo++;
+      }
+    });
+    if(erro){ showToast('Prazo inválido em ' + erro + ' (use um número de dias)'); return; }
+    if(!nPrazo && !nOleo){ showToast('Nada foi alterado'); return; }
+    if(nOleo) await localStorageSet('tipo_oleo_equip_ahts', JSON.stringify(tipoOleoEquip));
+    if(nPrazo || nOleo) await salvarPrazosColeta();
+    showToast(`Salvo: ${nPrazo} prazo(s) e ${nOleo} tipo(s) de óleo`);
+    renderCfgCbm();
+  });
+}
 document.getElementById('dash-conteudo').addEventListener('click', async (e) => {
+  if(e.target.closest('[data-cbm-cfg]')){ renderCfgCbm(); return; }
   const btnCorrigido = e.target.closest('[data-marcar-corrigido]');
   if(btnCorrigido){ abrirFormCorrecao(btnCorrigido); return; }
   const btnConfirmar = e.target.closest('[data-confirmar-correcao]');
