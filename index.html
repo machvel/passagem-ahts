@@ -505,6 +505,7 @@
     .op-cols > .op-band{grid-column:2;grid-row:1 / span 3;margin-top:0 !important;position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto;}
     .op-cols > .op-c1,.op-cols > .op-c2{grid-column:1;min-width:0;}
     .op-cols > .op-band{grid-row:1 / span 2;}
+    .op-cols.com-planilha{grid-template-columns:minmax(0,1fr) minmax(0,var(--pl-w,900px));}
     .o-sheet{max-width:min(100%, calc((100vh - 150px) * 1152 / 1330));margin-left:auto;margin-right:auto;}
     /* Histórico: campos e lista à esquerda, só o resultado da busca à direita */
     .h-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px;align-items:start;}
@@ -614,9 +615,9 @@
   .helm-etq b{color:var(--text-dim);font-weight:600;}
   #helm-item-form label > input{display:block;width:100%;box-sizing:border-box;margin-top:4px;}
   .plan-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;}
-  .plan-cols .save-btn{padding:10px 6px;font-size:11.5px;}
+  .plan-bloco .save-btn{padding:10px 6px;font-size:12.5px;}
   .plan-datas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}
-  .plan-datas input,.plan-cols select{min-width:0;width:100%;box-sizing:border-box;height:38px !important;min-height:38px !important;font-size:12.5px !important;padding:4px 6px !important;}
+  .plan-bloco input[type=date],.plan-bloco select{min-width:0;width:100%;box-sizing:border-box;height:38px !important;min-height:38px !important;font-size:12.5px !important;padding:4px 6px !important;}
   @media (max-width:480px){ .plan-datas{grid-template-columns:1fr;gap:2px;} }
   /* ===== Tema cinza padrão Windows: escolhido no botão do topo (sem escolha: cinza no computador, escuro no celular) ===== */
   html.tema-cinza{--bg:#f0f0f0; --panel:#ffffff; --panel-2:#f7f7f7;
@@ -653,6 +654,7 @@
     .op-cols{grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.95fr) !important;}
     .op-cols > .op-c1{grid-column:1;grid-row:1;}
     .op-cols > .op-c2{grid-column:2;grid-row:1;}
+    .op-cols.com-planilha{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,var(--pl-w,900px)) !important;}
     .op-cols > .op-c2 > .panel:first-child{margin-top:0 !important;}
     .op-cols > .op-band{grid-column:3 !important;grid-row:1 !important;}
     .op-c2 .o-tools{display:grid !important;grid-template-columns:1fr 1fr;gap:6px;}
@@ -662,6 +664,13 @@
   @media screen and (min-width:1700px){
     #tab-novo,#tab-ferramentas{column-count:3;}
   }
+  .plan-bloco{border:1px solid var(--border);border-radius:6px;padding:10px;margin-top:8px;}
+  .plan-sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-dim);margin-bottom:6px;}
+  .plan-par{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+  .plan-par > .save-btn{margin:0 !important;width:100%;min-height:40px;}
+  .plan-par > label input{width:100%;}
+  .plan-radio input{width:auto !important;min-height:0 !important;margin:0;flex:none;}
+  .plan-radio{font-size:12.5px !important;line-height:1.2;justify-content:flex-start;text-align:left;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:8px 10px;min-height:40px;}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
@@ -889,19 +898,27 @@
   </div>
   <div class="panel" style="margin-top:12px;">
     <div class="section-title" style="margin-bottom:8px;">Controle mensal (planilhas)</div>
-    <div class="plan-cols">
-      <div>
-        <label>Mês (26 a 25)<select id="plan-mes" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:8px 6px;font-size:12.5px;min-height:38px;"></select></label>
-        <button class="save-btn" type="button" data-plan="agua" style="margin-top:8px;">Planilha de água</button>
-        <button class="save-btn" type="button" data-plan="diesel" style="margin-top:8px;">Planilha de diesel</button>
+    <div class="plan-bloco">
+      <div class="plan-sub">Planilha do mês</div>
+      <label>Mês (26 a 25)<select id="plan-mes" style="width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border-strong);border-radius:6px;padding:8px 6px;font-size:12.5px;min-height:38px;"></select></label>
+      <div class="plan-par plan-marc">
+        <label class="plan-radio"><input type="radio" name="plan-qual" value="agua" checked> 1 - Planilha de Água</label>
+        <label class="plan-radio"><input type="radio" name="plan-qual" value="diesel"> 2 - Planilha de Óleo</label>
       </div>
-      <div>
-        <div class="plan-datas">
-          <label>De<input type="date" id="cp-de"></label>
-          <label>Até<input type="date" id="cp-ate"></label>
-        </div>
-        <button class="save-btn" type="button" data-cp="agua" style="margin-top:8px;">Consumo de água</button>
-        <button class="save-btn" type="button" data-cp="diesel" style="margin-top:8px;">Consumo de diesel</button>
+      <div class="plan-par">
+        <button class="save-btn" type="button" id="plan-ver">Ver planilha</button>
+        <button class="save-btn" type="button" data-plan="agua" id="plan-gerar">Gerar planilha</button>
+      </div>
+    </div>
+    <div class="plan-bloco">
+      <div class="plan-sub">Consumo do período</div>
+      <div class="plan-par">
+        <label>De<input type="date" id="cp-de"></label>
+        <label>Até<input type="date" id="cp-ate"></label>
+      </div>
+      <div class="plan-par">
+        <button class="save-btn" type="button" data-cp="agua">Consumo de água</button>
+        <button class="save-btn" type="button" data-cp="diesel">Consumo de diesel</button>
       </div>
     </div>
     <p class="empty-hint" id="plan-status" role="status" style="padding:8px 0 0;"></p>
@@ -916,10 +933,13 @@
   </div>
 
   <div class="panel op-band" style="margin-top:12px;">
+    <div id="band-normal">
     <div class="section-title" style="margin-bottom:8px;">Bandalho do dia</div>
     <p class="empty-hint" style="padding:0 0 8px;">Texto escrito automaticamente para cada quarto, a partir do que foi lançado. No fim da página vai a tabela do registro diário desta data.</p>
     <div class="o-paper" id="o-paper"></div>
     <button class="save-btn secondary" id="o-print" type="button">Imprimir / salvar em PDF</button>
+    </div>
+    <div id="plan-preview" hidden></div>
   </div>
 </div></div>
 <div class="o-toast" id="o-toast" hidden></div>
@@ -9376,7 +9396,143 @@ function estoqueInicio(k, ini){
   if (ds.some(d => !movDia(d, k).tem)) return null;
   return numE(ref.valor) - somaE(ds.map(saldo));
 }
-async function gerarControleMensal(k, ano, mes){
+/* linhas do controle mensal (mesma conta da planilha .xlsx) — usado no "Ver planilha" */
+async function linhasControleMensal(k, ano, mes){
+  const ds = diasDoMes(ano, mes), ini = ds[0], fim = ds[ds.length - 1];
+  const ref = estoqueRef[k], de = ref && ref.data && ref.data < ini ? ref.data : ini;
+  if (nuvemOk()) { try { await buscaNuvem(de, ref && ref.data > fim ? ref.data : fim); } catch (e) {} }
+  dias[data] = state;
+  const chaveMes = `${ano}-${p2(mes)}`, hIni = ((PLAN_HIST.ini || {})[k] || {})[chaveMes];
+  const est = hIni !== undefined ? hIni : estoqueInicio(k, ini);
+  let saldo = est || 0; const tot = { cons: 0, rec: 0, forn: 0 };
+  const linhas = ds.map(d => { const pl = diaPlan(d, k), ini0 = saldo;
+    saldo = saldo - (pl.cons || 0) + (pl.rec ? pl.rec.q : 0) - (pl.forn ? pl.forn.q : 0);
+    tot.cons += pl.cons || 0; tot.rec += pl.rec ? pl.rec.q : 0; tot.forn += pl.forn ? pl.forn.q : 0;
+    return { d, ini: ini0, fim: saldo, pl }; });
+  return { est, linhas, tot, final: saldo, nDias: ds.length, lancados: linhas.filter(l => l.pl.cons !== null).length };
+}
+/* ===== mostra na tela a planilha .xlsx do jeito que ela é gerada (células, mesclas, cores, bordas, formatos e fórmulas) ===== */
+function xlsxParaHtml(arq){
+  const P = new DOMParser(), NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const sh = P.parseFromString(arq["xl/worksheets/sheet1.xml"], "application/xml"), stx = P.parseFromString(arq["xl/styles.xml"], "application/xml");
+  const q = (el, tag) => Array.from(el.getElementsByTagNameNS(NS, tag)), q1 = (el, tag) => el.getElementsByTagNameNS(NS, tag)[0];
+  const colN = s => s.split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0), colL = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const parteRef = r => { const m = /^([A-Z]+)(\d+)$/.exec(r); return [colN(m[1]), +m[2]]; };
+  /* estilos */
+  const fmts = {}; q(stx, "numFmt").forEach(n => fmts[n.getAttribute("numFmtId")] = n.getAttribute("formatCode"));
+  /* cores do tema (theme="n" + tint), como o Excel faz */
+  const TEMA = (() => { const t = arq["xl/theme/theme1.xml"], base = ["FFFFFF", "000000", "E8E8E8", "0E2841", "156082", "E97132", "196B24", "0F9ED5", "A02B93", "4EA72E"];
+    if (!t) return base; const pega = nome => { const m = new RegExp("<a:" + nome + ">\\s*<a:(?:srgbClr val|sysClr[^>]*lastClr)=\"([0-9A-Fa-f]{6})\"").exec(t); return m ? m[1] : null; };
+    return ["lt1", "dk1", "lt2", "dk2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6"].map((n, i) => pega(n) || base[i]); })();
+  const comTint = (hex, tint) => { if (!tint) return "#" + hex;
+    let r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sa = 0, l = (mx + mn) / 2;
+    if (mx !== mn) { const d = mx - mn; sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    l = tint < 0 ? l * (1 + tint) : l * (1 - tint) + tint;
+    const f = (p, q2, t2) => { if (t2 < 0) t2 += 1; if (t2 > 1) t2 -= 1; if (t2 < 1 / 6) return p + (q2 - p) * 6 * t2; if (t2 < 1 / 2) return q2; if (t2 < 2 / 3) return p + (q2 - p) * (2 / 3 - t2) * 6; return p; };
+    if (sa === 0) r = g = b = l; else { const q2 = l < 0.5 ? l * (1 + sa) : l + sa - l * sa, p = 2 * l - q2; r = f(p, q2, h + 1 / 3); g = f(p, q2, h); b = f(p, q2, h - 1 / 3); }
+    return "#" + [r, g, b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join(""); };
+  const cor = el => { if (!el) return null; const tint = parseFloat(el.getAttribute("tint") || "0"); const rgb = el.getAttribute("rgb"); if (rgb) return comTint(rgb.slice(-6), tint);
+    const th = el.getAttribute("theme"); if (th != null && TEMA[+th]) return comTint(TEMA[+th], tint);
+    const ix = el.getAttribute("indexed"); const IDX = { 8: "#000000", 9: "#FFFFFF", 10: "#FF0000", 64: null }; if (ix != null) return IDX[ix] !== undefined ? IDX[ix] : null; return null; };
+  const fontsEl = q1(stx, "fonts"), fillsEl = q1(stx, "fills"), bordEl = q1(stx, "borders"), xfsEl = q1(stx, "cellXfs");
+  const fonts = Array.from(fontsEl.children).map(f => { const g = t => f.getElementsByTagNameNS(NS, t)[0];
+    return { b: !!g("b") && g("b").getAttribute("val") !== "0", i: !!g("i") && g("i").getAttribute("val") !== "0", u: !!g("u"), sz: g("sz") ? +g("sz").getAttribute("val") : 10, nome: g("name") ? g("name").getAttribute("val") : "Arial", cor: cor(g("color")) }; });
+  const fills = Array.from(fillsEl.children).map(f => { const p = f.getElementsByTagNameNS(NS, "patternFill")[0]; if (!p || p.getAttribute("patternType") !== "solid") return null;
+    return cor(p.getElementsByTagNameNS(NS, "fgColor")[0]) || cor(p.getElementsByTagNameNS(NS, "bgColor")[0]); });
+  const LARG = { thin: "1px solid", medium: "2px solid", thick: "3px solid", double: "3px double", hair: "1px dotted", dotted: "1px dotted", dashed: "1px dashed", mediumDashed: "2px dashed" };
+  const bords = Array.from(bordEl.children).map(b => { const o = {}; ["left", "right", "top", "bottom"].forEach(l => { const e = b.getElementsByTagNameNS(NS, l)[0], st = e && e.getAttribute("style");
+    if (st) o[l] = (LARG[st] || "1px solid") + " " + (cor(e.getElementsByTagNameNS(NS, "color")[0]) || "#000"); }); return o; });
+  const xfs = Array.from(xfsEl.children).map(x => { const a = x.getElementsByTagNameNS(NS, "alignment")[0];
+    return { fmt: x.getAttribute("numFmtId") || "0", font: +(x.getAttribute("fontId") || 0), fill: +(x.getAttribute("fillId") || 0), bord: +(x.getAttribute("borderId") || 0),
+      h: a && a.getAttribute("horizontal"), v: a && a.getAttribute("vertical"), wrap: a && a.getAttribute("wrapText") === "1", rot: a && a.getAttribute("textRotation") }; });
+  /* células */
+  const cel = {}; q(sh, "c").forEach(c => { const r = c.getAttribute("r"), t = c.getAttribute("t"), f = q1(c, "f"), v = q1(c, "v");
+    let val = null; if (t === "inlineStr") val = q(c, "t").map(x => x.textContent).join(""); else if (v && v.textContent !== "") val = (t === "s" || t === "str") ? v.textContent : (t === "b" ? v.textContent === "1" : +v.textContent);
+    cel[r] = { s: +(c.getAttribute("s") || 0), f: f ? f.textContent : null, val }; });
+  /* fórmulas (as que a planilha usa: + - * / & comparações, IF, AND, OR, SUM, MAX, MAXA, MIN) */
+  const ERR = { e: "#VALOR!" }, isErr = v => v && v.e;
+  const cache = {}, pilha = {};
+  const valor = r => { const c = cel[r]; if (!c) return null; if (!c.f) return c.val;
+    if (r in cache) return cache[r]; if (pilha[r]) return 0; pilha[r] = 1; let v; try { v = avaliar(c.f); } catch (e) { v = ERR; } pilha[r] = 0; cache[r] = v; return v; };
+  function avaliar(fx){
+    const tk = []; const re = /\s*(?:("(?:[^"]|"")*")|(\d+(?:\.\d+)?)|([A-Z]+\$?\d+:\$?[A-Z]+\$?\d+|\$?[A-Z]+\$?\d+)|([A-Z]+)\(|(<>|<=|>=|[-+*/&=<>(),:]))/gy;
+    let m; re.lastIndex = 0; while (re.lastIndex < fx.length && (m = re.exec(fx))) { if (m[1]) tk.push({ t: "s", v: m[1].slice(1, -1).replace(/""/g, '"') }); else if (m[2]) tk.push({ t: "n", v: +m[2] });
+      else if (m[3]) tk.push({ t: "r", v: m[3].replace(/\$/g, "") }); else if (m[4]) tk.push({ t: "f", v: m[4] }); else tk.push({ t: "o", v: m[5] }); if (!m[0].length) break; }
+    let i = 0; const ver = () => tk[i], prox = () => tk[i++];
+    const num = v => { if (isErr(v)) throw v; if (v === null || v === "" || v === undefined) return 0; if (typeof v === "boolean") return v ? 1 : 0; if (typeof v === "number") return v; const n = Number(v); if (isNaN(n)) throw ERR; return n; };
+    const cmp = (a, b, op) => { if (isErr(a)) throw a; if (isErr(b)) throw b;
+      if (a === null) a = typeof b === "string" ? "" : 0; if (b === null) b = typeof a === "string" ? "" : 0;
+      let r; if (typeof a === "string" && typeof b === "string") { a = a.toUpperCase(); b = b.toUpperCase(); r = a < b ? -1 : a > b ? 1 : 0; }
+      else if (typeof a === "string") r = 1; else if (typeof b === "string") r = -1; else r = a < b ? -1 : a > b ? 1 : 0;
+      return { "=": r === 0, "<>": r !== 0, "<": r < 0, ">": r > 0, "<=": r <= 0, ">=": r >= 0 }[op]; };
+    const faixa = rg => { const [a, b] = rg.split(":"), [c1, r1] = parteRef(a), [c2, r2] = parteRef(b), out = []; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) out.push(valor(colL(c) + r)); return out; };
+    function expr(){ let a = concat(); while (ver() && ver().t === "o" && ["=", "<>", "<", ">", "<=", ">="].includes(ver().v)) { const op = prox().v, b = concat(); a = cmp(a, b, op); } return a; }
+    function concat(){ let a = soma(); while (ver() && ver().v === "&") { prox(); const b = soma(); if (isErr(a)) throw a; if (isErr(b)) throw b; a = String(a ?? "") + String(b ?? ""); } return a; }
+    function soma(){ let a = mult(); while (ver() && (ver().v === "+" || ver().v === "-")) { const op = prox().v, b = mult(); a = op === "+" ? num(a) + num(b) : num(a) - num(b); } return a; }
+    function mult(){ let a = un(); while (ver() && (ver().v === "*" || ver().v === "/")) { const op = prox().v, b = un(); a = op === "*" ? num(a) * num(b) : num(a) / num(b); } return a; }
+    function un(){ if (ver() && ver().v === "-") { prox(); return -num(un()); } if (ver() && ver().v === "+") { prox(); return num(un()); } return at(); }
+    function args(){ const a = []; if (ver() && ver().v === ")") { prox(); return a; } for (;;) { const t = ver(); if (t && t.t === "r" && t.v.includes(":")) { prox(); a.push({ faixa: faixa(t.v) }); } else a.push({ v: expr() }); const s = prox(); if (!s || s.v === ")") break; } return a; }
+    const lista = a => a.flatMap(x => x.faixa ? x.faixa : [x.v]);
+    function at(){ const t = prox(); if (!t) return null;
+      if (t.t === "n" || t.t === "s") return t.v;
+      if (t.t === "r") return valor(t.v);
+      if (t.v === "(") { const v = expr(); prox(); return v; }
+      if (t.t === "f") { const nome = t.v;
+        if (nome === "IF") { const a = args(); const c = a[0].v; if (isErr(c)) throw c; const ok = typeof c === "string" ? c !== "" : !!num(c); const r = ok ? a[1] : a[2]; return r ? (r.v === undefined ? 0 : r.v) : false; }
+        const a = args(), vs = lista(a);
+        if (nome === "AND") return vs.every(v => { if (isErr(v)) throw v; return typeof v === "string" ? true : !!num(v); });
+        if (nome === "OR") return vs.some(v => { if (isErr(v)) throw v; return typeof v === "string" ? false : !!num(v); });
+        if (nome === "SUM") return vs.reduce((s, v) => { if (isErr(v)) throw v; return s + (typeof v === "number" ? v : 0); }, 0);
+        if (nome === "MAX" || nome === "MAXA" || nome === "MIN") { const ns = vs.filter(v => v !== null && v !== "" ).map(v => { if (isErr(v)) throw v; return typeof v === "number" ? v : (nome === "MAXA" ? (typeof v === "boolean" ? +v : 0) : null); }).filter(v => v !== null);
+          return ns.length ? (nome === "MIN" ? Math.min(...ns) : Math.max(...ns)) : 0; }
+        throw ERR; }
+      throw ERR; }
+    try { return expr(); } catch (e) { return isErr(e) ? e : ERR; }
+  }
+  /* formato do número */
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const mostra = (v, fmtId) => {
+    if (v === null || v === undefined || v === "") return "";
+    if (isErr(v)) return v.e;
+    if (typeof v === "boolean") return v ? "VERDADEIRO" : "FALSO";
+    if (typeof v === "string") return v;
+    const code = fmts[fmtId] || { "1": "0", "2": "0.00", "3": "#,##0", "4": "#,##0.00", "14": "d/m/yyyy", "20": "h:mm", "21": "h:mm:ss", "22": "d/m/yyyy h:mm" }[fmtId] || "General";
+    if (/h+:mm/.test(code) && !/[dy]/.test(code)) { const min = Math.round((v % 1) * 1440); return Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0"); }
+    if (/[dy]/i.test(code) && /m/.test(code)) { const d = new Date(Math.round((v - 25569) * 86400000)); return d.getUTCDate().toString().padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + d.getUTCFullYear(); }
+    const dec = (code.split(";")[0].match(/\.(0+)/) || [, ""])[1].length;
+    if (code === "General") return String(Math.round(v * 1e9) / 1e9).replace(".", ",");
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: /,/.test(code) });
+  };
+  /* área, colunas, linhas, mesclas */
+  const dim = (q1(sh, "dimension") || { getAttribute: () => "A1:P60" }).getAttribute("ref").split(":"), [cMin0, rMin] = parteRef(dim[0]), [cMax, rMax] = parteRef(dim[1] || dim[0]);
+  const largCol = {}, ocultaCol = {}; q(sh, "col").forEach(c => { for (let n = +c.getAttribute("min"); n <= +c.getAttribute("max"); n++) { largCol[n] = +c.getAttribute("width"); if (c.getAttribute("hidden") === "1") ocultaCol[n] = 1; } });
+  const defW = +((q1(sh, "sheetFormatPr") || { getAttribute: () => 8.43 }).getAttribute("defaultColWidth") || 8.43), defH = +((q1(sh, "sheetFormatPr") || { getAttribute: () => 12.75 }).getAttribute("defaultRowHeight") || 12.75);
+  const linhas = {}; q(sh, "row").forEach(r => linhas[+r.getAttribute("r")] = { ht: r.getAttribute("ht") ? +r.getAttribute("ht") : null, oculta: r.getAttribute("hidden") === "1" });
+  const mescla = {}, coberta = {}; q(sh, "mergeCell").forEach(m => { const [a, b] = m.getAttribute("ref").split(":"), [c1, r1] = parteRef(a), [c2, r2] = parteRef(b);
+    let cs = 0, rs = 0; for (let c = c1; c <= c2; c++) if (!ocultaCol[c]) cs++; for (let r = r1; r <= r2; r++) if (!(linhas[r] || {}).oculta) rs++;
+    mescla[a] = { cs: cs || 1, rs: rs || 1 }; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (r !== r1 || c !== c1) coberta[colL(c) + r] = 1; });
+  const px = w => Math.round(w * 7 + 5);
+  let html = `<table style="border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font-family:Arial,sans-serif;"><colgroup>`;
+  let largTotal = 0; for (let c = 1; c <= cMax; c++) { if (ocultaCol[c]) continue; const w = px(largCol[c] || defW); largTotal += w; html += `<col style="width:${w}px">`; }
+  html += `</colgroup>`;
+  for (let r = rMin; r <= rMax; r++) { const ln = linhas[r] || {}; if (ln.oculta) continue;
+    html += `<tr style="height:${Math.round((ln.ht || defH) * 4 / 3)}px">`;
+    for (let c = 1; c <= cMax; c++) { if (ocultaCol[c]) continue; const ref = colL(c) + r; if (coberta[ref]) continue;
+      const ce = cel[ref], x = xfs[ce ? ce.s : 0] || xfs[0], fo = fonts[x.font] || fonts[0], fi = fills[x.fill], bo = bords[x.bord] || {}, mg = mescla[ref];
+      const v = ce ? valor(ref) : null, txt = mostra(v, x.fmt), ehNum = typeof v === "number";
+      const st = [`font-family:'${fo.nome}',Arial,sans-serif`, `font-size:${fo.sz}pt`, fo.b ? "font-weight:700" : "", fo.i ? "font-style:italic" : "", fo.u ? "text-decoration:underline" : "", fo.cor ? `color:${fo.cor}` : "",
+        fi ? `background:${fi}` : "", bo.left ? `border-left:${bo.left}` : "", bo.right ? `border-right:${bo.right}` : "", bo.top ? `border-top:${bo.top}` : "", bo.bottom ? `border-bottom:${bo.bottom}` : "",
+        `text-align:${x.h === "centerContinuous" ? "center" : (x.h && x.h !== "general" ? x.h : (ehNum ? "right" : "left"))}`, `vertical-align:${x.v === "center" ? "middle" : (x.v || "bottom")}`,
+        x.wrap ? "white-space:normal;word-break:break-word" : "white-space:nowrap", "overflow:hidden", "padding:0 2px", "line-height:1.15"].filter(Boolean).join(";");
+      html += `<td${mg ? ` colspan="${mg.cs}" rowspan="${mg.rs}"` : ""} style="${st}">${txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</td>`; }
+    html += `</tr>`; }
+  return { html: html + `</table>`, largura: largTotal };
+}
+
+async function gerarControleMensal(k, ano, mes, opc){
+  const baixar = !opc || opc.baixar !== false;
   const ds = diasDoMes(ano, mes), ini = ds[0], fim = ds[ds.length - 1];
   const ref = estoqueRef[k], de = ref && ref.data && ref.data < ini ? ref.data : ini;
   if (nuvemOk()) { try { await buscaNuvem(de, ref && ref.data > fim ? ref.data : fim); } catch (e) {} }
@@ -9431,9 +9587,9 @@ async function gerarControleMensal(k, ano, mes){
   arq["xl/workbook.xml"] = arq["xl/workbook.xml"].replace(/name="MES"/, `name="${aba}"`).replace(/'?MES'?!/g, `'${aba}'!`);
   if (arq["docProps/app.xml"]) arq["docProps/app.xml"] = arq["docProps/app.xml"].replace(/>MES</g, `>${escX(aba)}<`);
   const nome = agua ? `Controle_Mensal_de_Movimentacao_de_Agua_${MES3[mes - 1]}-${ano}.xlsx` : `Controle_Mensal_de_Consumo_de_Diesel_${MES3[mes - 1]}-${ano}.xlsx`;
-  const url = URL.createObjectURL(fecharXlsx(arq)), a = document.createElement("a");
-  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
-  return { nome, est, semHora, lancados: ds.filter(d => diaPlan(d, k).cons !== null).length, nDias };
+  if (baixar) { const url = URL.createObjectURL(fecharXlsx(arq)), a = document.createElement("a");
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000); }
+  return { arq, nome, est, semHora, lancados: ds.filter(d => diaPlan(d, k).cons !== null).length, nDias };
 }
 (function(){
   const sel = $("plan-mes"); if (!sel) return;
@@ -9441,6 +9597,50 @@ async function gerarControleMensal(k, ano, mes){
   for (let i = 0; i < 12; i++) { let mm = m - i, aa = a; while (mm < 1) { mm += 12; aa--; }
     const o = document.createElement("option"); o.value = aa + "-" + mm; o.textContent = `${MES3[mm - 1]}-${aa} (26/${p2(mm === 1 ? 12 : mm - 1)} a 25/${p2(mm)})`; sel.appendChild(o); }
   const st = $("plan-status");
+  const qual = () => (document.querySelector('input[name="plan-qual"]:checked') || {}).value || "agua";
+  document.querySelectorAll('input[name="plan-qual"]').forEach(r => r.addEventListener("change", () => { $("plan-gerar").dataset.plan = qual(); if (!$("plan-preview").hidden) $("plan-ver").click(); }));
+  sel.addEventListener("change", () => { if (!$("plan-preview").hidden) $("plan-ver").click(); });
+  const f3 = n => (n === null || n === undefined || n === "") ? "" : Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const fecharPrev = () => { $("plan-preview").hidden = true; $("band-normal").hidden = false; document.querySelector("#tab-operacao .op-cols")?.classList.remove("com-planilha"); zoomPlanilha(false); };
+  /* com a planilha aberta, a Condução inteira fica proporcional a uma tela de 1920 px (no notebook diminui tudo junto, sem apertar as colunas) */
+  const zoomPlanilha = liga => { const tab = $("tab-operacao"), band = tab && tab.querySelector(".op-band"); if (!tab) return;
+    const z = liga ? Math.min(1, (tab.parentElement.clientWidth || window.innerWidth) / 1880) : 1;
+    tab.style.zoom = z < 1 ? String(z) : "";
+    if (band) band.style.maxHeight = z < 1 ? Math.round((window.innerHeight - 76) / z) + "px" : "";
+    tab.dataset.zoomPlan = liga ? "1" : ""; };
+  window.addEventListener("resize", () => { const tab = $("tab-operacao"); if (tab && tab.dataset.zoomPlan === "1") zoomPlanilha(true); });
+  $("plan-ver").addEventListener("click", async () => {
+    const k = qual(), [aa, mm] = sel.value.split("-").map(Number), pv = $("plan-preview"), b = $("plan-ver");
+    b.disabled = true; st.textContent = "Montando a planilha...";
+    try {
+      const r = await gerarControleMensal(k, aa, mm, { baixar: false }), agua = k === "agua", t = xlsxParaHtml(r.arq);
+      pv.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+          <div class="section-title" style="margin:0;flex:1 1 auto;">${agua ? "Planilha de água" : "Planilha de óleo (diesel)"} — ${MES3[mm - 1]}-${aa}</div>
+          <button class="save-btn secondary" type="button" data-pv-ampliar style="width:auto;margin:0;padding:6px 10px;">Ampliar</button>
+          <button class="save-btn secondary" type="button" data-pv-voltar style="width:auto;margin:0;padding:6px 10px;">Voltar ao bandalho</button></div>
+        <p class="empty-hint" style="padding:0 0 8px;">É a mesma planilha do arquivo, como ela sai no <b>Gerar planilha</b>. ${r.lancados} de ${r.nDias} dias com consumo lançado.</p>
+        <div data-pv-caixa style="background:#fff;border-radius:6px;padding:6px;overflow:auto;"><div data-pv-zoom>${t.html}</div></div>`;
+      /* tabela em tamanho real: a praça de máquinas encolhe e o visor da direita cresce */
+      const cols = document.querySelector("#tab-operacao .op-cols");
+      if (cols) { cols.style.setProperty("--pl-w", (t.largura + 50) + "px"); cols.classList.add("com-planilha"); }
+      zoomPlanilha(true);
+      pv.querySelector("[data-pv-zoom]").style.width = "max-content";
+      /* Ampliar: a planilha em tamanho real, por cima da tela */
+      pv.querySelector("[data-pv-ampliar]").addEventListener("click", () => {
+        const ov = document.createElement("div");
+        ov.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.75);display:flex;flex-direction:column;padding:14px;";
+        ov.innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><button type="button" class="save-btn" style="width:auto;margin:0;padding:8px 16px;">Fechar</button></div>
+          <div style="flex:1;overflow:auto;background:#fff;border-radius:6px;padding:12px;"><div style="width:max-content;margin:0 auto;">${t.html}</div></div>`;
+        const fechar = () => { ov.remove(); document.removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") fechar(); };
+        ov.querySelector("button").addEventListener("click", fechar); ov.addEventListener("click", e => { if (e.target === ov) fechar(); }); document.addEventListener("keydown", esc);
+        document.body.appendChild(ov);
+      });
+      pv.querySelector("[data-pv-voltar]").addEventListener("click", fecharPrev);
+      $("band-normal").hidden = true; pv.hidden = false; st.textContent = "";
+      const band = pv.closest(".op-band"); if (band) { band.scrollTop = 0; if (window.innerWidth < 1000) band.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    } catch (e) { console.error(e); st.textContent = "Não consegui montar a planilha: " + (e.message || e); }
+    b.disabled = false;
+  });
   document.querySelectorAll("[data-plan]").forEach(b => b.addEventListener("click", async () => {
     if (typeof DecompressionStream === "undefined") { st.textContent = "Este navegador é antigo demais para gerar a planilha. Atualize o navegador."; return; }
     const [aa, mm] = sel.value.split("-").map(Number); b.disabled = true; st.textContent = "Gerando a planilha...";
