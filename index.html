@@ -4679,6 +4679,7 @@ function renderProximasManutencoes(){
 
 let alertaVencimentosFechado = false;
 let alertaVencimentosEquipPrincipal = null;
+let alertaVencimentosLista = [];   /* todas as manutenções vencidas/vencendo (a faixa mostra 4; o clique mostra todas) */
 let equipamentosBuscaSelecionados = [];
 
 function renderChipsEquipBusca(){
@@ -4727,7 +4728,8 @@ function atualizarAlertaVencimentos(){
         urgentes.push({
           exibicao: `${it.nome} · ${tipoComApelido(tipo)}${calc.restante < 0 ? ' (vencida)' : ''}`,
           equipNomeBusca: it.nome,
-          pct: calc.restante / calc.intervalo
+          pct: calc.restante / calc.intervalo,
+          equip: it.nome, servico: tipoComApelido(tipo), restante: calc.restante, intervalo: calc.intervalo, unidade: 'h', itemId: it.id, tipo
         });
       }
     });
@@ -4740,7 +4742,8 @@ function atualizarAlertaVencimentos(){
       urgentes.push({
         exibicao: `${eqBateria.nome} · ${subItem} (bateria)${calc.diasRestantes < 0 ? ' (vencida)' : ''}`,
         equipNomeBusca: eqBateria.nome,
-        pct: calc.diasRestantes / totalDiasBateria
+        pct: calc.diasRestantes / totalDiasBateria,
+        equip: eqBateria.nome, servico: `${subItem} (troca de bateria)`, restante: calc.diasRestantes, intervalo: totalDiasBateria, unidade: 'dias', bateria: subItem
       });
     }
   });
@@ -4750,6 +4753,7 @@ function atualizarAlertaVencimentos(){
     return;
   }
   urgentes.sort((a,b) => a.pct - b.pct);
+  alertaVencimentosLista = urgentes;
   alertaVencimentosEquipPrincipal = urgentes[0].equipNomeBusca;
   const LIMITE_EXIBICAO = 4;
   const nomes = urgentes.slice(0, LIMITE_EXIBICAO).map(u => u.exibicao);
@@ -5151,11 +5155,37 @@ document.getElementById('alerta-vencimentos').addEventListener('click', (e) => {
     document.getElementById('alerta-vencimentos').style.display = 'none';
     return;
   }
+  abrirListaVencimentos();
+});
+/* clique na faixa: vai para o Histórico e mostra os bloquinhos de vencimento de TODOS os equipamentos com manutenção vencida ou para vencer
+   (só as manutenções que estão vencendo, separadas por equipamento) */
+function abrirListaVencimentos(){
+  const lista = alertaVencimentosLista || []; if(!lista.length) return;
+  abrirHistoricoManutencao();
+  const resultEl = document.getElementById('resultado-consulta'); if(!resultEl) return;
+  const grupos = [];
+  lista.forEach(u => { let g = grupos.find(x => x.nome === u.equipNomeBusca); if(!g){ g = { nome: u.equipNomeBusca, itens: [], pior: u.pct }; grupos.push(g); } g.itens.push(u); });
+  const card = u => u.bateria ? renderCardVencimentoBateria(u.equip, u.bateria, diasRestantesTrocaBateria(u.bateria)) : renderCardVencimento(u.equip, u.tipo, horasRestantesManutencao(u.itemId, u.tipo));
+  const venc = lista.filter(u => u.restante < 0).length;
+  resultEl.innerHTML = `<div class="section-title" style="margin-bottom:4px;font-size:13px;">⚠ Manutenções para vencer (${lista.length})${venc ? ` · <span style="color:var(--red);">${venc} vencida(s)</span>` : ''}</div>
+    <p class="empty-hint" style="padding:0 0 10px;">Toque no nome do equipamento para ver o histórico dele.</p>
+    ${grupos.map(g => `<div style="margin-bottom:14px;">
+      <button type="button" data-venc-equip="${escA(g.nome)}" style="background:none;border:none;padding:0;margin:0 0 6px;font-weight:700;font-size:12.5px;color:var(--accent);cursor:pointer;text-decoration:underline;">${esc(g.nome)} ›</button>
+      <div class="lub-grid">${g.itens.map(card).join('')}</div></div>`).join('')}`;
+  resultEl.querySelectorAll('[data-venc-equip]').forEach(b => b.addEventListener('click', () => irHistoricoEquip(b.dataset.vencEquip)));
+  resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+/* Histórico já aberto em "Manutenção" (é onde fica a consulta por equipamento) */
+function abrirHistoricoManutencao(){
   document.querySelector('.tab[data-tab="historico"]').click();
-  if(alertaVencimentosEquipPrincipal){
+  const bm = document.querySelector('#cons-seg [data-c="man"]'); if(bm && bm.getAttribute('aria-pressed') !== 'true') bm.click();
+}
+function irHistoricoEquip(nome){
+  abrirHistoricoManutencao();
+  if(nome){
     equipamentosBuscaSelecionados = [];
     renderChipsEquipBusca();
-    document.getElementById('h-consulta-equip').value = alertaVencimentosEquipPrincipal;
+    document.getElementById('h-consulta-equip').value = nome;
     document.getElementById('h-consulta-palavra').value = '';
     document.getElementById('h-consulta-tipo').value = '';
     document.getElementById('h-consulta-idfluig').value = '';
@@ -5163,7 +5193,7 @@ document.getElementById('alerta-vencimentos').addEventListener('click', (e) => {
     document.getElementById('h-consulta-fim').value = '';
     document.getElementById('btn-consultar-diario').click();
   }
-});
+}
 
 // Status do laboratório: Normal (verde), Cuidado = caution (amarelo), Alerta = alert (vermelho). 'Crítico' é o nome antigo do vermelho.
 function resultadoAnormal(resultado){ return resultado === 'Cuidado' || resultado === 'Alerta' || resultado === 'Crítico'; }
