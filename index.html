@@ -690,6 +690,28 @@
   .anx-ov-corpo .anx-caixa{padding:0 !important;overflow:visible !important;}
   .anx-ov-corpo .anx-pdf iframe{height:calc(100vh - 110px) !important;}
   .nota-card.nota-nova{outline:2px solid #3a9d5d;border-radius:6px;}
+  .xg-wrap{background:var(--panel);}
+  .xg-barra{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;}
+  .xg-nome{min-width:64px;text-align:center;font:600 12px var(--mono,monospace);border:1px solid var(--border-strong);border-radius:4px;padding:5px 6px;background:var(--bg);color:var(--text);}
+  .xg-fxl{font:italic 700 12px Georgia,serif;color:var(--text-dim);}
+  .xg-barra input[data-xg-fx]{flex:1 1 220px;min-width:160px;font:12.5px var(--mono,monospace);padding:6px 8px;border:1px solid var(--border-strong);border-radius:4px;background:var(--bg);color:var(--text);}
+  .xg-ops{display:flex;gap:4px;} .xg-ops button{font-size:11.5px;padding:5px 8px;border:1px solid var(--border-strong);border-radius:4px;background:var(--bg);color:var(--text);cursor:pointer;}
+  .xg-caixa{background:#fff;border:1px solid var(--border-strong);border-radius:4px;overflow:auto;max-height:72vh;outline:none;user-select:none;-webkit-user-select:none;position:relative;}
+  .xg-caixa:focus{border-color:#2f6fd6;}
+  table.xg th{position:sticky;background:#eef0f3;color:#555;font:11px Arial,sans-serif;border:1px solid #d0d4da;z-index:2;text-align:center;}
+  table.xg tr.xg-h th{top:0;height:20px;} table.xg th.xg-l{left:0;z-index:1;padding:0 3px;} table.xg th.xg-c{left:0;top:0;z-index:3;}
+  table.xg th.xg-hsel{background:#d3e3fd;color:#1a4fa0;font-weight:700;}
+  table.xg td{cursor:cell;box-shadow:inset 0 0 0 .5px #e3e6ea;}
+  table.xg td.xg-sel{background-color:rgba(47,111,214,.14) !important;}
+  table.xg td.xg-ativa{outline:2px solid #2f6fd6;outline-offset:-2px;background-color:transparent !important;}
+  .xg-ed{position:absolute;z-index:5;box-sizing:border-box;border:2px solid #2f6fd6;padding:0 3px;font:12px Arial,sans-serif;background:#fff;color:#000;outline:none;}
+  .xg-abas{display:flex;gap:2px;margin-top:4px;flex-wrap:wrap;}
+  .xg-abas button{font-size:11.5px;padding:5px 12px;border:1px solid var(--border-strong);border-top:none;border-radius:0 0 6px 6px;background:var(--bg);color:var(--text-dim);cursor:pointer;}
+  .xg-abas button.ativa{background:#fff;color:#1a7f37;font-weight:700;border-bottom:2px solid #1a7f37;}
+  .xg-menu{position:fixed;z-index:10002;background:var(--panel);border:1px solid var(--border-strong);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:4px;min-width:220px;}
+  .xg-menu button{display:block;width:100%;text-align:left;padding:7px 10px;border:none;background:none;color:var(--text);font-size:12.5px;cursor:pointer;border-radius:4px;}
+  .xg-menu button:hover{background:rgba(47,111,214,.12);} .xg-menu hr{border:none;border-top:1px solid var(--border);margin:3px 0;}
+  .anx-ov-corpo .xg-caixa{max-height:calc(100vh - 190px) !important;}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
@@ -9664,9 +9686,12 @@ function xlsxParaHtml(arq, opc){
     if (isErr(v) && c.val !== null && !opc.semCache) v = c.val;   /* função que o programa não conhece: fica o valor do Excel */
     cache[r] = v; return v; };
   function avaliar(fx){
-    const tk = []; const re = /\s*(?:("(?:[^"]|"")*")|(\d+(?:\.\d+)?)|([A-Z]+\$?\d+:\$?[A-Z]+\$?\d+|\$?[A-Z]+\$?\d+)|([A-Z]+)\(|(<>|<=|>=|[-+*/&=<>(),:]))/gy;
-    let m; re.lastIndex = 0; while (re.lastIndex < fx.length && (m = re.exec(fx))) { if (m[1]) tk.push({ t: "s", v: m[1].slice(1, -1).replace(/""/g, '"') }); else if (m[2]) tk.push({ t: "n", v: +m[2] });
+    const tk = []; const re = /\s*(?:(?:'((?:[^']|'')+)'|([A-Za-z0-9_\u00C0-\u00FA.]+))!(\$?[A-Z]+\$?\d+(?::\$?[A-Z]+\$?\d+)?)|("(?:[^"]|"")*")|(\d+(?:\.\d+)?)|(\$?[A-Z]+\$?\d+:\$?[A-Z]+\$?\d+|\$?[A-Z]+\$?\d+)|([A-Z][A-Z0-9.]*)\(|(<>|<=|>=|[-+*/&=<>(),:]))/gy;
+    let m; re.lastIndex = 0; while (re.lastIndex < fx.length && (m = re.exec(fx))) { if (m[3]) { tk.push({ t: "x", aba: (m[1] || m[2]).replace(/''/g, "'"), v: m[3].replace(/\$/g, "") }); continue; } m = [m[0], m[4], m[5], m[6], m[7], m[8]];
+      if (m[1]) tk.push({ t: "s", v: m[1].slice(1, -1).replace(/""/g, '"') }); else if (m[2]) tk.push({ t: "n", v: +m[2] });
       else if (m[3]) tk.push({ t: "r", v: m[3].replace(/\$/g, "") }); else if (m[4]) tk.push({ t: "f", v: m[4] }); else tk.push({ t: "o", v: m[5] }); if (!m[0].length) break; }
+    if (fx.slice(re.lastIndex).trim()) throw ERR;   /* pedaço que o programa não entende: não inventa resultado */
+    const outra = (aba, rg) => { if (!opc.outraAba) throw ERR; return opc.outraAba(aba, rg); };
     let i = 0; const ver = () => tk[i], prox = () => tk[i++];
     const num = v => { if (isErr(v)) throw v; if (v === null || v === "" || v === undefined) return 0; if (typeof v === "boolean") return v ? 1 : 0; if (typeof v === "number") return v; const n = Number(v); if (isNaN(n)) throw ERR; return n; };
     const cmp = (a, b, op) => { if (isErr(a)) throw a; if (isErr(b)) throw b;
@@ -9680,11 +9705,12 @@ function xlsxParaHtml(arq, opc){
     function soma(){ let a = mult(); while (ver() && (ver().v === "+" || ver().v === "-")) { const op = prox().v, b = mult(); a = op === "+" ? num(a) + num(b) : num(a) - num(b); } return a; }
     function mult(){ let a = un(); while (ver() && (ver().v === "*" || ver().v === "/")) { const op = prox().v, b = un(); a = op === "*" ? num(a) * num(b) : num(a) / num(b); } return a; }
     function un(){ if (ver() && ver().v === "-") { prox(); return -num(un()); } if (ver() && ver().v === "+") { prox(); return num(un()); } return at(); }
-    function args(){ const a = []; if (ver() && ver().v === ")") { prox(); return a; } for (;;) { const t = ver(); if (t && t.t === "r" && t.v.includes(":")) { prox(); a.push({ faixa: faixa(t.v) }); } else a.push({ v: expr() }); const s = prox(); if (!s || s.v === ")") break; } return a; }
+    function args(){ const a = []; if (ver() && ver().v === ")") { prox(); return a; } for (;;) { const t = ver(); if (t && t.t === "r" && t.v.includes(":")) { prox(); a.push({ faixa: faixa(t.v) }); } else if (t && t.t === "x" && t.v.includes(":")) { prox(); a.push({ faixa: outra(t.aba, t.v) }); } else a.push({ v: expr() }); const s = prox(); if (!s || s.v === ")") break; } return a; }
     const lista = a => a.flatMap(x => x.faixa ? x.faixa : [x.v]);
     function at(){ const t = prox(); if (!t) return null;
       if (t.t === "n" || t.t === "s") return t.v;
       if (t.t === "r") return valor(t.v);
+      if (t.t === "x") { if (t.v.includes(":")) throw ERR; return outra(t.aba, t.v); }
       if (t.v === "(") { const v = expr(); prox(); return v; }
       if (t.t === "f") { const nome = t.v;
         if (nome === "IF") { const a = args(); const c = a[0].v; if (isErr(c)) throw c; const ok = typeof c === "string" ? c !== "" : !!num(c); const r = ok ? a[1] : a[2]; return r ? (r.v === undefined ? 0 : r.v) : false; }
@@ -9722,7 +9748,8 @@ function xlsxParaHtml(arq, opc){
   /* planilha de verdade às vezes diz que vai até XFD1048576: corta na última célula usada */
   { let cU = 1, rU = 1; Object.keys(cel).forEach(r => { const [c, l] = parteRef(r); if (c > cU) cU = c; if (l > rU) rU = l; });
     q(sh, "mergeCell").forEach(m => { const [c, l] = parteRef(m.getAttribute("ref").split(":").pop()); if (c > cU) cU = c; if (l > rU) rU = l; });
-    cMax = Math.min(cMax, cU, 60); rMax = Math.min(rMax, rU, 400); if (opc.editavel) rMin = 1; }
+    cMax = Math.min(cMax, cU, 60); rMax = Math.min(rMax, rU, 400); if (opc.editavel) rMin = 1;
+    if (opc.grade) { rMin = 1; cMax = Math.min(Math.max(cU + 3, 10), 80); rMax = Math.min(Math.max(rU + 20, 40), 600); } }
   const largCol = {}, ocultaCol = {}; q(sh, "col").forEach(c => { for (let n = +c.getAttribute("min"); n <= +c.getAttribute("max"); n++) { largCol[n] = +c.getAttribute("width"); if (c.getAttribute("hidden") === "1") ocultaCol[n] = 1; } });
   const defW = +((q1(sh, "sheetFormatPr") || { getAttribute: () => 8.43 }).getAttribute("defaultColWidth") || 8.43), defH = +((q1(sh, "sheetFormatPr") || { getAttribute: () => 12.75 }).getAttribute("defaultRowHeight") || 12.75);
   const linhas = {}; q(sh, "row").forEach(r => linhas[+r.getAttribute("r")] = { ht: r.getAttribute("ht") ? +r.getAttribute("ht") : null, oculta: r.getAttribute("hidden") === "1" });
@@ -9730,11 +9757,13 @@ function xlsxParaHtml(arq, opc){
     let cs = 0, rs = 0; for (let c = c1; c <= c2; c++) if (!ocultaCol[c]) cs++; for (let r = r1; r <= r2; r++) if (!(linhas[r] || {}).oculta) rs++;
     mescla[a] = { cs: cs || 1, rs: rs || 1 }; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (r !== r1 || c !== c1) coberta[colL(c) + r] = 1; });
   const px = w => Math.round(w * 7 + 5);
-  let html = `<table style="border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font-family:Arial,sans-serif;"><colgroup>`;
-  let largTotal = 0; for (let c = 1; c <= cMax; c++) { if (ocultaCol[c]) continue; const w = px(largCol[c] || defW); largTotal += w; html += `<col style="width:${w}px">`; }
+  const G = !!opc.grade;
+  let html = `<table${G ? ' class="xg"' : ""} style="border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;font-family:Arial,sans-serif;"><colgroup>${G ? '<col style="width:42px">' : ""}`;
+  let largTotal = G ? 42 : 0; for (let c = 1; c <= cMax; c++) { if (ocultaCol[c]) continue; const w = px(largCol[c] || defW); largTotal += w; html += `<col style="width:${w}px">`; }
   html += `</colgroup>`;
+  if (G) { html += `<tr class="xg-h"><th class="xg-c"></th>`; for (let c = 1; c <= cMax; c++) if (!ocultaCol[c]) html += `<th data-col="${c}">${colL(c)}</th>`; html += `</tr>`; }
   for (let r = rMin; r <= rMax; r++) { const ln = linhas[r] || {}; if (ln.oculta) continue;
-    html += `<tr style="height:${Math.round((ln.ht || defH) * 4 / 3)}px">`;
+    html += `<tr style="height:${Math.round((ln.ht || defH) * 4 / 3)}px">${G ? `<th class="xg-l" data-row="${r}">${r}</th>` : ""}`;
     for (let c = 1; c <= cMax; c++) { if (ocultaCol[c]) continue; const ref = colL(c) + r; if (coberta[ref]) continue;
       const ce = cel[ref], x = xfs[ce ? ce.s : 0] || xfs[0], fo = fonts[x.font] || fonts[0], fi = fills[x.fill], bo = bords[x.bord] || {}, mg = mescla[ref];
       const v = ce ? valor(ref) : null, txt = mostra(v, x.fmt), ehNum = typeof v === "number";
@@ -9742,14 +9771,18 @@ function xlsxParaHtml(arq, opc){
         fi ? `background:${fi}` : "", bo.left ? `border-left:${bo.left}` : "", bo.right ? `border-right:${bo.right}` : "", bo.top ? `border-top:${bo.top}` : "", bo.bottom ? `border-bottom:${bo.bottom}` : "",
         `text-align:${x.h === "centerContinuous" ? "center" : (x.h && x.h !== "general" ? x.h : (ehNum ? "right" : "left"))}`, `vertical-align:${x.v === "center" ? "middle" : (x.v || "bottom")}`,
         x.wrap ? "white-space:normal;word-break:break-word" : "white-space:nowrap", "overflow:hidden", "padding:0 2px", "line-height:1.15"].filter(Boolean).join(";");
-      const edita = opc.editavel && !(ce && ce.f), marca = opc.editavel ? (ce && ce.f ? ` data-xf="${ref}"` : ` data-xr="${ref}" contenteditable="true"`) : "";
+      const edita = opc.editavel && !(ce && ce.f), marca = G ? ` data-r="${ref}"` : opc.editavel ? (ce && ce.f ? ` data-xf="${ref}"` : ` data-xr="${ref}" contenteditable="true"`) : "";
       html += `<td${mg ? ` colspan="${mg.cs}" rowspan="${mg.rs}"` : ""}${marca} style="${st}${edita ? ";cursor:text;outline-offset:-2px" : ""}">${txt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</td>`; }
     html += `</tr>`; }
   /* refaz as contas depois de digitar: devolve o texto de cada célula com fórmula */
   const recalcular = novos => { Object.keys(cache).forEach(k => delete cache[k]);
     Object.keys(novos || {}).forEach(r => { const c = cel[r] || (cel[r] = { s: 0, f: null, val: null }); if (!c.f) c.val = paraValor(novos[r]); });
     const out = {}; Object.keys(cel).forEach(r => { if (cel[r].f) { const x = xfs[cel[r].s] || xfs[0]; out[r] = mostra(valor(r), x.fmt); } }); return out; };
-  return { html: html + `</table>`, largura: largTotal, recalcular, textoCelula: r => { const c = cel[r]; if (!c) return ""; const x = xfs[c.s] || xfs[0]; return mostra(valor(r), x.fmt); } };
+  /* conteúdo "cru" da célula para a barra de fórmula: =FÓRMULA ou o valor digitado */
+  const bruto = r => { const c = cel[r]; if (!c) return ""; if (c.f) return "=" + c.f; if (c.val === null || c.val === undefined) return ""; if (typeof c.val === "object") return c.val.e || "";
+    return typeof c.val === "number" ? String(c.val).replace(".", ",") : String(c.val); };
+  const valorFaixa = rg => rg.includes(":") ? (() => { const [a, b] = rg.split(":"), [c1, r1] = parteRef(a), [c2, r2] = parteRef(b), o = []; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) o.push(valor(colL(c) + r)); return o; })() : valor(rg);
+  return { html: html + `</table>`, largura: largTotal, recalcular, bruto, cMax, rMax, valorFaixa, textoCelula: r => { const c = cel[r]; if (!c) return ""; const x = xfs[c.s] || xfs[0]; return mostra(valor(r), x.fmt); } };
 }
 
 async function gerarControleMensal(k, ano, mes, opc){
@@ -9916,7 +9949,7 @@ async function gerarControleMensal(k, ano, mes, opc){
   const nomeFolha = (it, f) => `${it.nome.replace(/\.[^.]+$/, "")} - folha ${f.n}`;
   /* datas escritas na folha (dd/mm/aaaa ou dd/mm/aa): a primeira e a última dão o nome do arquivo, como "091226 até 060127" */
   const datasDaFolha = valores => { const ds = [];
-    Object.values(valores || {}).forEach(o => { const t = String(o && o.v != null ? o.v : ""); for (const m of t.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/g)) {
+    Object.entries(valores || {}).forEach(([k, o]) => { if (k.startsWith("__")) return; const t = String(o && o.v != null ? o.v : ""); for (const m of t.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/g)) {
       const d = +m[1], me = +m[2], a = m[3].length === 2 ? 2000 + +m[3] : +m[3]; if (d >= 1 && d <= 31 && me >= 1 && me <= 12 && a > 2000 && a < 2100) ds.push(a * 10000 + me * 100 + d); } });
     if (!ds.length) return null; ds.sort((x, y) => x - y); const f6 = n => String(n % 100).padStart(2, "0") + String(Math.floor(n / 100) % 100).padStart(2, "0") + String(Math.floor(n / 10000) % 100).padStart(2, "0");
     const br = n => String(n % 100).padStart(2, "0") + "/" + String(Math.floor(n / 100) % 100).padStart(2, "0") + "/" + Math.floor(n / 10000);
@@ -10102,6 +10135,7 @@ async function gerarControleMensal(k, ano, mes, opc){
   }
   /* ---------- Excel: grava os valores nas células ---------- */
   function aplicarXlsx(arq, aba, valores){
+    if (aba) {
     let xml = arq[aba];
     Object.entries(valores).forEach(([ref, o]) => {
       const lin = ref.replace(/^[A-Z]+/, "");
@@ -10111,7 +10145,7 @@ async function gerarControleMensal(k, ano, mes, opc){
       const t = String(o.v ?? "").trim(), n = /^-?\d+(,\d+)?$/.test(t) ? +t.replace(",", ".") : null;
       xml = celula(xml, ref, n !== null ? n : t);
     });
-    arq[aba] = xml;
+    arq[aba] = xml; }
     if (arq["xl/workbook.xml"] && !/fullCalcOnLoad/.test(arq["xl/workbook.xml"])) arq["xl/workbook.xml"] = /<calcPr\b/.test(arq["xl/workbook.xml"]) ? arq["xl/workbook.xml"].replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"') : arq["xl/workbook.xml"].replace(/<\/workbook>/, '<calcPr fullCalcOnLoad="1"/></workbook>');
     delete arq["xl/calcChain.xml"]; if (arq["[Content_Types].xml"]) arq["[Content_Types].xml"] = arq["[Content_Types].xml"].replace(/<Override[^>]*calcChain[^>]*\/>/, "");
     if (arq["xl/_rels/workbook.xml.rels"]) arq["xl/_rels/workbook.xml.rels"] = arq["xl/_rels/workbook.xml.rels"].replace(/<Relationship[^>]*calcChain[^>]*\/>/, "");
@@ -10138,12 +10172,302 @@ async function gerarControleMensal(k, ano, mes, opc){
       const nome = (dt ? `${base} - ${dt.de} até ${dt.ate}` : `${nomeFolha(it, f)} ${f.fim ? `(${dataBR(f.ini)} a ${dataBR(f.fim)})` : `(desde ${dataBR(f.ini)})`}`).replace(/\//g, "-") + (it.nome.match(/\.[^.]+$/) || [""])[0];
       if (it.tipo === "pdf") baixarBlob(new Blob([await pdfPreenchido(b64, valores)], { type: "application/pdf" }), nome);
       else { const arq = await abrirXlsx(b64, true);
-        if (it.tipo === "xlsx") { aplicarXlsx(arq, primeiraAbaXlsx(arq), valores); baixarBlob(new Blob([fecharXlsx(arq)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), nome); }
+        if (it.tipo === "xlsx") { const r = XG.arquivoComTudo(arq, valores); Object.assign(arq, r.arq); aplicarXlsx(arq, null, {}); baixarBlob(new Blob([fecharXlsx(arq)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), nome); }
         else { arq["word/document.xml"] = aplicarDocx(arq["word/document.xml"], valores); baixarBlob(new Blob([fecharXlsx(arq)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), nome); } }
       st.textContent = `Pronto: ${nome}`;
     } catch (e) { console.error(e); st.textContent = "Não consegui montar o arquivo: " + (e.message || e); }
   }
   $("plan-baixar").addEventListener("click", () => baixar());
+
+  /* ================= Excel anexado: grade que funciona como o Excel =================
+     O arquivo original nunca muda. O que se faz na tela fica em aberto.valores:
+       "i!A1" -> o que foi digitado na aba i (número, texto ou =FÓRMULA; "" = apagado)
+       "__ops" -> linhas/colunas inseridas ou excluídas, em ordem ({aba, tipo:insL|delL|insC|delC, n})
+     Para mostrar e para baixar: original + ops + valores -> XML novo da aba. */
+  const XG = {};
+  XG.colN = s => s.split("").reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+  XG.colL = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  XG.parte = ref => { const m = /^\$?([A-Z]+)\$?(\d+)$/.exec(ref); return m ? [XG.colN(m[1]), +m[2]] : [1, 1]; };
+  XG.ref = (c, r) => XG.colL(c) + r;
+  const fora = (f, fn) => f.split(/("(?:[^"]|"")*")/).map((p, i) => i % 2 ? p : fn(p)).join("");   /* mexe só fora dos textos entre aspas */
+  const RE_REF = /(^|[^A-Za-z0-9_.$])(\$?)([A-Z]{1,3})(\$?)(\d{1,7})(?![0-9A-Za-z_(])/g;
+  /* copiar/colar: refs relativas andam junto (=A1 copiado uma linha abaixo vira =A2) */
+  XG.transladar = (f, dr, dc) => fora(f, p => p.replace(RE_REF, (m, pre, dc1, col, dr1, row) => {
+    const c = dc1 ? XG.colN(col) : XG.colN(col) + dc, r = dr1 ? +row : +row + dr; return c < 1 || r < 1 ? pre + "#REF!" : pre + dc1 + XG.colL(c) + dr1 + r; }));
+  /* inserir/excluir linha ou coluna: ajusta as fórmulas (inclusive intervalos A1:A10) */
+  XG.deslocar = (f, tipo, n) => fora(f, p => p.replace(/(^|[^A-Za-z0-9_.$!])(\$?[A-Z]{1,3}\$?\d{1,7})(?::(\$?[A-Z]{1,3}\$?\d{1,7}))?(?![0-9A-Za-z_(])/g, (m, pre, a, b) => {
+    const lin = tipo === "insL" || tipo === "delL", ins = tipo[0] === "i";
+    const pega = x => { const mm = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(x); return { d1: mm[1], c: XG.colN(mm[2]), d2: mm[3], r: +mm[4] }; };
+    const monta = o => o.d1 + XG.colL(o.c) + o.d2 + o.r;
+    const A = pega(a), B = b ? pega(b) : null, k = lin ? "r" : "c";
+    if (ins) { if (A[k] >= n) A[k]++; if (B && B[k] >= n) B[k]++; return pre + monta(A) + (B ? ":" + monta(B) : ""); }
+    if (!B) { if (A[k] === n) return pre + "#REF!"; if (A[k] > n) A[k]--; return pre + monta(A); }
+    let s1 = A[k], e1 = B[k]; if (s1 > e1) [s1, e1] = [e1, s1];
+    if (s1 === n && e1 === n) return pre + "#REF!";
+    const ns = s1 > n ? s1 - 1 : s1, ne = e1 >= n ? e1 - 1 : e1; A[k] = ns; B[k] = ne; return pre + monta(A) + ":" + monta(B); }));
+  /* fórmula do jeito brasileiro (=SOMA(A1;A2)) <-> do jeito que o arquivo guarda (=SUM(A1,A2)) */
+  const PT_EN = { "SOMA": "SUM", "MÉDIA": "AVERAGE", "MEDIA": "AVERAGE", "SE": "IF", "E": "AND", "OU": "OR", "MÁXIMO": "MAX", "MAXIMO": "MAX", "MÍNIMO": "MIN", "MINIMO": "MIN",
+    "CONT.NÚM": "COUNT", "CONT.NUM": "COUNT", "CONT.VALORES": "COUNTA", "ARRED": "ROUND", "MÁXIMOA": "MAXA", "MAXIMOA": "MAXA" };
+  const EN_PT = { SUM: "SOMA", AVERAGE: "MÉDIA", IF: "SE", AND: "E", OR: "OU", MAX: "MÁXIMO", MIN: "MÍNIMO", COUNT: "CONT.NÚM", COUNTA: "CONT.VALORES", ROUND: "ARRED", MAXA: "MÁXIMOA" };
+  XG.paraEn = f => fora(f, p => { const pt = /;/.test(p) || Object.keys(PT_EN).some(k => new RegExp("(^|[^A-Za-zÀ-ú.])" + k.replace(".", "\\.") + "\\(", "i").test(p));
+    let x = p.replace(/([A-Za-zÀ-ú][A-Za-zÀ-ú.]*)\(/g, (m, nome) => (PT_EN[nome.toUpperCase()] || nome.toUpperCase()) + "(");
+    if (pt) x = x.replace(/(\d),(\d)/g, "$1.$2").replace(/;/g, ","); return x; });
+  XG.paraPt = f => fora(f, p => p.replace(/(\d)\.(\d)/g, "$1#DEC#$2").replace(/,/g, ";").replace(/#DEC#/g, ",").replace(/([A-Z][A-Z.]*)\(/g, (m, nome) => (EN_PT[nome] || nome) + "("));
+  const escX2 = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  /* abas do arquivo (nome e caminho), na ordem do Excel */
+  XG.abas = arq => { const wb = arq["xl/workbook.xml"] || "", rels = arq["xl/_rels/workbook.xml.rels"] || "", out = [];
+    for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) { const tag = m[0], nome = (/name="([^"]*)"/.exec(tag) || [])[1] || "Plan", rid = (/r:id="([^"]+)"/.exec(tag) || [])[1], oculta = /state="(hidden|veryHidden)"/.test(tag);
+      const rl = rid && (new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*>`).exec(rels) || [])[0], alvo = rl && (/Target="([^"]+)"/.exec(rl) || [])[1];
+      const cam = alvo ? "xl/" + alvo.replace(/^\/?xl\//, "").replace(/^\//, "") : null;
+      if (cam && arq[cam]) out.push({ nome: nome.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"'), cam, oculta }); }
+    return out.length ? out : [{ nome: "Plan1", cam: primeiraAbaXlsx(arq), oculta: false }]; };
+  /* original + ops + valores -> XML da aba */
+  XG.montar = (xml, vals, ops, forcar) => {
+    const doc = new DOMParser().parseFromString(xml, "application/xml"), NSX = doc.documentElement.namespaceURI;
+    const tags = (el, t) => Array.from(el.getElementsByTagNameNS(NSX, t));
+    const cells = {}, rows = {}, sh = {};
+    tags(doc, "row").forEach(rw => { const n = +rw.getAttribute("r"), at = {}; Array.from(rw.attributes).forEach(a => { if (a.name !== "r" && a.name !== "spans") at[a.name] = a.value; }); rows[n] = at;
+      tags(rw, "c").forEach(c => { const ref = c.getAttribute("r"); if (!ref) return; const o = { s: c.getAttribute("s"), t: c.getAttribute("t") }, f = tags(c, "f")[0], v = tags(c, "v")[0], is = tags(c, "is")[0];
+        if (f) { const ft = f.getAttribute("t"), si = f.getAttribute("si");
+          if (ft === "shared" && si !== null) { if (f.textContent) { sh[si] = { f: f.textContent, ref }; o.f = f.textContent; } else o.sharedSi = si; }
+          else if (f.textContent) o.f = f.textContent; }
+        if (v) o.v = v.textContent; if (is) o.is = tags(is, "t").map(x => x.textContent).join("");
+        cells[ref] = o; }); });
+    Object.entries(cells).forEach(([ref, o]) => { if (o.sharedSi !== undefined) { const m = sh[o.sharedSi]; if (m) { const [c0, r0] = XG.parte(m.ref), [c1, r1] = XG.parte(ref); o.f = XG.transladar(m.f, r1 - r0, c1 - c0); } delete o.sharedSi; } });
+    let merges = tags(doc, "mergeCell").map(m => m.getAttribute("ref"));
+    const cols = {}; tags(doc, "col").forEach(c => { const at = {}; Array.from(c.attributes).forEach(a => { if (a.name !== "min" && a.name !== "max") at[a.name] = a.value; }); for (let n = +c.getAttribute("min"); n <= Math.min(+c.getAttribute("max"), 200); n++) cols[n] = Object.assign({}, at); });
+    let mexeu = false;
+    (ops || []).forEach(op => { mexeu = true; const lin = op.tipo === "insL" || op.tipo === "delL", ins = op.tipo[0] === "i", n = op.n, novo = {};
+      Object.entries(cells).forEach(([ref, o]) => { let [c, r] = XG.parte(ref), k = lin ? r : c;
+        if (!ins && k === n) return; if (k > n || (ins && k === n)) k += ins ? 1 : -1; if (lin) r = k; else c = k;
+        if (o.f) o.f = XG.deslocar(o.f, op.tipo, n); novo[XG.ref(c, r)] = o; });
+      Object.keys(cells).forEach(k => delete cells[k]); Object.assign(cells, novo);
+      if (ins) { /* a linha/coluna nova copia a formatação da anterior (bordas da tabela continuam) */
+        Object.entries(cells).forEach(([ref, o]) => { const [c, r] = XG.parte(ref); if ((lin ? r : c) === n - 1 && o.s) { const nr = lin ? XG.ref(c, n) : XG.ref(n, r); if (!cells[nr]) cells[nr] = { s: o.s }; } }); }
+      if (lin) { const nr = {}; Object.entries(rows).forEach(([k, at]) => { k = +k; if (!ins && k === n) return; nr[k > n || (ins && k === n) ? (ins ? k + 1 : k - 1) : k] = at; }); if (ins && rows[n - 1]) nr[n] = Object.assign({}, rows[n - 1]); Object.keys(rows).forEach(k => delete rows[k]); Object.assign(rows, nr); }
+      else { const nc = {}; Object.entries(cols).forEach(([k, at]) => { k = +k; if (!ins && k === n) return; nc[k > n || (ins && k === n) ? (ins ? k + 1 : k - 1) : k] = at; }); if (ins && cols[n - 1]) nc[n] = Object.assign({}, cols[n - 1]); Object.keys(cols).forEach(k => delete cols[k]); Object.assign(cols, nc); }
+      merges = merges.map(m => { const r2 = XG.deslocar("=" + m, op.tipo, n).slice(1); return /#REF!/.test(r2) ? null : r2; }).filter(m => m && m.includes(":") && m.split(":")[0] !== m.split(":")[1]);
+    });
+    Object.entries(vals || {}).forEach(([ref, raw]) => { mexeu = true; const o = cells[ref] || (cells[ref] = {}); delete o.f; delete o.v; delete o.is; delete o.t;
+      const t = String(raw ?? "");
+      if (t === "") return;
+      if (t[0] === "=" && t.length > 1) { o.f = XG.paraEn(t.slice(1)); return; }
+      if (/^-?\d+(,\d+)?$/.test(t.trim()) || /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t.trim())) { o.v = String(+t.trim().replace(/\./g, "").replace(",", ".")); return; }
+      if (/^-?\d+\.\d+$/.test(t.trim())) { o.v = t.trim(); return; }
+      o.t = "inlineStr"; o.is = t; });
+    if (!mexeu && !forcar) return xml;
+    /* escreve de volta */
+    const porLinha = {}; Object.entries(cells).forEach(([ref, o]) => { const [c, r] = XG.parte(ref); (porLinha[r] = porLinha[r] || []).push([c, ref, o]); });
+    const nums = [...new Set([...Object.keys(porLinha), ...Object.keys(rows)].map(Number))].sort((a, b) => a - b);
+    let sd = "<sheetData>", cMaxU = 1, rMaxU = 1;
+    nums.forEach(r => { const at = rows[r] || {}, cs = (porLinha[r] || []).sort((a, b) => a[0] - b[0]);
+      sd += `<row r="${r}"${Object.entries(at).map(([k, v]) => ` ${k}="${escX2(v)}"`).join("")}>`;
+      cs.forEach(([c, ref, o]) => { if (c > cMaxU) cMaxU = c; if (r > rMaxU) rMaxU = r;
+        const inl = o.t === "inlineStr" && o.is !== undefined, t = inl ? "inlineStr" : (o.v !== undefined && o.t && (!o.f || /^(str|b|e)$/.test(o.t))) ? o.t : null;
+        sd += `<c r="${ref}"${o.s ? ` s="${o.s}"` : ""}${t ? ` t="${t}"` : ""}>`
+          + (o.f ? `<f>${escX2(o.f)}</f>` : "") + (o.t === "inlineStr" && o.is !== undefined ? `<is><t xml:space="preserve">${escX2(o.is)}</t></is>` : o.v !== undefined ? `<v>${escX2(o.v)}</v>` : "") + `</c>`; });
+      sd += `</row>`; });
+    sd += "</sheetData>";
+    let out = xml.replace(/<sheetData\s*\/>|<sheetData>[\s\S]*<\/sheetData>|<sheetData\s[^>]*>[\s\S]*<\/sheetData>/, sd);
+    /* colunas */
+    const cn = Object.keys(cols).map(Number).sort((a, b) => a - b);
+    let colsX = ""; for (let i = 0; i < cn.length; ) { let j = i; const a = JSON.stringify(cols[cn[i]]); while (j + 1 < cn.length && cn[j + 1] === cn[j] + 1 && JSON.stringify(cols[cn[j + 1]]) === a) j++;
+      colsX += `<col min="${cn[i]}" max="${cn[j]}"${Object.entries(cols[cn[i]]).map(([k, v]) => ` ${k}="${escX2(v)}"`).join("")}/>`; i = j + 1; }
+    out = out.replace(/<cols>[\s\S]*?<\/cols>/, "");
+    if (colsX) out = out.replace(/<sheetData>/, `<cols>${colsX}</cols><sheetData>`);
+    /* mesclas */
+    out = out.replace(/<mergeCells\b[^>]*>[\s\S]*?<\/mergeCells>|<mergeCells\b[^>]*\/>/, "");
+    if (merges.length) { const mx = `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`;
+      const antes = /<(phoneticPr|conditionalFormatting|dataValidations|hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|drawing|legacyDrawing|tableParts|extLst)\b/.exec(out.slice(out.indexOf("</sheetData>")));
+      const pos = antes ? out.indexOf("</sheetData>") + antes.index : out.indexOf("</worksheet>"); out = out.slice(0, pos) + mx + out.slice(pos); }
+    out = out.replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:${XG.colL(Math.max(cMaxU, 1))}${Math.max(rMaxU, 1)}"/>`);
+    return out;
+  };
+  /* separa os valores por aba ("0!A1" ou "A1" antigo = 1ª aba) */
+  XG.valsDaAba = (valores, i) => { const o = {}; Object.entries(valores || {}).forEach(([k, x]) => { if (k.startsWith("__") || !x || x.v === null || x.v === undefined) return;
+    const m = /^(\d+)!(.+)$/.exec(k); if (m ? +m[1] === i : i === 0) o[m ? m[2] : k] = x.v; }); return o; };
+  XG.opsDaAba = (valores, i) => ((valores.__ops && valores.__ops.v) || []).filter(o => o.aba === i).sort((a, b) => a.em - b.em || (a.seq || 0) - (b.seq || 0));
+  /* grava o resultado de cada fórmula no arquivo (o LibreOffice e o Excel do celular mostram o valor guardado sem recalcular) */
+  XG.cachear = (xml, vis) => xml.replace(/<c r="([A-Z]+\d+)"([^>]*)><f>([^<]*)<\/f>(?:<v>[^<]*<\/v>)?<\/c>/g, (m, ref, at, f) => {
+    let v; try { v = vis.valorFaixa(ref); } catch (e) { v = { e: "#VALOR!" }; }
+    at = at.replace(/\s+t="[^"]*"/, "");
+    if (v === null || v === undefined) return `<c r="${ref}"${at}><f>${f}</f></c>`;
+    if (typeof v === "number") return isFinite(v) ? `<c r="${ref}"${at}><f>${f}</f><v>${v}</v></c>` : `<c r="${ref}"${at} t="e"><f>${f}</f><v>#DIV/0!</v></c>`;
+    if (typeof v === "boolean") return `<c r="${ref}"${at} t="b"><f>${f}</f><v>${v ? 1 : 0}</v></c>`;
+    if (typeof v === "object") return `<c r="${ref}"${at} t="e"><f>${f}</f><v>${escX2(v.e || "#VALOR!")}</v></c>`;
+    return `<c r="${ref}"${at} t="str"><f>${f}</f><v>${escX2(v)}</v></c>`; });
+  XG.arquivoComTudo = (arq, valores) => { const abas = XG.abas(arq), a2 = Object.assign({}, arq);
+    const algum = Object.keys(valores || {}).some(k => !k.startsWith("__")) || ((valores.__ops && valores.__ops.v) || []).length;
+    abas.forEach((ab, i) => { a2[ab.cam] = XG.montar(arq[ab.cam], XG.valsDaAba(valores, i), XG.opsDaAba(valores, i), algum); });
+    const viss = {}, prof = { n: 0 };
+    const vis = i => { if (!viss[i]) { if (prof.n > 4) throw { e: "#REF!" }; prof.n++; viss[i] = xlsxParaHtml(a2, { aba: abas[i].cam, semCache: false, outraAba }); prof.n--; } return viss[i]; };
+    const outraAba = (nome, rg) => { const i = abas.findIndex(a => a.nome.toLowerCase() === nome.toLowerCase()); if (i < 0) throw { e: "#REF!" }; return vis(i).valorFaixa(rg); };
+    const montado = abas.map((ab, i) => /<f>/.test(a2[ab.cam]) ? XG.cachear(a2[ab.cam], vis(i)) : a2[ab.cam]);
+    abas.forEach((ab, i) => { a2[ab.cam] = montado[i]; });
+    return { arq: a2, abas }; };
+
+  /* ---------- a grade na tela ---------- */
+  function abrirGrade(arqBase){
+    const G = aberto.grade = { aba: 0, sel: { a: [1, 1], b: [1, 1] }, editando: null, desfazer: [], clip: null };
+    const abas = XG.abas(arqBase); G.abas = abas;
+    G.aba = Math.max(0, abas.findIndex(a => !a.oculta));
+    const caixa = pv.querySelector(".anx-caixa"), barra = pv.querySelector(".xg-barra"), nomeBox = barra.querySelector("[data-xg-nome]"), fx = barra.querySelector("[data-xg-fx]"), abasEl = pv.querySelector(".xg-abas");
+    let vis = null;   /* o que está desenhado agora (xlsxParaHtml) */
+    const chave = ref => `${G.aba}!${ref}`;
+    const desenhar = () => {
+      const st = caixa.scrollTop, sl = caixa.scrollLeft, ab = abas[G.aba], a2 = Object.assign({}, arqBase);
+      a2[ab.cam] = XG.montar(arqBase[ab.cam], XG.valsDaAba(aberto.valores, G.aba), XG.opsDaAba(aberto.valores, G.aba));
+      /* fórmula que pega de outra aba (=Controle!C12): calcula aquela aba também, com o que foi digitado nela */
+      const cacheAbas = {}, prof = { n: 0 };
+      const outraAba = (nome, rg) => { const i = abas.findIndex(a => a.nome.toLowerCase() === nome.toLowerCase()); if (i < 0 || prof.n > 3) throw { e: "#REF!" };
+        if (!cacheAbas[i]) { prof.n++; const a3 = Object.assign({}, arqBase); a3[abas[i].cam] = XG.montar(arqBase[abas[i].cam], XG.valsDaAba(aberto.valores, i), XG.opsDaAba(aberto.valores, i));
+          cacheAbas[i] = xlsxParaHtml(a3, { aba: abas[i].cam, outraAba }); prof.n--; }
+        return cacheAbas[i].valorFaixa(rg); };
+      vis = xlsxParaHtml(a2, { aba: ab.cam, grade: true, outraAba }); G.vis = vis;
+      caixa.innerHTML = `<div class="xg-zoom" style="width:max-content;position:relative;">${vis.html}</div>`;
+      const z = (() => { try { return +localStorage.getItem("ahts_anx_zoom") || 1; } catch (e) { return 1; } })(); if (z !== 1) caixa.firstChild.style.zoom = z;
+      caixa.scrollTop = st; caixa.scrollLeft = sl; marcarSel();
+      abasEl.innerHTML = abas.map((a, i) => a.oculta ? "" : `<button type="button" data-xg-aba="${i}" class="${i === G.aba ? "ativa" : ""}">${esc(a.nome)}</button>`).join("");
+    };
+    G.desenhar = desenhar;
+    const tdDe = (c, r) => caixa.querySelector(`td[data-r="${XG.ref(c, r)}"]`);
+    const faixa = () => { const [c1, r1] = G.sel.a, [c2, r2] = G.sel.b; return [Math.min(c1, c2), Math.min(r1, r2), Math.max(c1, c2), Math.max(r1, r2)]; };
+    function marcarSel(){
+      caixa.querySelectorAll(".xg-sel,.xg-ativa").forEach(x => x.classList.remove("xg-sel", "xg-ativa"));
+      caixa.querySelectorAll(".xg-hsel").forEach(x => x.classList.remove("xg-hsel"));
+      const [c1, r1, c2, r2] = faixa();
+      if ((c2 - c1 + 1) * (r2 - r1 + 1) <= 5000) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const td = tdDe(c, r); if (td) td.classList.add("xg-sel"); }
+      const at = tdDe(...G.sel.a); if (at) at.classList.add("xg-ativa");
+      for (let c = c1; c <= c2; c++) { const h = caixa.querySelector(`th[data-col="${c}"]`); if (h) h.classList.add("xg-hsel"); }
+      for (let r = r1; r <= r2; r++) { const h = caixa.querySelector(`th[data-row="${r}"]`); if (h) h.classList.add("xg-hsel"); }
+      const ref = XG.ref(...G.sel.a);
+      nomeBox.textContent = c1 === c2 && r1 === r2 ? ref : `${XG.ref(c1, r1)}:${XG.ref(c2, r2)}`;
+      if (document.activeElement !== fx) { const b = vis ? vis.bruto(ref) : ""; fx.value = b[0] === "=" ? "=" + XG.paraPt(b.slice(1)) : b; }
+    }
+    const mostrarAtiva = () => { const td = tdDe(...G.sel.a); if (!td) return; const z = parseFloat(caixa.firstChild.style.zoom) || 1;
+      const x = td.offsetLeft * z, y = td.offsetTop * z, w = td.offsetWidth * z, h = td.offsetHeight * z, hdr = 22 * z, lft = 42 * z;
+      if (y - hdr < caixa.scrollTop) caixa.scrollTop = y - hdr; else if (y + h > caixa.scrollTop + caixa.clientHeight) caixa.scrollTop = y + h - caixa.clientHeight;
+      if (x - lft < caixa.scrollLeft) caixa.scrollLeft = x - lft; else if (x + w > caixa.scrollLeft + caixa.clientWidth) caixa.scrollLeft = x + w - caixa.clientWidth; };
+    /* grava um conjunto de células (com desfazer) */
+    const gravarCelulas = (mapa, semDesfazer) => {
+      const antes = {}; Object.keys(mapa).forEach(ref => { const k = chave(ref); antes[k] = aberto.valores[k] ? aberto.valores[k].v : undefined; });
+      if (!semDesfazer) { G.desfazer.push(antes); if (G.desfazer.length > 100) G.desfazer.shift(); }
+      const em = Date.now(); Object.entries(mapa).forEach(([ref, v]) => { aberto.valores[chave(ref)] = { v, em }; });
+      gravar(); desenhar(); setTimeout(verCheia, 50);
+    };
+    const desfazer = () => { const d = G.desfazer.pop(); if (!d) return; const em = Date.now();
+      Object.entries(d).forEach(([k, v]) => { aberto.valores[k] = { v: v === undefined ? null : v, em }; }); gravar(); desenhar(); };
+    /* editor por cima da célula */
+    const ed = document.createElement("input"); ed.type = "text"; ed.className = "xg-ed"; ed.hidden = true; ed.setAttribute("autocomplete", "off");
+    function abrirEditor(inicial){
+      const td = tdDe(...G.sel.a); if (!td) return; const cont = caixa.firstChild; if (!cont.contains(ed)) cont.appendChild(ed);
+      ed.style.left = td.offsetLeft + "px"; ed.style.top = td.offsetTop + "px"; ed.style.minWidth = td.offsetWidth + "px"; ed.style.height = td.offsetHeight + "px";
+      const b = vis.bruto(XG.ref(...G.sel.a)); ed.value = inicial !== undefined ? inicial : (b[0] === "=" ? "=" + XG.paraPt(b.slice(1)) : b);
+      ed.hidden = false; G.editando = XG.ref(...G.sel.a); ed.focus(); const n = ed.value.length; ed.setSelectionRange(n, n); fx.value = ed.value;
+    }
+    function fecharEditor(salvar){
+      if (!G.editando) return; const ref = G.editando, v = ed.value; G.editando = null; ed.hidden = true;
+      if (salvar) { const b = vis.bruto(ref), atual = b[0] === "=" ? "=" + XG.paraPt(b.slice(1)) : b; if (v !== atual) { const m = {}; m[ref] = v; gravarCelulas(m); } }
+      caixa.focus({ preventScroll: true });
+    }
+    const mover = (dc, dr, estender) => { const [c, r] = estender ? G.sel.b : G.sel.a; let nc = Math.max(1, Math.min(vis.cMax, c + dc)), nr = Math.max(1, r + dr);
+      if (nr > vis.rMax) nr = vis.rMax;
+      if (estender) G.sel.b = [nc, nr]; else { G.sel.a = [nc, nr]; G.sel.b = [nc, nr]; } marcarSel(); mostrarAtiva(); };
+    ed.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); fecharEditor(true); mover(0, e.shiftKey ? -1 : 1); }
+      else if (e.key === "Tab") { e.preventDefault(); fecharEditor(true); mover(e.shiftKey ? -1 : 1, 0); }
+      else if (e.key === "Escape") { e.preventDefault(); fecharEditor(false); marcarSel(); }
+      else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !ed.value.startsWith("=")) { e.preventDefault(); fecharEditor(true); mover(0, e.key === "ArrowDown" ? 1 : -1); }
+    });
+    ed.addEventListener("input", () => { fx.value = ed.value; });
+    ed.addEventListener("blur", () => { setTimeout(() => { if (G.editando && document.activeElement !== ed && document.activeElement !== fx) fecharEditor(true); }, 0); });
+    /* barra de fórmula */
+    fx.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); const ref = XG.ref(...G.sel.a), m = {}; m[ref] = fx.value; G.editando = null; ed.hidden = true; gravarCelulas(m); caixa.focus({ preventScroll: true }); mover(0, 1); }
+      else if (e.key === "Escape") { e.preventDefault(); marcarSel(); caixa.focus({ preventScroll: true }); } });
+    fx.addEventListener("input", () => { if (G.editando) ed.value = fx.value; });
+    /* mouse: clicar seleciona, arrastar estende, duplo clique edita */
+    let arrastando = false;
+    caixa.addEventListener("mousedown", e => {
+      if (e.target === ed) return; const td = e.target.closest("td[data-r]"), thc = e.target.closest("th[data-col]"), thr = e.target.closest("th[data-row]");
+      if (G.editando) fecharEditor(true);
+      if (td) { const p = XG.parte(td.dataset.r); if (e.shiftKey) G.sel.b = p; else { G.sel.a = p; G.sel.b = p; } arrastando = true; }
+      else if (thc) { const c = +thc.dataset.col; G.sel.a = [c, 1]; G.sel.b = [c, vis.rMax]; if (e.button === 2) G.selCol = c; }
+      else if (thr) { const r = +thr.dataset.row; G.sel.a = [1, r]; G.sel.b = [vis.cMax, r]; }
+      else return;
+      if (e.button !== 2) e.preventDefault(); caixa.focus({ preventScroll: true }); marcarSel();
+    });
+    caixa.addEventListener("mouseover", e => { if (!arrastando) return; const td = e.target.closest("td[data-r]"); if (td) { G.sel.b = XG.parte(td.dataset.r); marcarSel(); } });
+    document.addEventListener("mouseup", () => { arrastando = false; });
+    caixa.addEventListener("dblclick", e => { const td = e.target.closest("td[data-r]"); if (td) { G.sel.a = G.sel.b = XG.parte(td.dataset.r); marcarSel(); abrirEditor(); } });
+    /* teclado */
+    caixa.addEventListener("keydown", e => {
+      if (G.editando || e.target === ed) return;
+      const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && (k === "z" || k === "Z")) { e.preventDefault(); desfazer(); return; }
+      if (ctrl && (k === "a" || k === "A")) { e.preventDefault(); G.sel.a = [1, 1]; G.sel.b = [vis.cMax, vis.rMax]; marcarSel(); return; }
+      if (ctrl) return;   /* copiar/colar/recortar: eventos abaixo */
+      const mapa = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+      if (mapa[k]) { e.preventDefault(); mover(...mapa[k], e.shiftKey); return; }
+      if (k === "Enter") { e.preventDefault(); mover(0, e.shiftKey ? -1 : 1); return; }
+      if (k === "Tab") { e.preventDefault(); mover(e.shiftKey ? -1 : 1, 0); return; }
+      if (k === "F2") { e.preventDefault(); abrirEditor(); return; }
+      if (k === "Delete" || k === "Backspace") { e.preventDefault(); const [c1, r1, c2, r2] = faixa(), m = {};
+        for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const ref = XG.ref(c, r); if (vis.bruto(ref) !== "") m[ref] = ""; } if (Object.keys(m).length) gravarCelulas(m); return; }
+      if (k.length === 1 && !e.altKey) { e.preventDefault(); abrirEditor(k); }
+    });
+    /* copiar / recortar / colar (como no Excel: fórmulas andam junto quando cola dentro do programa) */
+    const textoFaixa = () => { const [c1, r1, c2, r2] = faixa(), linhas = [], brutos = [];
+      for (let r = r1; r <= r2; r++) { const l = [], b = []; for (let c = c1; c <= c2; c++) { const ref = XG.ref(c, r); l.push(vis.textoCelula(ref)); b.push(vis.bruto(ref)); } linhas.push(l.join("\t")); brutos.push(b); }
+      return { txt: linhas.join("\n"), brutos, c1, r1 }; };
+    caixa.addEventListener("copy", e => { if (G.editando) return; e.preventDefault(); const t = textoFaixa(); G.clip = t; e.clipboardData.setData("text/plain", t.txt); });
+    caixa.addEventListener("cut", e => { if (G.editando) return; e.preventDefault(); const t = textoFaixa(); G.clip = t; e.clipboardData.setData("text/plain", t.txt);
+      const [c1, r1, c2, r2] = faixa(), m = {}; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) m[XG.ref(c, r)] = ""; gravarCelulas(m); });
+    caixa.addEventListener("paste", e => { if (G.editando) return; e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData("text/plain"); if (!txt) return;
+      const [c0, r0] = G.sel.a, m = {};
+      if (G.clip && G.clip.txt.replace(/\r/g, "") === txt.replace(/\r\n/g, "\n").replace(/\n$/, "")) {
+        G.clip.brutos.forEach((l, i) => l.forEach((b, j) => { const dr = r0 - G.clip.r1, dc = c0 - G.clip.c1;
+          m[XG.ref(c0 + j, r0 + i)] = b[0] === "=" ? "=" + XG.paraPt(XG.transladar(b.slice(1), dr, dc)) : b; }));
+      } else txt.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").forEach((l, i) => l.split("\t").forEach((v, j) => { m[XG.ref(c0 + j, r0 + i)] = v; }));
+      gravarCelulas(m); const n = Object.keys(m); if (n.length) { const ps = n.map(XG.parte); G.sel.b = [Math.max(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1]))]; marcarSel(); } });
+    /* inserir / excluir linha e coluna (botões e botão direito) */
+    let seq = 0;
+    function operar(tipo, n){
+      const ops = [...((aberto.valores.__ops && aberto.valores.__ops.v) || [])], em = Date.now(), lin = tipo === "insL" || tipo === "delL", ins = tipo[0] === "i";
+      if (!ins && !confirm(`Excluir a ${lin ? "linha " + n : "coluna " + XG.colL(n)} inteira desta aba?`)) return;
+      ops.push({ aba: G.aba, tipo, n, em, seq: ++seq });
+      /* o que já foi digitado nesta aba muda de lugar junto */
+      const mudar = {};
+      Object.entries(aberto.valores).forEach(([k, x]) => { if (k.startsWith("__")) return; const m = /^(\d+)!(.+)$/.exec(k), aba = m ? +m[1] : 0, ref = m ? m[2] : k; if (aba !== G.aba) return;
+        let [c, r] = XG.parte(ref), kk = lin ? r : c; mudar[k] = mudar[k] || { v: null, em };
+        if (x.v === null || x.v === undefined) return;
+        if (!ins && kk === n) return; if (kk > n || (ins && kk === n)) kk += ins ? 1 : -1; if (lin) r = kk; else c = kk;
+        const v = typeof x.v === "string" && x.v[0] === "=" ? "=" + XG.paraPt(XG.deslocar(XG.paraEn(x.v.slice(1)), tipo, n)) : x.v;
+        mudar[`${G.aba}!${XG.ref(c, r)}`] = { v, em: em + 1 }; });
+      Object.entries(mudar).forEach(([k, x]) => { if (!aberto.valores[k] || x.em > aberto.valores[k].em || x.v !== null) aberto.valores[k] = x; });
+      aberto.valores.__ops = { v: ops, em }; G.desfazer = [];
+      gravar(); desenhar(); setTimeout(verCheia, 50);
+    }
+    pv.querySelectorAll("[data-xg-op]").forEach(b => b.addEventListener("click", () => { const [c1, r1, c2, r2] = faixa(), t = b.dataset.xgOp;
+      if (t === "insL") operar("insL", r1); else if (t === "insLb") operar("insL", r2 + 1); else if (t === "delL") operar("delL", r1);
+      else if (t === "insC") operar("insC", c1); else if (t === "insCd") operar("insC", c2 + 1); else if (t === "delC") operar("delC", c1); caixa.focus({ preventScroll: true }); }));
+    const menu = document.createElement("div"); menu.className = "xg-menu"; menu.hidden = true; document.body.appendChild(menu);
+    caixa.addEventListener("contextmenu", e => { const alvo = e.target.closest("td[data-r],th[data-col],th[data-row]"); if (!alvo) return; e.preventDefault();
+      if (alvo.matches("td[data-r]")) { const p = XG.parte(alvo.dataset.r), [c1, r1, c2, r2] = faixa(); if (!(p[0] >= c1 && p[0] <= c2 && p[1] >= r1 && p[1] <= r2)) { G.sel.a = G.sel.b = p; marcarSel(); } }
+      const [c1, r1, c2, r2] = faixa();
+      menu.innerHTML = [["insL", `Inserir linha acima (${r1})`], ["insLb", "Inserir linha abaixo"], ["delL", `Excluir linha ${r1}`], ["-"], ["insC", `Inserir coluna à esquerda (${XG.colL(c1)})`], ["insCd", "Inserir coluna à direita"], ["delC", `Excluir coluna ${XG.colL(c1)}`], ["-"], ["limpar", "Limpar conteúdo"], ["copiar", "Copiar"]]
+        .map(([k, t]) => k === "-" ? "<hr>" : `<button type="button" data-m="${k}">${t}</button>`).join("");
+      menu.style.left = Math.min(e.clientX, innerWidth - 240) + "px"; menu.style.top = Math.min(e.clientY, innerHeight - 300) + "px"; menu.hidden = false; });
+    menu.addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (!b) return; menu.hidden = true; const [c1, r1, c2, r2] = faixa(), k = b.dataset.m;
+      if (k === "insL") operar("insL", r1); else if (k === "insLb") operar("insL", r2 + 1); else if (k === "delL") operar("delL", r1);
+      else if (k === "insC") operar("insC", c1); else if (k === "insCd") operar("insC", c2 + 1); else if (k === "delC") operar("delC", c1);
+      else if (k === "limpar") { const m = {}; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) m[XG.ref(c, r)] = ""; gravarCelulas(m); }
+      else if (k === "copiar") { const t = textoFaixa(); G.clip = t; try { navigator.clipboard.writeText(t.txt); } catch (er) {} }
+      caixa.focus({ preventScroll: true }); });
+    document.addEventListener("mousedown", e => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
+    abasEl.addEventListener("click", e => { const b = e.target.closest("[data-xg-aba]"); if (!b) return; if (G.editando) fecharEditor(true); G.aba = +b.dataset.xgAba; G.sel = { a: [1, 1], b: [1, 1] }; G.desfazer = []; caixa.scrollTop = 0; caixa.scrollLeft = 0; desenhar(); caixa.focus({ preventScroll: true }); });
+    desenhar(); setTimeout(() => caixa.focus({ preventScroll: true }), 50);
+  }
 
   /* ---------- abrir no visor da direita ---------- */
   async function abrir(idArg, fidArg){
@@ -10182,16 +10506,20 @@ async function gerarControleMensal(k, ano, mes, opc){
       } else {
         const arq = await abrirXlsx(b64, true);
         if (it.tipo === "xlsx") {
-          const aba = primeiraAbaXlsx(arq), vs = {}; Object.entries(aberto.valores).forEach(([k, o]) => vs[k] = o.v);
-          const t = xlsxParaHtml(arq, { aba, editavel: true, valores: vs }); largura = t.largura; aberto.xlsx = t;
-          pv.innerHTML = topo + `<p class="empty-hint" style="padding:0 0 6px;">Toque numa célula e digite. As contas da planilha são refeitas na hora. Salva sozinho.</p>
-            <div class="anx-caixa" style="background:#fff;border-radius:6px;padding:6px;overflow:auto;"><div style="width:max-content;">${t.html}</div></div>`;
+          pv.innerHTML = topo + `<div class="xg-wrap">
+            <div class="xg-barra"><span class="xg-nome" data-xg-nome>A1</span><span class="xg-fxl">fx</span><input type="text" data-xg-fx autocomplete="off" aria-label="Conteúdo ou fórmula da célula">
+              <span class="xg-ops"><button type="button" data-xg-op="insL" title="Inserir linha acima">+ Linha</button><button type="button" data-xg-op="delL" title="Excluir linha">− Linha</button>
+              <button type="button" data-xg-op="insC" title="Inserir coluna à esquerda">+ Coluna</button><button type="button" data-xg-op="delC" title="Excluir coluna">− Coluna</button></span></div>
+            <div class="anx-caixa xg-caixa" tabindex="0"></div>
+            <div class="xg-abas"></div></div>
+            <p class="empty-hint" style="padding:6px 0 0;">Como no Excel: setas, Enter e Tab andam; digite para escrever; duplo clique ou F2 edita; =SOMA(A1:A5) faz conta; Shift+setas ou arrastar seleciona; Ctrl+C / Ctrl+V / Ctrl+Z; Delete apaga; botão direito insere ou exclui linha/coluna. Salva sozinho.</p>`;
+          abrirGrade(arq); largura = Math.min(aberto.grade.vis.largura + 30, 1500);
         } else {
           const t = docxParaHtml(arq, aberto.valores); largura = t.largura;
           pv.innerHTML = topo + `<p class="empty-hint" style="padding:0 0 6px;">Toque num campo da tabela e digite; toque nas caixinhas para marcar. Salva sozinho.</p>
             <div class="anx-caixa" style="background:#fff;border-radius:6px;padding:10px;overflow:auto;"><div style="width:max-content;">${t.html}</div></div>`;
         }
-        ligarEdicao();
+        if (it.tipo !== "xlsx") ligarEdicao();
       }
       const cheia = document.createElement("div"); cheia.className = "anx-cheia"; cheia.hidden = true;
       cheia.innerHTML = `✅ <b>Folha cheia.</b> Quer concluir esta folha e começar a próxima em branco? <button class="save-btn" type="button" data-anx-nova style="width:auto;margin:0 0 0 8px;padding:5px 10px;">Concluir e começar nova</button>`;
@@ -10199,7 +10527,7 @@ async function gerarControleMensal(k, ano, mes, opc){
       pv.querySelector("[data-anx-baixar]").addEventListener("click", () => baixar(id, f.id));
       pv.querySelector("[data-anx-ampliar]").addEventListener("click", () => ampliar(it, f));
       /* A− / A+: muda o tamanho da planilha no próprio visor (fica guardado neste computador) */
-      const alvoZ = pv.querySelector(".anx-caixa > div");
+      const alvoZ0 = pv.querySelector(".anx-caixa > div"), alvoZ = alvoZ0 && { get style(){ return (pv.querySelector(".anx-caixa > div") || alvoZ0).style; } };
       const zoomAtual = () => { try { return +localStorage.getItem("ahts_anx_zoom") || 1; } catch (e) { return 1; } };
       const aplicaZ = z => { if (alvoZ) alvoZ.style.zoom = z === 1 ? "" : String(z); try { localStorage.setItem("ahts_anx_zoom", String(z)); } catch (e) {} };
       if (alvoZ) aplicaZ(zoomAtual()); else pv.querySelectorAll("[data-anx-zoom]").forEach(x => x.hidden = true);
@@ -10247,14 +10575,13 @@ async function gerarControleMensal(k, ano, mes, opc){
         const el = pv.querySelector(`[data-xr="${k}"],[data-dp="${k}"]`); if (el && document.activeElement !== el) el.textContent = v;
         const cx = pv.querySelector(`[data-dk="${k}"]`); if (cx) { cx.setAttribute("aria-checked", !!v); cx.textContent = v ? "☒" : "☐"; }
         const pf = pv.querySelector(`[data-pf="${CSS.escape(k)}"]`); if (pf && document.activeElement !== pf) { if (pf.type === "checkbox") pf.checked = !!v; else pf.value = v; } });
-      if (aberto.xlsx) { const vs = {}; mud.forEach(k => vs[k] = rem[k].v); const novos = aberto.xlsx.recalcular(vs);
-        pv.querySelectorAll("[data-xf]").forEach(td => { const tx = novos[td.dataset.xf]; if (tx !== undefined) td.textContent = tx; }); }
+      if (aberto.grade && !aberto.grade.editando) aberto.grade.desenhar();
       marcaSt("Atualizado de outro computador ✓");
     }, e => console.warn("anexo ao vivo:", e));
   }
   /* Ampliar: a planilha em tela cheia, continuando a preencher (a mesma planilha muda de lugar e volta ao fechar) */
   function ampliar(it, f){
-    const caixa = pv.querySelector(".anx-caixa, .anx-pdf"); if (!caixa) return;
+    const caixa = pv.querySelector(".xg-wrap, .anx-caixa, .anx-pdf"); if (!caixa) return; const grade = caixa.classList.contains("xg-wrap");
     const marca = document.createComment("anx"), ov = document.createElement("div");
     caixa.parentNode.insertBefore(marca, caixa);
     ov.className = "anx-ov";
@@ -10264,11 +10591,12 @@ async function gerarControleMensal(k, ano, mes, opc){
       <button type="button" class="save-btn" data-ov-fechar style="width:auto;margin:0;padding:6px 16px;">Fechar</button></div><div class="anx-ov-corpo"></div>`;
     const corpo = ov.querySelector(".anx-ov-corpo"); corpo.appendChild(caixa);
     const alvo = caixa.querySelector(":scope > div") || caixa, zAntes = alvo.style.zoom; let z = 1;
-    const ajusta = () => { if (caixa.classList.contains("anx-pdf")) return; alvo.style.zoom = ""; const w = alvo.scrollWidth || 1; z = Math.max(0.5, Math.min(2.5, (corpo.clientWidth - 40) / w)); alvo.style.zoom = z; };
-    ov.querySelector("[data-ov-mais]").addEventListener("click", () => { z = Math.min(3, z + 0.15); alvo.style.zoom = z; });
-    ov.querySelector("[data-ov-menos]").addEventListener("click", () => { z = Math.max(0.4, z - 0.15); alvo.style.zoom = z; });
+    const ajusta = () => { if (caixa.classList.contains("anx-pdf") || grade) return; alvo.style.zoom = ""; const w = alvo.scrollWidth || 1; z = Math.max(0.5, Math.min(2.5, (corpo.clientWidth - 40) / w)); alvo.style.zoom = z; };
+    const zg = d => { const b = pv.querySelector(`[data-anx-zoom="${d}"]`); if (b) b.click(); };   /* Excel: o zoom é o mesmo do visor */
+    ov.querySelector("[data-ov-mais]").addEventListener("click", () => { if (grade) return zg(1); z = Math.min(3, z + 0.15); alvo.style.zoom = z; });
+    ov.querySelector("[data-ov-menos]").addEventListener("click", () => { if (grade) return zg(-1); z = Math.max(0.4, z - 0.15); alvo.style.zoom = z; });
     const fechar = () => { if (document.activeElement && ov.contains(document.activeElement)) document.activeElement.blur();
-      alvo.style.zoom = zAntes; marca.parentNode.insertBefore(caixa, marca); marca.remove(); ov.remove(); document.removeEventListener("keydown", teclaEsc); };
+      if (!grade) alvo.style.zoom = zAntes; marca.parentNode.insertBefore(caixa, marca); marca.remove(); ov.remove(); document.removeEventListener("keydown", teclaEsc); };
     const teclaEsc = e => { if (e.key === "Escape" && !(document.activeElement && document.activeElement.isContentEditable)) fechar(); };
     ov.querySelector("[data-ov-fechar]").addEventListener("click", fechar); document.addEventListener("keydown", teclaEsc);
     document.body.appendChild(ov); requestAnimationFrame(ajusta);
@@ -10279,12 +10607,12 @@ async function gerarControleMensal(k, ano, mes, opc){
     const it = idx.lista.find(x => x.id === aberto.id), f = it && folhasDe(it).find(x => x.id === aberto.fid); if (!f || f.fim) { aviso.hidden = true; return; }
     let linhas = [];
     if (aberto.tipo === "docx") linhas = [...pv.querySelectorAll(".anx-caixa tr")].filter(tr => tr.querySelectorAll(":scope > td [data-dp]").length >= 4);
-    else if (aberto.tipo === "xlsx") linhas = [...pv.querySelectorAll(".anx-caixa tr")].filter(tr => [...tr.querySelectorAll(":scope > td[data-xr]")].filter(td => /border-bottom/.test(td.getAttribute("style") || "")).length >= 3);
+    else if (aberto.tipo === "xlsx") linhas = [...pv.querySelectorAll(".anx-caixa tr")].filter(tr => [...tr.querySelectorAll(":scope > td[data-r]")].filter(td => /border-bottom/.test(td.getAttribute("style") || "")).length >= 3);
     /* fica só a tabela que tem mais linhas de lançamento (o rodapé com nome/assinatura não conta) */
     const porTab = new Map(); linhas.forEach(tr => { const t = tr.closest("table"); porTab.set(t, (porTab.get(t) || []).concat([tr])); });
     linhas = [...porTab.values()].sort((a, b) => b.length - a.length)[0] || [];
-    const ult = linhas[linhas.length - 1], escrito = el => { const o = aberto.valores[el.dataset.dp || el.dataset.xr]; return !!o && String(o.v ?? "").replace(/[\s\-–]/g, "") !== ""; };   /* só conta o que foi digitado aqui */
-    aviso.hidden = !(linhas.length >= 3 && ult && [...ult.querySelectorAll("[data-dp],[data-xr]")].some(escrito));
+    const ult = linhas[linhas.length - 1], escrito = el => { const o = aberto.valores[el.dataset.dp || el.dataset.xr || (aberto.grade ? aberto.grade.aba + "!" + el.dataset.r : "")]; return !!o && String(o.v ?? "").replace(/[\s\-–]/g, "") !== ""; };   /* só conta o que foi digitado aqui */
+    aviso.hidden = !(linhas.length >= 3 && ult && [...ult.querySelectorAll("[data-dp],[data-xr],td[data-r]")].some(escrito));
   }
   async function concluir(id, fid){
     const it = idx.lista.find(x => x.id === id); if (!it) return; const f = folhasDe(it).find(x => x.id === fid); if (!f || f.fim) return;
@@ -10308,7 +10636,7 @@ async function gerarControleMensal(k, ano, mes, opc){
     res.innerHTML = '<p class="empty-hint" style="padding:4px 0 0;">Procurando...</p>';
     const achados = [];
     for (const { it, f } of todas) {
-      const vs = await valoresDaFolha(vkey(it.id, f.id)), textos = Object.values(vs).map(o => typeof o.v === "boolean" ? "" : String(o.v ?? "")).filter(t => t.trim());
+      const vs = await valoresDaFolha(vkey(it.id, f.id)), textos = Object.entries(vs).filter(([k]) => !k.startsWith("__")).map(([, o]) => o).filter(o => o && o.v !== null).map(o => typeof o.v === "boolean" ? "" : String(o.v ?? "")).filter(t => t.trim());
       const base = norm([it.nome, "folha " + f.n, dataBR(f.ini), dataBR(f.fim), f.fim ? "concluida" : "em preenchimento"].join(" ") + " " + textos.join(" "));
       if (q.every(t => base.includes(t))) {
         const hit = q.length ? textos.filter(t => q.some(x => norm(t).includes(x))).slice(0, 4) : [];
