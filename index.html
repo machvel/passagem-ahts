@@ -712,6 +712,14 @@
   .xg-menu button{display:block;width:100%;text-align:left;padding:7px 10px;border:none;background:none;color:var(--text);font-size:12.5px;cursor:pointer;border-radius:4px;}
   .xg-menu button:hover{background:rgba(47,111,214,.12);} .xg-menu hr{border:none;border-top:1px solid var(--border);margin:3px 0;}
   .anx-ov-corpo .xg-caixa{max-height:calc(100vh - 190px) !important;}
+  .o-opsalvas-tit{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-dim);margin:12px 0 4px;}
+  .o-opsalvas li{display:flex;align-items:center;gap:8px;}
+  .o-opsalvas .o-oph-t{font:600 12px var(--mono,monospace);white-space:nowrap;min-width:84px;color:var(--text-dim);}
+  .o-opsalvas .o-what{flex:1;font-size:12.5px;line-height:1.35;}
+  .o-opsalvas li.o-nova{background:#e7f6ec;transition:background .6s;} .o-opsalvas li.o-ed{background:#fdf6dc;}
+  .o-tag{font-size:10.5px;font-weight:700;color:#a36b00;background:#fdf1c7;border-radius:4px;padding:1px 6px;margin-left:6px;} .o-tag-ed{color:#2f5fb3;background:#e3ecfb;}
+  .o-op.o-rasc{border-left:4px solid #f0b400;}
+  .o-salvar-l{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px;} .o-salvar-l .save-btn{width:auto;margin:0;padding:9px 16px;} .o-smsg{font-size:12px;color:#c0392b;}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
@@ -981,6 +989,8 @@
     <p class="empty-hint" style="padding:0 0 8px;">Cada toque no desenho vira uma linha com a hora. Dá para corrigir a hora aqui.</p>
     <div class="o-start" id="o-start"></div>
     <ul class="o-log" id="o-log"></ul>
+    <div class="o-opsalvas-tit" id="o-opsalvas-tit" hidden>Operações salvas</div>
+    <ul class="o-log o-opsalvas" id="o-opsalvas"></ul>
   </div>
 
   <div class="panel op-band" style="margin-top:12px;">
@@ -1470,6 +1480,26 @@ try{
 }catch(e){ console.error('Erro ao iniciar Firebase:', e); firebaseDisponivel = false; }
 
 function nuvemRef(){ return dbFirestore.collection('passagem_ahts').doc('dados'); }
+/* O limite do Firebase é 1 MB por documento. Os dados gerais ficam em 3 documentos, cada um com o seu 1 MB:
+     dados          -> passagens de serviço + configurações (exclusões, prazos, tipos de óleo, laudos)
+     dados_leituras -> horímetros, lifetime fuel e óleo
+     dados_manut    -> manutenções, serviços e notas dos equipamentos
+   Se um computador ainda com a versão antiga gravar tudo em "dados", o programa soma com as partes (não perde nada). */
+const PARTES_NUVEM = { dados_leituras: ['leituras', 'leiturasFuel', 'leiturasOleo'], dados_manut: ['manutencoesDiarias', 'servicosDiarios', 'notasEquipamento'] };
+function refParte(nome){ return dbFirestore.collection('passagem_ahts').doc(nome); }
+function mesclarCampoNuvem(campo, a, b){
+  if(/^leituras/.test(campo)) return mesclarLeiturasPorData(a, b);
+  if(campo === 'manutencoesDiarias'){ const o = {}; [b, a].forEach(x => Object.keys(x || {}).forEach(id => { o[id] = o[id] || []; (x[id] || []).forEach(m => { const i = o[id].findIndex(y => y.id === m.id); if(i >= 0) o[id][i] = m; else o[id].push(m); }); })); return o; }
+  if(campo === 'servicosDiarios'){ const k = s => s.id || idDeterministicoServico(s), o = {}; [...(b || []), ...(a || [])].forEach(s => { o[k(s)] = s; }); return Object.values(o); }
+  if(campo === 'notasEquipamento') return mesclarNotas(b, a, []);
+  return a !== undefined ? a : b;
+}
+function juntarPartesNuvem(principal, partes){
+  const d = Object.assign({}, principal || {});
+  Object.entries(PARTES_NUVEM).forEach(([nome, campos]) => { const p = (partes || {})[nome] || {};
+    campos.forEach(c => { if(p[c] === undefined) return; d[c] = d[c] === undefined ? p[c] : mesclarCampoNuvem(c, p[c], d[c]); }); });
+  return d;
+}
 /* notas técnicas: junta nota por nota (código da nota). Antes, a lista inteira de um equipamento (ou de "Outros")
    de um aparelho substituía a do outro, e notas salvas em outro aparelho sumiam. */
 function mesclarNotas(remoto, local, excl){
@@ -1881,7 +1911,10 @@ async function salvarNuvemInterno(){
   if(!firebaseDisponivel) return false;
   try{
     await dbFirestore.runTransaction(async (transacao) => {
-      const snap = await transacao.get(nuvemRef());
+      const snap0 = await transacao.get(nuvemRef()), partesSnap = {};
+      for(const nome of Object.keys(PARTES_NUVEM)) partesSnap[nome] = await transacao.get(refParte(nome));
+      const existeAlgo = snap0.exists || Object.values(partesSnap).some(x => x.exists);
+      const snap = { exists: existeAlgo, data: () => juntarPartesNuvem(snap0.exists ? snap0.data() : {}, Object.fromEntries(Object.entries(partesSnap).map(([n, x]) => [n, x.exists ? x.data() : {}]))) };
       let entriesFinal = entries, leiturasFinal = leituras, leiturasFuelFinal = leiturasFuel,
           leiturasOleoFinal = leiturasOleo, manutFinal = manutencoesDiarias, servicosFinal = servicosDiarios,
           notasFinal = notasEquipamento, idsExcluidosFinal = idsExcluidos, prazosFinal = prazosColeta, tipoOleoFinal = tipoOleoEquip, laudosHistFinal = laudosHistorico;
@@ -1920,7 +1953,7 @@ async function salvarNuvemInterno(){
         });
         manutFinal = manutMesclado;
 
-        const chaveServico = s => s.id || `${s.data}|${s.tipo}|${s.texto}|${s.itemId||''}`;
+        const chaveServico = s => s.id || idDeterministicoServico(s);   /* sem id = o mesmo id que o programa dá (não duplica) */
         const servicosMesclado = {};
         (remoto.servicosDiarios || []).forEach(s => {
           if(s.id && idsExcluidosFinal.servicos.includes(s.id)) return;
@@ -1938,13 +1971,18 @@ async function salvarNuvemInterno(){
         laudosHistFinal = Object.assign({}, remoto.laudosHistorico || {}, laudosHistorico || {});
       }
 
+      /* primeira vez que divide: guarda uma cópia do documento antigo inteiro, por segurança (uma vez só) */
+      if(snap0.exists && !snap0.data().dividido && snap0.data().leituras){
+        const bk = refParte('dados_backup_antes_divisao'), sbk = await transacao.get(bk), velho = snap0.data();
+        if(!sbk.exists && new Blob([JSON.stringify(velho)]).size < 1000000) transacao.set(bk, Object.assign({}, velho, { copiadoEm: new Date().toISOString() }));
+      }
+      const quando = (ultimaGravacaoNuvem = new Date().toISOString());
       transacao.set(nuvemRef(), {
-        entries: entriesFinal, leituras: leiturasFinal, leiturasFuel: leiturasFuelFinal,
-        leiturasOleo: leiturasOleoFinal, manutencoesDiarias: manutFinal, servicosDiarios: servicosFinal,
-        notasEquipamento: notasFinal, idsExcluidos: idsExcluidosFinal, prazosColeta: prazosFinal, tipoOleoEquip: tipoOleoFinal,
-        laudosHistorico: laudosHistFinal,
-        atualizadoEm: (ultimaGravacaoNuvem = new Date().toISOString())
+        entries: entriesFinal, idsExcluidos: idsExcluidosFinal, prazosColeta: prazosFinal, tipoOleoEquip: tipoOleoFinal,
+        laudosHistorico: laudosHistFinal, dividido: true, atualizadoEm: quando
       });
+      transacao.set(refParte('dados_leituras'), { leituras: leiturasFinal, leiturasFuel: leiturasFuelFinal, leiturasOleo: leiturasOleoFinal, atualizadoEm: quando });
+      transacao.set(refParte('dados_manut'), { manutencoesDiarias: manutFinal, servicosDiarios: servicosFinal, notasEquipamento: notasFinal, atualizadoEm: quando });
 
       entries = entriesFinal; leituras = leiturasFinal; leiturasFuel = leiturasFuelFinal;
       leiturasOleo = leiturasOleoFinal; manutencoesDiarias = manutFinal; servicosDiarios = servicosFinal;
@@ -2007,12 +2045,13 @@ async function carregarNuvem(){
   }
   try{
     const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo esgotado ao conectar com a nuvem')), 15000));
-    const snap = await Promise.race([nuvemRef().get(), timeoutPromise]);
-    if(!snap.exists){
+    const [snap, ...partes] = await Promise.race([Promise.all([nuvemRef().get(), ...Object.keys(PARTES_NUVEM).map(n => refParte(n).get())]), timeoutPromise]);
+    if(!snap.exists && !partes.some(x => x.exists)){
       atualizarIndicadorNuvem(false);
       return false;
     }
-    aplicarDadosNuvem(snap.data());
+    const nomes = Object.keys(PARTES_NUVEM), pd = {}; partes.forEach((x, i) => { pd[nomes[i]] = x.exists ? x.data() : {}; });
+    aplicarDadosNuvem(juntarPartesNuvem(snap.exists ? snap.data() : {}, pd));
     atualizarIndicadorNuvem(true);
     atualizarIndicadorTamanho();
     return true;
@@ -2045,17 +2084,15 @@ function atualizarIndicadorTamanho(){
   const el = document.getElementById('indicador-tamanho');
   if(!el) return;
   try{
-    const payload = JSON.stringify({
-      entries, leituras, leiturasFuel, leiturasOleo, manutencoesDiarias, servicosDiarios, notasEquipamento
-    });
-    const bytes = new Blob([payload]).size;
-    const kb = (bytes / 1024).toFixed(0);
-    const limiteKb = (LIMITE_FIRESTORE_BYTES / 1024).toFixed(0);
-    const pct = (bytes / LIMITE_FIRESTORE_BYTES) * 100;
+    /* cada parte tem o seu limite de 1 MB; a % mostrada é a da parte mais cheia */
+    const tam = o => new Blob([JSON.stringify(o)]).size;
+    const partes = [['passagens', tam({ entries, idsExcluidos, prazosColeta, tipoOleoEquip, laudosHistorico })], ['manutenções', tam({ manutencoesDiarias, servicosDiarios, notasEquipamento })], ['leituras', tam({ leituras, leiturasFuel, leiturasOleo })]];
+    const maior = Math.max(...partes.map(p => p[1])), limiteKb = (LIMITE_FIRESTORE_BYTES / 1024).toFixed(0);
+    const pct = (maior / LIMITE_FIRESTORE_BYTES) * 100;
     let cor = 'var(--text-faint)';
     if(pct >= 90) cor = 'var(--red)';
     else if(pct >= 70) cor = 'var(--amber)';
-    el.textContent = `Uso de dados: ${kb}KB / ${limiteKb}KB (${pct.toFixed(0)}%)`;
+    el.textContent = `Uso de dados: ${pct.toFixed(0)}% — ${partes.map(([n, b]) => `${n} ${(b / 1024).toFixed(0)}KB`).join(' · ')} (limite ${limiteKb}KB cada)`;
     el.style.color = cor;
   }catch(e){
     el.textContent = '';
@@ -7353,12 +7390,17 @@ initialLoadPromise.then(() => setTimeout(() => { reprocessarCbmUmaVez().catch(e 
   initialLoadPromise.then(() => {
     if(typeof firebaseDisponivel === 'undefined' || !firebaseDisponivel || !dbFirestore) return;
     const ref = nuvemRef(); if(typeof ref.onSnapshot !== 'function') return;
-    ref.onSnapshot(snap => {
-      if(!snap.exists || (snap.metadata && snap.metadata.hasPendingWrites)) return;
-      const d = snap.data() || {};
+    /* escuta os 3 documentos; qualquer um que mudar, junta tudo e aplica */
+    const ultimo = { dados: null }; Object.keys(PARTES_NUVEM).forEach(n => { ultimo[n] = null; });
+    const ouvir = (nome, r) => r.onSnapshot(snap => {
+      if(snap.metadata && snap.metadata.hasPendingWrites) return;
+      const d = snap.exists ? (snap.data() || {}) : {}; ultimo[nome] = d;
+      if(Object.values(ultimo).some(x => x === null)) return;                  /* espera chegar a primeira leitura dos 3 */
       if(d.atualizadoEm && d.atualizadoEm === ultimaGravacaoNuvem) return;   /* é a minha própria gravação voltando */
-      aplicar(d);
+      const partes = {}; Object.keys(PARTES_NUVEM).forEach(n => { partes[n] = ultimo[n]; });
+      aplicar(juntarPartesNuvem(ultimo.dados, partes));
     }, e => console.warn('ao vivo: sem escuta da nuvem', e));
+    ouvir('dados', ref); Object.keys(PARTES_NUVEM).forEach(n => ouvir(n, refParte(n)));
   }).catch(() => {});
 })();
 
@@ -9189,11 +9231,14 @@ function tanquesHTML(o, campo, titulo){
     ${aberto >= 0 && G[aberto] ? `<div class="o-tkg"><span class="o-tkn">Tanques do sistema ${curto(G[aberto])}, pode marcar mais de um</span><div class="o-tkl">${G[aberto][1].map(bt).join("")}</div></div>` : ""}
     ${extras.length ? `<div class="o-tkg"><span class="o-tkn">Digitado antes</span><div class="o-tkl">${extras.map(bt).join("")}</div></div>` : ""}</fieldset>`;
 }
+/* operação nova é rascunho: só vai para o bandalho depois de "Salvar". Salva, ela sai daqui e fica resumida em "Manobras deste quarto" (com Editar). */
+const opsEditando = new Set();
 function renderOps(){
   const qq = q, box = $("o-ops");
-  const ops = state.ops[qq].slice().sort((x, y) => (!x.t1) - (!y.t1) || x.t1.localeCompare(y.t1) || x.n - y.n);
-  box.innerHTML = ops.map(o => `<section class="o-op" data-n="${o.n}">
-    <div class="o-oph"><span>${OPT[o.type]}</span><button type="button" class="o-del">Apagar</button></div>
+  const ops = state.ops[qq].filter(o => o.rascunho || opsEditando.has(o.n)).sort((x, y) => (!x.t1) - (!y.t1) || x.t1.localeCompare(y.t1) || x.n - y.n);
+  renderOpsSalvas();
+  box.innerHTML = ops.map(o => `<section class="o-op${o.rascunho ? " o-rasc" : ""}" data-n="${o.n}">
+    <div class="o-oph"><span>${OPT[o.type]}${o.rascunho ? ' <small class="o-tag">não salvo</small>' : ' <small class="o-tag o-tag-ed">editando</small>'}</span><button type="button" class="o-del">Apagar</button></div>
     ${o.type === "outro" ? `<div class="o-grid">
       <label>Início (opcional)<input type="time" data-f="t1" value="${o.t1}"></label>
       <label>Fim (opcional)<input type="time" data-f="t2" value="${o.t2}"></label>
@@ -9219,6 +9264,7 @@ function renderOps(){
     ${o.type === "gray" ? posHTML(o, 1, "Posição no início") + posHTML(o, 2, "Posição no fim") : ""}
     ${o.type === "wash" ? posHTML(o, 1, "Posição no início (se for no mar)") + posHTML(o, 2, "Posição no fim (se for no mar)") : ""}
     ${o.type === "outro" ? "" : `<div class="o-grid o-obs"><label>Observação (opcional)<input type="text" data-f="obs" value="${escH(o.obs || "")}"></label></div>`}
+    <div class="o-salvar-l"><span class="o-smsg" role="status"></span><button type="button" class="save-btn o-salvar">${o.rascunho ? "Salvar e lançar no bandalho" : "Salvar alteração"}</button></div>
   </section>`).join("");
   box.querySelectorAll(".o-op").forEach(sec => {
     const o = state.ops[qq].find(x => x.n === +sec.dataset.n);
@@ -9243,7 +9289,13 @@ function renderOps(){
     sec.querySelectorAll("[data-k]").forEach(i => i.addEventListener("input", () => { o[i.dataset.k][i.dataset.p] = i.value.trim(); mark(); save(); renderPaper(); }));
     sec.querySelector(".o-del").addEventListener("click", () => {
       if (!confirm("Apagar esta operação?")) return;
-      state.ops[qq] = state.ops[qq].filter(x => x.n !== o.n); save(); renderOps(); renderPaper(); renderEstoque(); });
+      opsEditando.delete(o.n); state.ops[qq] = state.ops[qq].filter(x => x.n !== o.n); save(); renderOps(); renderPaper(); renderEstoque(); });
+    sec.querySelector(".o-salvar").addEventListener("click", () => {
+      const msg = sec.querySelector(".o-smsg");
+      if (o.type === "outro" ? !String(o.desc || "").trim() : !o.t1) { msg.textContent = o.type === "outro" ? "Escreva a descrição." : "Coloque a hora de início."; return; }
+      delete o.rascunho; opsEditando.delete(o.n); save(); renderOps(); renderPaper(); renderEstoque();
+      const li = document.querySelector(`#o-opsalvas [data-opn="${o.n}"]`); if (li) { li.classList.add("o-nova"); li.scrollIntoView({ block: "nearest", behavior: "smooth" }); setTimeout(() => li.classList.remove("o-nova"), 2500); }
+    });
     sec.querySelectorAll(".o-gps").forEach(b => b.addEventListener("click", () => {
       const fs = b.closest(".o-pos"), i = fs.dataset.i, msg = fs.querySelector(".o-gmsg");
       const fail = () => { msg.textContent = "Não consegui a posição do aparelho. Digite a posição passada pela ponte."; };
@@ -9261,7 +9313,7 @@ function renderOps(){
   });
 }
 document.querySelectorAll("#tab-operacao .o-add").forEach(b => b.addEventListener("click", () => {
-  const o = { n: state.n++, type: b.dataset.t, t1: b.dataset.t === "outro" ? "" : defTime(),   /* "outros" começa sem hora */
+  const o = { n: state.n++, type: b.dataset.t, rascunho: true, t1: b.dataset.t === "outro" ? "" : defTime(),   /* "outros" começa sem hora */
     t2: "", from: "", to: "", vol: "",
     lat1: emptyC(true), lon1: emptyC(false), lat2: emptyC(true), lon2: emptyC(false) };
   state.ops[q].push(o); save(); renderOps(); renderPaper();
@@ -9269,6 +9321,23 @@ document.querySelectorAll("#tab-operacao .o-add").forEach(b => b.addEventListene
   if (sec) { sec.scrollIntoView({ block: "center" }); sec.querySelector("input").focus({ preventScroll: true }); }
 }));
 
+/* lista resumida das operações salvas, dentro de "Manobras deste quarto" */
+function renderOpsSalvas(){
+  const ul = $("o-opsalvas"), tit = $("o-opsalvas-tit"); if (!ul) return;
+  const ops = state.ops[q].filter(o => !o.rascunho).sort((x, y) => (!x.t1) - (!y.t1) || x.t1.localeCompare(y.t1) || x.n - y.n);
+  tit.hidden = !ops.length;
+  const limpa = h => String(h || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  ul.innerHTML = ops.map(o => { let f = ""; try { f = limpa(opFrase(o)); } catch (e) {} if (!f) f = OPT[o.type] || o.type;
+    const hora = o.t1 ? o.t1 + (o.t2 ? "–" + o.t2 : "") : "";
+    return `<li data-opn="${o.n}" class="${opsEditando.has(o.n) ? "o-ed" : ""}">${hora && !f.includes(o.t1) ? `<span class="o-oph-t">${hora}</span>` : ""}<span class="o-what">${escH(f)}</span>
+      <button type="button" data-op-ed="${o.n}">${opsEditando.has(o.n) ? "Editando…" : "Editar"}</button><button type="button" data-op-x="${o.n}">Apagar</button></li>`; }).join("");
+  ul.querySelectorAll("[data-op-ed]").forEach(b => b.addEventListener("click", () => {
+    const n = +b.dataset.opEd; opsEditando.add(n); renderOps();
+    const sec = document.querySelector(`.o-op[data-n="${n}"]`); if (sec) { sec.scrollIntoView({ block: "center", behavior: "smooth" }); const i = sec.querySelector("input,textarea"); if (i) i.focus({ preventScroll: true }); } }));
+  ul.querySelectorAll("[data-op-x]").forEach(b => b.addEventListener("click", () => {
+    if (!confirm("Apagar esta operação? Ela sai do bandalho.")) return;
+    const n = +b.dataset.opX; opsEditando.delete(n); state.ops[q] = state.ops[q].filter(x => x.n !== n); save(); renderOps(); renderPaper(); renderEstoque(); }));
+}
 /* ---------- manutenções da data (vêm da aba Manutenção) ---------- */
 function manutDoDia(dRef){
   const data = dRef || dataAtual();
@@ -9361,7 +9430,7 @@ function renderPaper(){
   const assinatura = () => `<div class="o-ass"><span class="o-assl"></span><span>Oficial responsável</span></div>`;
   const bloco = qq => {
     const st = state.sit[qq], on = id => walk(qq, id).on;
-    const ops = state.ops[qq].slice().sort((x, y) => (!x.t1) - (!y.t1) || x.t1.localeCompare(y.t1));   /* sem hora no fim */
+    const ops = state.ops[qq].filter(o => !o.rascunho).sort((x, y) => (!x.t1) - (!y.t1) || x.t1.localeCompare(y.t1));   /* sem hora no fim; rascunho (ainda não salvo) não entra */
     const mm = man.filter(m => m.quarto === qq);
     const ini = SPOTS.filter(s => state.init[qq][s.id]);
     const evs = state.ev[qq].slice().sort((x, y) => x.t.localeCompare(y.t) || x.n - y.n).filter(e => byId[e.id]);
@@ -9501,7 +9570,7 @@ async function renderEstoque(){
     Object.keys(dias).forEach(d => { if (d < ref.data || d > ate) return;
       const dia = d === data ? state : normal(dias[d]);
       cons += numE((dia.cons || {})[k]);
-      ["a", "b"].forEach(qq => (dia.ops[qq] || []).forEach(o => { if (o.type === (k === "agua" ? "agua" : "receb")) rec += numE(o.vol); })); });
+      ["a", "b"].forEach(qq => (dia.ops[qq] || []).forEach(o => { if (!o.rascunho && o.type === (k === "agua" ? "agua" : "receb")) rec += numE(o.vol); })); });
     const total = numE(ref.valor) + rec - cons;
     card.querySelector(".est-val").innerHTML = `${fmtE(total)}<small>m³</small>`;
     card.querySelector(".est-det").textContent = `${fmtE(numE(ref.valor))} em ${fmtDate(ref.data)}` + (rec ? ` + ${fmtE(rec)} recebido` : "") + (cons ? ` − ${fmtE(cons)} consumido` : "");
@@ -9583,7 +9652,7 @@ function movDia(d, k){   /* consumo e recebimentos de água (k = agua) ou diesel
   const dia = d === data ? state : (dias[d] ? normal(dias[d]) : null);
   if (!dia) return { tem: false, cons: null, rec: [] };
   const c = String((dia.cons || {})[k] || "").trim();
-  const rec = []; ["a", "b"].forEach(qq => (dia.ops[qq] || []).forEach(o => { if (o.type === (k === "agua" ? "agua" : "receb") && numE(o.vol)) rec.push(o); }));
+  const rec = []; ["a", "b"].forEach(qq => (dia.ops[qq] || []).forEach(o => { if (!o.rascunho && o.type === (k === "agua" ? "agua" : "receb") && numE(o.vol)) rec.push(o); }));
   return { tem: !!c, cons: c ? numE(c) : null, rec };
 }
 /* dia da planilha: o que foi lançado na Condução; o que faltar vem das planilhas de bordo */
@@ -9623,6 +9692,19 @@ async function linhasControleMensal(k, ano, mes){
   return { est, linhas, tot, final: saldo, nDias: ds.length, lancados: linhas.filter(l => l.pl.cons !== null).length };
 }
 /* ===== mostra na tela a planilha .xlsx do jeito que ela é gerada (células, mesclas, cores, bordas, formatos e fórmulas) ===== */
+/* Imprimir / salvar em PDF: abre a janela de impressão só com a planilha (no Mac: "PDF" → "Salvar como PDF").
+   Planilha larga sai deitada (paisagem) e encolhe para caber na largura da folha. */
+function imprimirHtml(html, largura, titulo){
+  const deitada = largura > 720, util = deitada ? 1040 : 720, z = Math.min(1, util / Math.max(largura, 1));
+  const fr = document.createElement("iframe"); fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;"; document.body.appendChild(fr);
+  const d = fr.contentWindow.document;
+  d.open(); d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${String(titulo || "Planilha").replace(/</g, "")}</title><style>
+    @page{size:A4 ${deitada ? "landscape" : "portrait"};margin:8mm;} html,body{margin:0;background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .pg{zoom:${z};width:max-content;} table{page-break-inside:auto;} tr{page-break-inside:avoid;} [contenteditable]{outline:none;}
+    </style></head><body><div class="pg">${html}</div></body></html>`); d.close();
+  const vai = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { console.warn(e); } setTimeout(() => fr.remove(), 60000); };
+  if (d.readyState === "complete") setTimeout(vai, 250); else fr.onload = () => setTimeout(vai, 250);
+}
 /* caminho da 1ª aba do .xlsx (Excel de verdade nem sempre chama de sheet1.xml) */
 function primeiraAbaXlsx(arq){
   try { const wb = arq["xl/workbook.xml"], rid = (/<sheet\b[^>]*\br:id="([^"]+)"/.exec(wb) || [])[1], rels = arq["xl/_rels/workbook.xml.rels"] || "";
@@ -9877,6 +9959,7 @@ async function gerarControleMensal(k, ano, mes, opc){
       pv.innerHTML = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
           <div class="section-title" style="margin:0;flex:1 1 auto;">${agua ? "Planilha de água" : "Planilha de óleo (diesel)"} — ${MES3[mm - 1]}-${aa}</div>
           <button class="save-btn secondary" type="button" data-pv-ampliar style="width:auto;margin:0;padding:6px 10px;">Ampliar</button>
+          <button class="save-btn secondary" type="button" data-pv-imprimir style="width:auto;margin:0;padding:6px 10px;">Imprimir / PDF</button>
           <button class="save-btn secondary" type="button" data-pv-voltar style="width:auto;margin:0;padding:6px 10px;">Voltar ao bandalho</button></div>
         <p class="empty-hint" style="padding:0 0 8px;">É a mesma planilha do arquivo, como ela sai no <b>Gerar planilha</b>. ${r.lancados} de ${r.nDias} dias com consumo lançado.</p>
         <div data-pv-caixa style="background:#fff;border-radius:6px;padding:6px;overflow:auto;"><div data-pv-zoom>${t.html}</div></div>`;
@@ -9886,6 +9969,7 @@ async function gerarControleMensal(k, ano, mes, opc){
       zoomPlanilha(true);
       pv.querySelector("[data-pv-zoom]").style.width = "max-content";
       /* Ampliar: a planilha em tamanho real, por cima da tela */
+      pv.querySelector("[data-pv-imprimir]").addEventListener("click", () => imprimirHtml(t.html, t.largura, r.nome ? r.nome.replace(/\.xlsx$/i, "") : "Planilha"));
       pv.querySelector("[data-pv-ampliar]").addEventListener("click", () => {
         const ov = document.createElement("div");
         ov.style.cssText = "position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.75);display:flex;flex-direction:column;padding:14px;";
@@ -10482,6 +10566,7 @@ async function gerarControleMensal(k, ano, mes, opc){
           <span data-anx-st class="empty-hint" style="padding:0;">Salvo ✓</span>
           ${f.fim ? "" : `<button class="save-btn secondary" type="button" data-anx-concluir style="width:auto;margin:0;padding:6px 10px;">Concluir folha</button>`}
           <button class="save-btn secondary" type="button" data-anx-ampliar style="width:auto;margin:0;padding:6px 10px;">Ampliar</button>
+          <button class="save-btn secondary" type="button" data-anx-imprimir style="width:auto;margin:0;padding:6px 10px;">Imprimir / PDF</button>
           <button class="save-btn secondary" type="button" data-anx-zoom="-1" title="Diminuir" style="width:auto;margin:0;padding:6px 12px;">A−</button>
           <button class="save-btn secondary" type="button" data-anx-zoom="1" title="Aumentar" style="width:auto;margin:0;padding:6px 12px;">A+</button>
           <button class="save-btn" type="button" data-anx-baixar style="width:auto;margin:0;padding:6px 10px;">Baixar preenchida</button>
@@ -10526,6 +10611,7 @@ async function gerarControleMensal(k, ano, mes, opc){
       pv.children[0].after(cheia);
       pv.querySelector("[data-anx-baixar]").addEventListener("click", () => baixar(id, f.id));
       pv.querySelector("[data-anx-ampliar]").addEventListener("click", () => ampliar(it, f));
+      pv.querySelector("[data-anx-imprimir]").addEventListener("click", () => imprimirAnexo(it, f));
       /* A− / A+: muda o tamanho da planilha no próprio visor (fica guardado neste computador) */
       const alvoZ0 = pv.querySelector(".anx-caixa > div"), alvoZ = alvoZ0 && { get style(){ return (pv.querySelector(".anx-caixa > div") || alvoZ0).style; } };
       const zoomAtual = () => { try { return +localStorage.getItem("ahts_anx_zoom") || 1; } catch (e) { return 1; } };
@@ -10578,6 +10664,22 @@ async function gerarControleMensal(k, ano, mes, opc){
       if (aberto.grade && !aberto.grade.editando) aberto.grade.desenhar();
       marcaSt("Atualizado de outro computador ✓");
     }, e => console.warn("anexo ao vivo:", e));
+  }
+  /* Imprimir / PDF da folha aberta: Excel sai sem as letras/números da grade (aba que está na tela); Word como na tela; PDF abre o próprio PDF preenchido */
+  async function imprimirAnexo(it, f){
+    if (!aberto) return;
+    const titulo = (() => { const dt = datasDaFolha(aberto.valores), base = it.nome.replace(/\.[^.]+$/, ""); return dt ? `${base} - ${dt.de} até ${dt.ate}` : nomeFolha(it, f); })();
+    try {
+      if (it.tipo === "pdf") { const bytes = await pdfPreenchido(await lerArquivo(it.id), aberto.valores), url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        const w = window.open(url, "_blank"); if (!w) baixarBlob(new Blob([bytes], { type: "application/pdf" }), titulo + ".pdf"); return; }
+      const arq = await abrirXlsx(await lerArquivo(it.id), true);
+      if (it.tipo === "xlsx") { const G = aberto.grade, ab = G ? G.abas[G.aba] : XG.abas(arq)[0], i = G ? G.aba : 0, a2 = Object.assign({}, arq);
+        a2[ab.cam] = XG.montar(arq[ab.cam], XG.valsDaAba(aberto.valores, i), XG.opsDaAba(aberto.valores, i));
+        const abas = XG.abas(arq), cache = {}, outraAba = (nome, rg) => { const j = abas.findIndex(a => a.nome.toLowerCase() === nome.toLowerCase()); if (j < 0) throw { e: "#REF!" };
+          if (!cache[j]) { const a3 = Object.assign({}, arq); a3[abas[j].cam] = XG.montar(arq[abas[j].cam], XG.valsDaAba(aberto.valores, j), XG.opsDaAba(aberto.valores, j)); cache[j] = xlsxParaHtml(a3, { aba: abas[j].cam }); } return cache[j].valorFaixa(rg); };
+        const t = xlsxParaHtml(a2, { aba: ab.cam, outraAba }); imprimirHtml(t.html, t.largura, titulo); }
+      else { const t = docxParaHtml(arq, aberto.valores); imprimirHtml(t.html.replace(/contenteditable="true"/g, ""), t.largura, titulo); }
+    } catch (e) { console.error(e); marcaSt("Não consegui imprimir"); }
   }
   /* Ampliar: a planilha em tela cheia, continuando a preencher (a mesma planilha muda de lugar e volta ao fechar) */
   function ampliar(it, f){
@@ -10892,7 +10994,7 @@ function itensDoDia(d){
   const out = [], dia = dias[d] ? normal(dias[d]) : null;
   ["a", "b"].forEach(qq => {
     if (dia) {
-      dia.ops[qq].forEach(o => { const f = opFrase(o); if (f) out.push({ d, qq, t: o.t1 || "", tipo: o.type, frase: txt(f) }); });
+      dia.ops[qq].forEach(o => { if (o.rascunho) return; const f = opFrase(o); if (f) out.push({ d, qq, t: o.t1 || "", tipo: o.type, frase: txt(f) }); });
       dia.ev[qq].forEach(e => { const s = byId[e.id]; if (!s) return;
         out.push({ d, qq, t: e.t, tipo: "manobra", frase: `Às ${e.t}, ${word(s, e.on)} o ${s.label}.` }); });
     }
