@@ -720,6 +720,8 @@
   .o-tag{font-size:10.5px;font-weight:700;color:#a36b00;background:#fdf1c7;border-radius:4px;padding:1px 6px;margin-left:6px;} .o-tag-ed{color:#2f5fb3;background:#e3ecfb;}
   .o-op.o-rasc{border-left:4px solid #f0b400;}
   .o-salvar-l{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px;} .o-salvar-l .save-btn{width:auto;margin:0;padding:9px 16px;} .o-smsg{font-size:12px;color:#c0392b;}
+  .tup-salvo{margin-top:8px;padding:8px 10px;border:1px solid #3a9d5d;background:rgba(58,157,93,.1);border-radius:6px;font-size:12.5px;}
+  .tup-salvo p{margin:0;}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
@@ -8737,6 +8739,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
         : d.k === 'data' ? `<input type="date" data-up2="data" value="${(() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })()}" style="max-width:180px;">`
         : `<input type="text" data-up2="${d.k}" value="${escA(d.k === 'task' ? (t.numero || '') : d.k === 'local' ? ((t.etiqueta || {}).local || '') : d.padrao ? d.padrao() : '')}">`}</label>`).join('');
       ta.value = ''; st.textContent = ''; c.querySelector('.tup-form').hidden = false;
+      const sv = c.querySelector('.tup-salvo'); if(sv) sv.remove(); delete (window.AVISO_SALVO = window.AVISO_SALVO || {})[t.id];
       /* MATERIAL: já vem com o material recebido das requisições ligadas a esta task (Nº HELM) */
       const mat = c.querySelector('[data-up2="material"]');
       if(mat && typeof window.estoqueMateriaisDaTask === 'function') window.estoqueMateriaisDaTask(t.numero).then(l => { if(l && l.length && !mat.value.trim()) mat.value = l.join('\n'); }).catch(() => {});
@@ -8752,15 +8755,21 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       st.textContent = 'Nota gerada. Confira e toque em Salvar ou Copiar nota.';
     };
     c.querySelector('[data-tup-gerar]').addEventListener('click', gerarNota);
-    const guardarNota = () => {
+    /* copiou = a nota foi copiada (vai para o HELM). Só Salvar: fica guardada COM o alerta "falta copiar para o HELM", igual às notas automáticas */
+    const guardarNota = copiou => {
       const txt = ta.value.replace(/\s+$/, ''); if(!txt) return false;
-      const t1 = Object.assign({}, dados.tasks.find(x => x.id === t.id)); const ult = (t1.atualizacoes || []).slice(-1)[0];
+      const t1 = Object.assign({}, dados.tasks.find(x => x.id === t.id)); const ult = (t1.atualizacoes || []).slice(-1)[0], quem = (typeof usuarioAtual !== 'undefined' && usuarioAtual && usuarioAtual.email) || '';
       if(!ult || ult.nota !== txt){
         let v = {}; try { v = JSON.parse(ta.dataset.campos || '{}'); } catch(e){}
-        t1.atualizacoes = [...(t1.atualizacoes || []), { tipo: MODELOS_UP[qual].titulo, nota: txt, campos: v, em: Date.now() }];
+        const nova = { tipo: MODELOS_UP[qual].titulo, nota: txt, campos: v, em: Date.now(), origem: 'feita na task' };
+        if(copiou) Object.assign(nova, { reconhecidaEm: Date.now(), reconhecidaPor: quem }); else nova.pendente = true;
+        t1.atualizacoes = [...(t1.atualizacoes || []), nova];
+        t1.alteradoEm = Date.now(); dados.tasks = [t1, ...dados.tasks.filter(x => x.id !== t1.id)]; salvarLocal(); sincronizar();
+      } else if(copiou && ult.pendente){   /* salvou antes e agora copiou: tira o alerta */
+        t1.atualizacoes = [...t1.atualizacoes]; t1.atualizacoes[t1.atualizacoes.length - 1] = Object.assign({}, ult, { pendente: false, reconhecidaEm: Date.now(), reconhecidaPor: quem });
         t1.alteradoEm = Date.now(); dados.tasks = [t1, ...dados.tasks.filter(x => x.id !== t1.id)]; salvarLocal(); sincronizar();
       }
-      redesenharNotas();
+      redesenharNotas(); if(typeof renderAlertas === 'function') renderAlertas();
       return true;
     };
     /* depois de guardar a nota (pelo Salvar ou pelo Copiar) */
@@ -8770,6 +8779,7 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
         if(!f){ f = document.createElement('button'); f.type = 'button'; f.className = 'save-btn'; f.dataset.tupFechar = ''; f.style.cssText = 'width:100%;margin-top:6px;background:#3a9d5d;'; f.textContent = 'Fechar task';
           st.before(f);
           f.addEventListener('click', () => {
+            delete (window.AVISO_SALVO = window.AVISO_SALVO || {})[t.id];
             const t2 = Object.assign({}, dados.tasks.find(x => x.id === t.id), { fechada: true, fechadaEm: Date.now(), alteradoEm: Date.now() });
             dados.tasks = [t2, ...dados.tasks.filter(x => x.id !== t2.id)]; salvarLocal(); sincronizar();
             tskAberta = null; renderHistTasks(); renderAlertas(); if(typeof window.helmRenderTasksFechadas === 'function') window.helmRenderTasksFechadas();
@@ -8778,9 +8788,9 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
             if(hs){ hs.textContent = '✓ Task ' + (t2.numero || '') + ' fechada — está em Histórico → Tasks fechadas.'; clearTimeout(hs._t); hs._t = setTimeout(() => { hs.textContent = ''; }, 15000); }
           }); }
         f.hidden = false;
-        st.textContent = (copiou ? (ok ? 'Nota de FECHAMENTO copiada e guardada na task. ' : 'Selecione o texto e copie — a nota já foi guardada. ') : 'Nota de FECHAMENTO salva na task. ') + 'Depois de colar no HELM, toque em Fechar task.';
+        st.textContent = (copiou ? (ok ? 'Nota de FECHAMENTO copiada e guardada na task. ' : 'Selecione o texto e copie — a nota já foi guardada. ') : 'Nota de FECHAMENTO salva na task (fica o alerta até copiar). ') + 'Depois de colar no HELM, toque em Fechar task.';
       } else {
-        st.textContent = copiou ? (ok ? 'Nota copiada e UPDATE guardado no histórico da task.' : 'Selecione o texto e copie — o UPDATE já foi guardado na task.') : 'UPDATE salvo no histórico da task.';
+        st.textContent = copiou ? (ok ? 'Nota copiada e UPDATE guardado no histórico da task.' : 'Selecione o texto e copie — o UPDATE já foi guardado na task.') : 'UPDATE salvo na task. Fica o alerta "falta copiar para o HELM" até você copiar a nota.';
       }
     };
     /* Salvar / Copiar sem ter tocado em Gerar: gera a nota com o que está nos campos e segue */
@@ -8788,12 +8798,25 @@ window.helmItensNota = v => (v || '').split('\n').map(x => x.trim()).filter(x =>
       if(!qual){ st.textContent = 'Escolha UPDATE ou FECHAMENTO DE TASK.'; return; }
       if(!ta.value.trim()) gerarNota();
       if(!ta.value.trim()){ st.textContent = 'Preencha os campos da nota.'; return; }
-      guardarNota(); depoisDeGuardar(false, true);
+      guardarNota(false); depoisDeGuardar(false, true); minimizar();
     });
+    /* depois de Salvar: fecha o formulário e fica só a nota salva (aberta, em verde) na lista de notas.
+       FECHAMENTO: o botão "Fechar task" continua à mão, embaixo. */
+    const minimizar = () => {
+      (window.AVISO_SALVO = window.AVISO_SALVO || {})[t.id] = { qual, em: Date.now() };   /* a lista se redesenha com a sincronização: o aviso volta junto */
+      const form = c.querySelector('.tup-form'), bts = c.querySelector('.helm-nt-botoes'); form.hidden = true;
+      c.querySelectorAll('[data-tup]').forEach(x => x.classList.remove('ativo'));
+      let sv = c.querySelector('.tup-salvo'); if(!sv){ sv = document.createElement('div'); sv.className = 'tup-salvo'; bts.after(sv); }
+      sv.innerHTML = `<p>✓ ${qual === 'FECHAMENTO' ? 'FECHAMENTO' : 'UPDATE'} salvo. <b>Falta copiar para o HELM</b>: use <b>Copiar nota</b> no alerta (ou abra a nota acima).</p>`;
+      const f = c.querySelector('[data-tup-fechar]'); if(f && qual === 'FECHAMENTO'){ sv.appendChild(f); f.hidden = false; }
+      const nova = c.querySelector('.tup-notas .nota-nova'); if(nova) nova.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    { const av = (window.AVISO_SALVO = window.AVISO_SALVO || {})[t.id]; if(av && Date.now() - av.em < 30 * 60000 && !t.fechada){ qual = av.qual; if(qual === 'FECHAMENTO') depoisDeGuardar(false, true); minimizar();
+        const ns = c.querySelectorAll('.tup-notas .nota-card details'); if(ns.length){ ns[ns.length - 1].open = true; ns[ns.length - 1].closest('.nota-card').classList.add('nota-nova'); } } }
     c.querySelector('[data-tup-copiar]').addEventListener('click', async () => {
       if(!qual){ st.textContent = 'Escolha UPDATE ou FECHAMENTO DE TASK.'; return; }
       if(!ta.value.trim()) gerarNota();
-      const ok = await copiar(ta.value, ta); guardarNota(); depoisDeGuardar(true, ok);
+      const ok = await copiar(ta.value, ta); guardarNota(ok); depoisDeGuardar(true, ok);
     });
   }
   window.helmRenderHistTasks = renderHistTasks;
@@ -9231,6 +9254,8 @@ function tanquesHTML(o, campo, titulo){
     ${aberto >= 0 && G[aberto] ? `<div class="o-tkg"><span class="o-tkn">Tanques do sistema ${curto(G[aberto])}, pode marcar mais de um</span><div class="o-tkl">${G[aberto][1].map(bt).join("")}</div></div>` : ""}
     ${extras.length ? `<div class="o-tkg"><span class="o-tkn">Digitado antes</span><div class="o-tkl">${extras.map(bt).join("")}</div></div>` : ""}</fieldset>`;
 }
+/* aviso "UPDATE/FECHAMENTO salvo" por task (sobrevive ao redesenho da lista) */
+var AVISO_SALVO = window.AVISO_SALVO = window.AVISO_SALVO || {};
 /* operação nova é rascunho: só vai para o bandalho depois de "Salvar". Salva, ela sai daqui e fica resumida em "Manobras deste quarto" (com Editar). */
 const opsEditando = new Set();
 function renderOps(){
